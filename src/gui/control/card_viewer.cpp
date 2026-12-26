@@ -122,8 +122,47 @@ void CardViewer::onPaint(wxPaintEvent&) {
     full_repaint = true;
     try {
       draw(dc);
+      if (!nativeLook()) blendCorners(dc);
     } CATCH_ALL_ERRORS(false); // don't show message boxes in onPaint!
     full_repaint = false;
+  }
+}
+
+void CardViewer::blendCorners(DC& dc) {
+  // The corners are often drawn by the stylesheet, so look at the pixels that ended up on the screen
+  const wxSize cs = GetClientSize();
+  const int max_size = min(cs.x, cs.y) / 12; // corners of real cards are about 1/20 of the width
+  if (max_size < 2) return;
+  const Color window_color = wxSystemSettings::GetColour(wxSYS_COLOUR_3DFACE);
+  const int white = 3 * 255;
+  for (int corner = 0; corner < 4; ++corner) {
+    const bool right = corner & 1, bottom = corner & 2;
+    wxRect rect(right ? cs.x - max_size : 0, bottom ? cs.y - max_size : 0, max_size, max_size);
+    Image img = dc.GetAsBitmap(&rect).ConvertToImage();
+    // pixels, counted from the corner of the card
+    auto pixel = [&](int x, int y) {
+      return img.GetData() + 3 * ((bottom ? max_size - 1 - y : y) * max_size + (right ? max_size - 1 - x : x));
+    };
+    auto brightness = [&](int x, int y) { const Byte* p = pixel(x, y); return p[0] + p[1] + p[2]; };
+    // a rounded corner is white, and becomes darker along both edges. This is not the case for cards with a white border
+    if (brightness(0, 0) < white - 10) continue;
+    int size_x = 0, size_y = 0;
+    while (size_x < max_size && brightness(size_x, 0) > white / 4) ++size_x;
+    while (size_y < max_size && brightness(0, size_y) > white / 4) ++size_y;
+    if (size_x == max_size || size_y == max_size) continue;
+    const int border = min(brightness(size_x, 0), brightness(0, size_y));
+    // replace the white part of each pixel, the edge is anti aliased
+    for (int y = 0; y <= size_y; ++y) {
+      // the area outside a rounded corner is always inside this triangle
+      for (int x = 0; x <= size_x && x * size_y + y * size_x <= size_x * size_y; ++x) {
+        double amount = max(0.0, double(brightness(x, y) - border) / (white - border));
+        Byte* p = pixel(x, y);
+        p[0] = Byte(max(0.0, p[0] - amount * (255 - window_color.Red())));
+        p[1] = Byte(max(0.0, p[1] - amount * (255 - window_color.Green())));
+        p[2] = Byte(max(0.0, p[2] - amount * (255 - window_color.Blue())));
+      }
+    }
+    dc.DrawBitmap(Bitmap(img), rect.x, rect.y);
   }
 }
 
