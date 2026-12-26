@@ -1,5 +1,5 @@
 # Builds the portable Linux release. Run from the root of the repository:
-#   docker build -f packaging/linux/portable/Dockerfile --output type=local,dest=dist .
+#   docker build --platform=linux/amd64 -f packaging/linux/portable/Dockerfile --output type=local,dest=dist .
 #
 # Debian 12 is used because of its old glibc (2.36), so the program runs on that and anything newer.
 # wxWidgets, Boost and Hunspell are linked statically, GTK 3 and curl come from the system.
@@ -24,6 +24,8 @@ RUN git clone --quiet --depth 1 --branch "$WX_VERSION" --recurse-submodules --sh
   && ninja -C /wx/out -j "$JOBS" install \
   && rm -rf /wx
 
+# Each job needs up to 1 GB of memory
+ARG JOBS=4
 COPY CMakeLists.txt COPYING /src/
 COPY cmake /src/cmake
 COPY data /src/data

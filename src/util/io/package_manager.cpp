@@ -427,6 +427,8 @@ void PackageDirectory::loadDatabase() {
 }
 
 void PackageDirectory::saveDatabase() {
+  // Programs installed by the system are usually in a read only directory. The database is only a cache there.
+  if (!is_local && !wxFileName::IsDirWritable(directory)) return;
   wxFileOutputStream stream(databaseFile());
   Writer writer(stream, app_version);
   writer.handle(*this);

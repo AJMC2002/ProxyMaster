@@ -185,7 +185,11 @@ private:
   /** Maybe the key is "include file" */
   template <typename T>
   void unknownKey(T& v) {
-    if (key == _("include_file") || key == _("include_localized_file") || key == _("include_dark_file")) {
+    if (ignore_invalid && starts_with(value, _("/")) && key == _("include_file")) {
+      // We are only reading the header of a package, and that is not in another package.
+      // The other package might not be there yet, when they are being installed together.
+      unknownKey();
+    } else if (key == _("include_file") || key == _("include_localized_file") || key == _("include_dark_file")) {
       value = key == _("include_localized_file") ? addLocale(value) : key == _("include_dark_file") ? addDark(value) : value;
       auto [stream, include_package] = openFileFromPackage(package, value);
       Reader sub_reader(*stream, include_package, value, ignore_invalid);

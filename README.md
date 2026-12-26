@@ -45,13 +45,13 @@ It needs glibc 2.36 or newer (Debian 12, Ubuntu 24.04, Fedora 37, or newer), GTK
 
 ## Getting started
 
- 1. Templates are not included. Choose **Check updates** in the first window, select a game, for example *Magic*, and choose **Install**. They are placed in `~/.proxymaster/data`.
- 2. Some templates need fonts that are not included either. Install those in `~/.local/share/fonts`.
+ 1. Templates are not included. Choose **Check updates** in the first window. At first all of them are marked to be installed, which is a lot. To get just the normal modern Magic cards, choose **Keep Group As Is** for each game, then open *Magic > M15 Frames > Standard*, select *M15 Main*, choose **Install** and then **OK**. Other packages that it needs are added automatically. They are placed in `~/.proxymaster/data`.
+ 2. Templates need fonts that are not included either, without them the text on cards gets a plain font. The [template packs](https://github.com/MagicSetEditorPacks) for MSE have a folder with fonts. Copy those to `~/.local/share/fonts`, run `fc-cache`, and restart ProxyMaster.
  3. Create a new set, add cards, and use **File > Print** to print them, or **File > Export** to save images.
 
 When printing, turn off scaling ("fit to page") in the print dialog, otherwise the cards get the wrong size.
 
-If you used MSE on Linux before, copy your templates and settings with `cp -r ~/.magicseteditor ~/.proxymaster`.
+If you used MSE on Linux before, copy your templates and settings with `mkdir -p ~/.proxymaster && cp -r ~/.magicseteditor/. ~/.proxymaster/`.
 
 Documentation for MSE also applies to ProxyMaster: https://mseverse.miraheze.org/wiki/Category:MSE_Documentation
 
@@ -146,7 +146,7 @@ cmake --install build
 To make the portable release with Docker:
 
 ```
-docker build -f packaging/linux/portable/Dockerfile --output type=local,dest=dist .
+docker build --platform=linux/amd64 -f packaging/linux/portable/Dockerfile --output type=local,dest=dist .
 ```
 
 ## Building on Mac OS
