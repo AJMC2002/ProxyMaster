@@ -169,6 +169,8 @@ bool download_files(const vector<Download>& files, const DownloadProgressCallbac
     if (state == wxWebRequest::State_Failed && file.may_be_missing) {
       wxWebResponse response = ev.GetResponse();
       missing = response.IsOk() && response.GetStatus() == 404;
+      // an earlier attempt could have left an incomplete file
+      if (missing && wxFileExists(file.target)) wxRemoveFile(file.target);
     }
     if (missing || (state == wxWebRequest::State_Completed && save(file, ev.GetResponse()))) {
       received += max(0ll, file.size);

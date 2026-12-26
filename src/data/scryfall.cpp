@@ -57,7 +57,7 @@ vector<CardListEntry> parse_card_list(const String& text) {
     }
     if (line[0] == '#' || line.compare(0, 2, "//") == 0) continue;
     if (std::regex_match(line, header)) {
-      in_about = line[0] == 'A' && line[1] == 'b';
+      in_about = tolower(line[0]) == 'a' && tolower(line[1]) == 'b';
       continue;
     }
     if (in_about) continue; // the name of the deck
@@ -325,14 +325,16 @@ static FoundCard convert_card(const json::object& card) {
   std::string layout = get_string(card, "layout");
   bool aftermath = array_contains(card, "keywords", "Aftermath");
   const json::value* faces = card.if_contains("card_faces");
+  // Two sided cards have an image for each face instead of one for the card. But the image can also be missing
+  bool one_sided = !find_image(card).empty() || layout == "split" || layout == "flip" ||
+                   layout == "adventure" || layout == "omen" || layout == "prepare";
   if (!faces || !faces->is_array() || faces->as_array().empty()) {
     FoundCardFace face;
     face.stylesheet = find_stylesheet(layout, get_string(card, "type_line"), aftermath);
     face.image_url  = find_image(card);
     convert_face(card, card, String(), true, face);
     out.faces.push_back(face);
-  } else if (find_image(card).empty()) {
-    // Each face has its own image, so this card has two sides
+  } else if (!one_sided) {
     for (auto const& f : faces->as_array()) {
       const json::object& source = f.as_object();
       FoundCardFace face;
