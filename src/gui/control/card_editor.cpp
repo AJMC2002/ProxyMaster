@@ -208,6 +208,16 @@ bool DataEditor::selectIdentifying() {
   return false;
 }
 
+bool DataEditor::dropFile(const wxPoint& pos, const String& filename) {
+  FOR_EACH_EDITOR_REVERSE { // high z index first, but try the fields behind it as well
+    if (is_enabled(v) && v->containsPoint(mousePoint(pos, *v)) && e->onDropFile(filename)) {
+      select(v.get());
+      return true;
+    }
+  }
+  return false;
+}
+
 void DataEditor::onInit() {
   current_viewer = nullptr;
   current_editor = nullptr;

@@ -61,6 +61,8 @@ public:
   virtual bool onContextMenu(wxMenu& m, wxContextMenuEvent& ev) { return true; }
   /// A menu item was selected, return true if the command was processed
   virtual bool onCommand(int id) { return false; }
+  /// A file is dropped on this editor, return true if it can be used
+  virtual bool onDropFile(const String& filename) { return false; }
   
   // --------------------------------------------------- : Clipboard
   

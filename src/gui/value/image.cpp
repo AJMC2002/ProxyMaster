@@ -13,6 +13,7 @@
 #include <data/action/value.hpp>
 #include <data/card.hpp>
 #include <data/stylesheet.hpp>
+#include <util/window_id.hpp>
 #include <wx/clipbrd.h>
 #include <gui/util.hpp>
 
@@ -83,10 +84,42 @@ void ImageValueEditor::determineSize(bool) {
 // ----------------------------------------------------------------------------- : Events
 
 bool ImageValueEditor::onLeftDClick(const RealPoint&, wxMouseEvent&) {
+  chooseImage();
+  return true;
+}
+
+bool ImageValueEditor::onContextMenu(wxMenu& m, wxContextMenuEvent&) {
+  m.InsertSeparator(0);
+  m.Insert(0, make_menu_item_tr(&m, ID_CHOOSE_IMAGE, "open", "choose_image"));
+  return true;
+}
+
+bool ImageValueEditor::onCommand(int id) {
+  if (id != ID_CHOOSE_IMAGE) return false;
+  chooseImage();
+  return true;
+}
+
+bool ImageValueEditor::onDropFile(const String& filename) {
+  if (!wxImage::CanRead(filename)) return false;
+  // the program the file comes from waits until the drop is done, so don't show a window yet
+  editor().CallAfter([this, filename]{ loadImage(filename); });
+  return true;
+}
+
+String ImageValueEditor::hint() const {
+  return _LABEL_("image field");
+}
+
+String ImageValueEditor::cardName() const {
+  CardP card = parent.getCard();
+  return card ? card->identification() : _("clipboard"); // use card.uid instead of card->identification() ?
+}
+
+void ImageValueEditor::chooseImage() {
   String directory = settings.default_image_dir;
   String filename = _("");
-  CardP card = parent.getCard();
-  String cardname = card ? card->identification() : _("clipboard"); // use card.uid instead of card->identification() ?
+  String cardname = cardName();
   if (ImageSliceWindow::previously_used_settings_path.find(cardname) != ImageSliceWindow::previously_used_settings_path.end()) {
     String filepath = ImageSliceWindow::previously_used_settings_path[cardname];
     size_t pos = filepath.rfind(wxFileName::GetPathSeparator());
@@ -101,11 +134,14 @@ bool ImageValueEditor::onLeftDClick(const RealPoint&, wxMouseEvent&) {
   if (dlg.ShowModal() == wxID_OK) {
     filename = dlg.GetPath();
     settings.default_image_dir = wxPathOnly(filename);
-    wxImage image;
-    if (!image_load_file(image, filename)) queue_message(MESSAGE_ERROR, _ERROR_("can't load image"));
-    else sliceImage(image, filename, cardname);
+    loadImage(filename);
   }
-  return true;
+}
+
+void ImageValueEditor::loadImage(const String& filename) {
+  wxImage image;
+  if (!image_load_file(image, filename)) queue_message(MESSAGE_ERROR, _ERROR_("can't load image"));
+  else sliceImage(image, filename, cardName());
 }
 
 void ImageValueEditor::sliceImage(const Image& image, const String& filename, const String& cardname) {
@@ -149,7 +185,8 @@ bool ImageValueEditor::canCopy() const {
 
 bool ImageValueEditor::canPaste() const {
   return (wxTheClipboard->IsSupported(wxImageDataObject().GetFormat()) ||
-          wxTheClipboard->IsSupported(wxDF_BITMAP)) &&
+          wxTheClipboard->IsSupported(wxDF_BITMAP) ||
+          wxTheClipboard->IsSupported(wxDF_FILENAME)) &&
         !wxTheClipboard->IsSupported(CardsDataObject::format); // we don't want to (accidentally) paste card images
 }
 
@@ -171,6 +208,14 @@ bool ImageValueEditor::doCopy() {
 
 bool ImageValueEditor::doPaste() {
   if (!wxTheClipboard->Open()) return false;
+  // A copied file, for example from a file manager
+  wxFileDataObject file_data;
+  if (wxTheClipboard->IsSupported(wxDF_FILENAME) && wxTheClipboard->GetData(file_data) &&
+      file_data.GetFilenames().size() == 1 && wxImage::CanRead(file_data.GetFilenames()[0])) {
+    wxTheClipboard->Close();
+    loadImage(file_data.GetFilenames()[0]);
+    return true;
+  }
   // Prefer wxImageDataObject because wxBitmapDataObjectdoes not support transparency
   Image image;
   wxImageDataObject image_data;
@@ -186,9 +231,7 @@ bool ImageValueEditor::doPaste() {
   wxTheClipboard->Close();
   if (!image.Ok()) return false;
   // slice
-  CardP card = parent.getCard();
-  String cardname = card ? card->identification() : _("clipboard");
-  sliceImage(image, _("clipboard"), cardname);
+  sliceImage(image, _("clipboard"), cardName());
   return true;
 }
 

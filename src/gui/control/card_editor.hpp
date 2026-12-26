@@ -44,6 +44,8 @@ public:
   
   /// Select the field that identifies the card, usually its name. Returns false if there is none
   bool selectIdentifying();
+  /// A file is dropped at a position in this window, returns true if a field there can use it
+  bool dropFile(const wxPoint& pos, const String& filename);
   
   bool AcceptsFocus() const override;
   

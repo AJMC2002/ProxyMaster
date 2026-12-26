@@ -23,6 +23,10 @@ public:
   void determineSize(bool) override;
   void onValueChange() override;
   bool onLeftDClick(const RealPoint&, wxMouseEvent&) override;
+  bool onContextMenu(wxMenu&, wxContextMenuEvent&) override;
+  bool onCommand(int) override;
+  bool onDropFile(const String& filename) override;
+  String hint() const override;
 
   // --------------------------------------------------- : Clipboard
   
@@ -40,6 +44,12 @@ public:
   void doDefaultReset() override;
 
 private:
+  /// Let the user choose an image file
+  void chooseImage();
+  /// Load an image file and let the user select a part of it
+  void loadImage(const String& filename);
+  /// Name to remember the settings of the image slice window with
+  String cardName() const;
   // Open the image slice window showing the given image
   void sliceImage(const Image&, const String& filename, const String& cardname);
 

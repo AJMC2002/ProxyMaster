@@ -201,6 +201,9 @@ public:
 
   wxDataObjectComposite* data_object; ///< the object that acquires the data from the Clipboard or a Drag'n'Drop
 
+  /// What to do with a file that contains no cards. Returns true if the file is used
+  function<bool(const wxPoint& pos, const String& filename)> on_drop_file;
+
   String                 ignored_id;  ///< the id of the transaction we need to ignore (the one coming from our own card_list)
 private:
   CardListBase*          card_list;   ///< the card list we are the drop target of

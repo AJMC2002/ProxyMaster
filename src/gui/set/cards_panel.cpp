@@ -68,6 +68,13 @@ CardsPanel::CardsPanel(Window* parent, int id)
   filter          = nullptr;
   editor->next_in_tab_order = card_list;
   SetDropTarget(card_list->drop_target);
+  card_list->drop_target->on_drop_file = [this](const wxPoint& pos, const String& filename) {
+    for (DataEditor* e : {editor, link_editor}) {
+      wxPoint editor_pos = e->ScreenToClient(ClientToScreen(pos));
+      if (e->IsShownOnScreen() && e->GetClientRect().Contains(editor_pos)) return e->dropFile(editor_pos, filename);
+    }
+    return false;
+  };
   // init sizer for notes panel
   wxSizer* sn = new wxBoxSizer(wxVERTICAL);
     wxSizer* sc = new wxBoxSizer(wxHORIZONTAL);
