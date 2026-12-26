@@ -10,49 +10,63 @@
 #include <util/spell_checker.hpp>
 #include <util/string.hpp>
 #include <util/io/package_manager.hpp>
+#include <util/file_utils.hpp>
+#include <wx/tokenzr.h>
 
 // ----------------------------------------------------------------------------- : Spell checker : construction
 
 map<String,SpellCheckerP> SpellChecker::spellers;
 
+/// Find a dictionary file, returns an empty string if there is none
+static String find_dictionary(const String& name) {
+  vector<String> dirs;
+  dirs.push_back(package_manager.getDictionaryDir(true));
+  dirs.push_back(package_manager.getDictionaryDir(false));
+#if !defined(__WXMSW__) && !defined(__WXOSX__)
+  // Dictionaries that are installed on the system
+  String data_dirs;
+  if (!wxGetEnv(_("XDG_DATA_DIRS"), &data_dirs) || data_dirs.empty()) data_dirs = _("/usr/local/share:/usr/share");
+  wxStringTokenizer tokens(data_dirs, _(":"));
+  while (tokens.HasMoreTokens()) dirs.push_back(tokens.GetNextToken() + _("/hunspell/"));
+#endif
+  FOR_EACH_CONST(dir, dirs) {
+    if (dir.empty()) continue;
+    // languages can be written as both en_US and en_us
+    String path = find_ignoring_case(dir.substr(0, dir.size() - 1), name);
+    if (wxFileExists(path)) return path;
+  }
+  return String();
+}
+
 SpellChecker* SpellChecker::get(const String& language) {
-  SpellCheckerP& speller = spellers[language];
-  if (!speller) {
-    String local_dir  = package_manager.getDictionaryDir(true);
-    String global_dir = package_manager.getDictionaryDir(false);
-    String aff_path = language + _(".aff");
-    String dic_path = language + _(".dic");
-    if (wxFileExists(local_dir + aff_path) && wxFileExists(local_dir + dic_path)) {
-      speller = make_intrusive<SpellChecker>((local_dir + aff_path).mb_str(), (local_dir + dic_path).mb_str());
-    } else if (wxFileExists(global_dir + aff_path) && wxFileExists(global_dir + dic_path)) {
-      speller = make_intrusive<SpellChecker>((global_dir + aff_path).mb_str(), (global_dir + dic_path).mb_str());
-    } else {
-      queue_message(MESSAGE_ERROR, _("Dictionary not found for language: ") + language);
-    }
+  auto it = spellers.find(language);
+  if (it != spellers.end()) return it->second.get();
+  SpellCheckerP& speller = spellers[language]; // also remember that there is no dictionary, so there is only one error
+  String aff_path = find_dictionary(language + _(".aff"));
+  String dic_path = find_dictionary(language + _(".dic"));
+  if (!aff_path.empty() && !dic_path.empty()) {
+    speller = make_intrusive<SpellChecker>(aff_path.mb_str(), dic_path.mb_str());
+  } else {
+    queue_message(MESSAGE_WARNING, _("Dictionary not found for language: ") + language);
   }
   return speller.get();
 }
 
 SpellChecker* SpellChecker::get(const String& filename, const String& language) {
-  SpellCheckerP& speller = spellers[filename + _(".") + language];
-  if (!speller) {
-    String prefix = package_manager.openFilenameFromPackage(nullptr, filename) + _(".");
-    String local_dir  = package_manager.getDictionaryDir(true);
-    String global_dir = package_manager.getDictionaryDir(false);
-    String aff_path = language + _(".aff");
-    String dic_path = language + _(".dic");
-    if (wxFileExists(prefix + dic_path)) {
-      if (wxFileExists(prefix + aff_path)) {
-        speller = make_intrusive<SpellChecker>((prefix + aff_path).mb_str(), (prefix + dic_path).mb_str());
-      } else if (wxFileExists(local_dir + aff_path)) {
-        speller = make_intrusive<SpellChecker>((local_dir + aff_path).mb_str(), (prefix + dic_path).mb_str());
-      } else if (wxFileExists(global_dir + aff_path)) {
-        speller = make_intrusive<SpellChecker>((global_dir + aff_path).mb_str(), (prefix + dic_path).mb_str());
-      }
-    }
-    if (!speller) {
-      queue_message(MESSAGE_ERROR, _("Dictionary '") + filename + _("' not found for language: ") + language);
-    }
+  String key = filename + _(".") + language;
+  auto it = spellers.find(key);
+  if (it != spellers.end()) return it->second.get();
+  SpellCheckerP& speller = spellers[key];
+  String path = package_manager.openFilenameFromPackage(nullptr, filename);
+  size_t pos = path.find_last_of(_("/\\"));
+  String dir = path.substr(0, pos), name = path.substr(pos + 1) + _(".") + language;
+  String dic_path = find_ignoring_case(dir, name + _(".dic"));
+  String aff_path = find_ignoring_case(dir, name + _(".aff"));
+  if (!wxFileExists(aff_path)) aff_path = find_dictionary(language + _(".aff"));
+  if (wxFileExists(dic_path) && !aff_path.empty()) {
+    speller = make_intrusive<SpellChecker>(aff_path.mb_str(), dic_path.mb_str());
+  } else {
+    queue_message(MESSAGE_WARNING, _("Dictionary '") + filename + _("' not found for language: ") + language);
   }
   return speller.get();
 }

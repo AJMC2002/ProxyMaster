@@ -70,6 +70,9 @@ SCRIPT_FUNCTION(check_spelling) {
   }
   SpellChecker* checkers[3] = {nullptr};
   checkers[0] = SpellChecker::get(language);
+  if (!checkers[0]) {
+    SCRIPT_RETURN(input); // without a dictionary every word would be marked as an error
+  }
   if (!extra_dictionary.empty()) {
     checkers[1] = SpellChecker::get(extra_dictionary,language);
   }
