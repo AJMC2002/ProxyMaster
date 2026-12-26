@@ -105,8 +105,10 @@ bool ImageValueEditor::onDropFile(const String& filename) {
   // the program the file comes from waits until the drop is done, so don't show a window yet
   DataEditor& parent = editor();
   ValueViewer* viewer = this;
-  parent.CallAfter([this, &parent, viewer, filename]{
-    if (parent.isSelected(viewer)) loadImage(filename); // otherwise this could be gone
+  CardP card = parent.getCard();
+  parent.CallAfter([this, &parent, viewer, card, filename]{
+    // otherwise this could be gone, or show another card
+    if (parent.isSelected(viewer) && parent.getCard() == card) loadImage(filename);
   });
   return true;
 }
