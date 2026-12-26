@@ -222,9 +222,13 @@ void CardLookupWindow::onOk(wxCommandEvent&) {
   if (entries.empty()) return;
   vector<String> other_printings;
   try {
-    if (!addCards(entries, other_printings)) return;
+    if (!addCards(entries, other_printings)) {
+      list->SetFocus(); // the progress window took the focus
+      return;
+    }
   } catch (const Error& e) {
     wxMessageBox(_ERROR_1_("can't look up cards", e.what()), _TITLE_("look up cards"), wxOK | wxICON_ERROR, this);
+    list->SetFocus();
     return;
   }
   // Tell what is different from what was asked for
