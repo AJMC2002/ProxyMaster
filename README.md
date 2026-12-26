@@ -9,6 +9,9 @@ It is a fork of [Magic Set Editor 2](https://github.com/G-e-n-e-v-e-n-s-i-S/Magi
  * A Nix flake, a portable Linux release, and desktop files and icons
  * Fixed printing on Linux: no blank first page, no missing last page
  * Fixed symbol editor: subtract, intersect and difference work on Linux
+ * Pick a game at the first start, and its card frames, fonts and spelling dictionary are downloaded for you
+ * Templates made on Windows also work when they mix up upper and lower case in file names
+ * All downloaded fonts work, instead of only the first one
  * Templates can be installed from inside the program on Linux
  * Fixes for a freeze after installing templates, and for windows and number boxes that were too small
 
@@ -45,9 +48,11 @@ It needs glibc 2.36 or newer (Debian 12, Ubuntu 24.04, Fedora 37, or newer), GTK
 
 ## Getting started
 
- 1. Templates are not included. Choose **Check updates** in the first window. At first all of them are marked to be installed, which is a lot. To get just the normal modern Magic cards, choose **Keep Group As Is** for each game, then open *Magic > M15 Frames > Standard*, select *M15 Main*, choose **Install** and then **OK**. Other packages that it needs are added automatically. They are placed in `~/.proxymaster/data`.
- 2. Templates need fonts that are not included either, without them the text on cards gets a plain font. The [template packs](https://github.com/MagicSetEditorPacks) for MSE have a folder with fonts. Copy those to `~/.local/share/fonts`, run `fc-cache`, and restart ProxyMaster.
+ 1. The first time, ProxyMaster asks which game you want to make cards for. Click one to download it with a few card frames and the fonts that belong on the cards. There is Magic, Pokémon, Yu-Gi-Oh!, Digimon, Cardfight!! Vanguard, Force of Will, World of Warcraft, Legend of the Five Rings, Star Wars, VS System, Munchkin and Wingspan. More games can be added later with **New set > Add Another Game**.
+ 2. For Magic there are hundreds of other frames, such as showcase, borderless and retro ones. Choose **Get card frames** in the first window, select what you like, choose **Install** and then **OK**.
  3. Create a new set, add cards, and use **File > Print** to print them, or **File > Export** to save images.
+
+The frames and fonts are made by the [MSE community](https://github.com/MagicSetEditorPacks) and are not part of ProxyMaster. They are placed in `~/.proxymaster`.
 
 When printing, turn off scaling ("fit to page") in the print dialog, otherwise the cards get the wrong size.
 
