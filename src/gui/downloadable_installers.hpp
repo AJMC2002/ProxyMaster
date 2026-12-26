@@ -30,15 +30,14 @@ public:
 
   /// Check for updates if the settings say so
   inline void check_updates() {
-#ifdef __APPLE__
-    // DialUpManager isn't supported on macOS; assume we're connected
-    bool connected = true;
-#else
+#ifdef __WXMSW__
     wxDialUpManager* manager = wxDialUpManager::Create();
     bool connected = manager->IsOk() && manager->IsOnline();
     delete manager;
-#endif
     if (!connected) return;
+#endif
+    // Elsewhere wxDialUpManager doesn't exist, or only knows network devices with old names like eth0.
+    // Without a connection the check just fails, that is not reported.
     if (settings.check_updates_when == CHECK_NEVER) return;
     int interval_days = (settings.check_updates_when == CHECK_7_DAYS) ? 7 : 30;
     if (days_since_last_check() >= interval_days) {
