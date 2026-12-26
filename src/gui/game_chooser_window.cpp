@@ -65,6 +65,13 @@ static const vector<StarterGame>& starter_games() {
   return games;
 }
 
+String starter_game_name(const String& game_package) {
+  for (auto const& game : starter_games()) {
+    if (game_package == game.game) return String::FromUTF8(game.name);
+  }
+  return String();
+}
+
 // ----------------------------------------------------------------------------- : Previews
 
 const int PREVIEW_WIDTH = 60, PREVIEW_HEIGHT = 84;
@@ -163,16 +170,12 @@ static String download_details(long long received, long long total) {
 /// Install packages from the list of installers, together with their dependencies
 static bool install_from_list(PackagesProgressDialog& progress, const vector<String>& names) {
   progress.setOverall(0, _LABEL_("downloading package list"));
-  if (downloadable_installers.download_status == DownloadableInstallerList::DONE &&
-      downloadable_installers.installers.empty()) {
-    // it failed before, perhaps there is an internet connection now
-    downloadable_installers.download_status = DownloadableInstallerList::NOT_DOWNLOADED;
-  }
+  downloadable_installers.retry(); // if it failed before, perhaps there is an internet connection now
   while (!downloadable_installers.download()) {
     if (!progress.setDetail(0, 0, _LABEL_("connecting updates"))) return false;
     wxMilliSleep(30);
   }
-  if (downloadable_installers.installers.empty()) throw Error(_ERROR_("can't download package list"));
+  if (downloadable_installers.failed()) throw Error(_ERROR_("can't download package list"));
   // Select the packages
   InstallablePackages packages;
   package_manager.findAllInstalledPackages(packages);
@@ -302,7 +305,9 @@ GameChooserWindow::GameChooserWindow(Window* parent)
     s->Add(grid,        0, wxALL, 12);
     s->Add(with_fonts,  0, wxLEFT | wxRIGHT, 12);
     wxSizer* s2 = new wxBoxSizer(wxHORIZONTAL);
-      s2->Add(new wxButton(this, ID_FILE_CHECK_UPDATES, _BUTTON_("choose frames")), 0, wxALIGN_CENTER_VERTICAL);
+      if (!dynamic_cast<PackagesWindow*>(parent)) { // otherwise we came from there
+        s2->Add(new wxButton(this, ID_FILE_CHECK_UPDATES, _BUTTON_("choose frames")), 0, wxALIGN_CENTER_VERTICAL);
+      }
       s2->AddStretchSpacer();
       s2->Add(new wxButton(this, wxID_CANCEL), 0, wxALIGN_CENTER_VERTICAL);
     s->Add(s2, 0, wxEXPAND | wxALL, 12);

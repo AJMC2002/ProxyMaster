@@ -8,322 +8,470 @@
 
 #include <util/prec.hpp>
 #include <gui/package_update_list.hpp>
+#include <gui/game_chooser_window.hpp>
 #include <gui/thumbnail_thread.hpp>
 #include <gui/util.hpp>
+#include <data/settings.hpp>
 #include <gfx/gfx.hpp>
+#include <util/io/package.hpp>
+#include <wx/filename.h>
+#include <wx/renderer.h>
 #include <wx/webrequest.h>
+
+// ----------------------------------------------------------------------------- : Grouping packages
+
+/// The kind of group that a package belongs to
+static PackageGroup package_group(const PackageDescription& desc) {
+  String type = desc.name.AfterLast(_('.'));
+  if (desc.name == mse_package || type == _("mse-updater"))                 return GROUP_PROGRAM;
+  if (type == _("mse-locale"))                                              return GROUP_LANGUAGES;
+  if (type == _("mse-style"))                                               return GROUP_FRAMES;
+  if (type == _("mse-symbol-font"))                                         return GROUP_SYMBOLS;
+  if (type == _("mse-export-template") || type == _("mse-import-template")) return GROUP_EXPORTS;
+  if (desc.name.find(_("-overlay-")) != String::npos)                       return GROUP_OVERLAYS;
+  return GROUP_SHARED;
+}
+
+static String group_name(PackageGroup group) {
+  switch (group) {
+    case GROUP_FRAMES:     return _LABEL_("card frames");
+    case GROUP_OLD_FRAMES: return _LABEL_("outdated card frames");
+    case GROUP_SYMBOLS:    return _LABEL_("symbols");
+    case GROUP_OVERLAYS:   return _LABEL_("overlays");
+    case GROUP_EXPORTS:    return _LABEL_("export formats");
+    case GROUP_SHARED:     return _LABEL_("shared parts");
+    case GROUP_LANGUAGES:  return _LABEL_("languages");
+    default:               return _TITLE_("magic set editor");
+  }
+}
+
+/// The part of the package name before the kind of package, for example "magic" for "magic-new.mse-style"
+static String game_part(const String& package_name) {
+  return package_name.substr(0, min(package_name.find(_('-')), package_name.find(_(".mse-"))));
+}
+
+/// The groups of a package, like {"magic", "M15 Frames", "Standard"}. The last part is only the package itself
+static vector<String> installer_groups(const PackageDescription& desc) {
+  vector<String> parts;
+  size_t start = 0;
+  for (size_t end ; (end = desc.installer_group.find(_('/'), start)) != String::npos ; start = end + 1) {
+    if (end > start) parts.push_back(desc.installer_group.substr(start, end - start));
+  }
+  if (!parts.empty() && parts.front() == _("unclassified")) parts.clear(); // this is made up from the filename
+  return parts;
+}
+
+static String package_label(const PackageDescription& desc) {
+  return capitalize_sentence(desc.short_name.empty() ? desc.name : desc.short_name);
+}
 
 // ----------------------------------------------------------------------------- : PackageUpdateList::TreeItem
 
-void PackageUpdateList::TreeItem::add(const InstallablePackageP& package, const String& path, int level) {
-  // this node
-  this->level = level;
-  PackageType new_type = package_type(*package->description);
-  int new_hint = package->description->position_hint;
-  if (new_type < position_type || (new_type == position_type && new_hint < position_hint)) {
-    // this is a lower position hint, use it
-    position_type = new_type;
-    position_hint = new_hint;
-  }
-  // tally the best (lowest) position_hint found anywhere in this node's subtree,
-  // so groups/folders can be ordered by the best hint of any package they contain
-  if (new_hint < group_hint) {
-    group_hint = new_hint;
-  }
-  // end of the path?
-  if (path.empty()) {
-    assert(!this->package);
-    this->package = package;
-    return;
-  }
-  // split path
-  size_t pos = path.find_first_of(_('/'));
-  String name = path.substr(0,pos);
-  String rest = pos == String::npos ? _("") : path.substr(pos+1);
-  // find/add child
-  for (auto it = children.begin() ; it != children.end() ; ++it) {
-    auto const& ti = *it;
-    if (ti->label == name) {
-      // already have this child
-      if (pos == String::npos && ti->package) {
-        // two packages with the same path
-        TreeItemP ti2(new TreeItem);
-        ti2->label = name;
-        children.insert(it, ti2);
-        ti2->add(package, rest, level + 1);
-      } else {
-        ti->add(package, rest, level + 1);
-      }
-      return;
-    }
-  }
-  // don't have this child
-  TreeItemP ti(new TreeItem);
-  children.push_back(ti);
-  ti->label = name;
-  ti->add(package, rest, level + 1);
-}
-
-bool compare_pos_hint(const PackageUpdateList::TreeItemP& a, const PackageUpdateList::TreeItemP& b) {
-  if (a->group_hint != b->group_hint) return a->group_hint < b->group_hint;
-  if (a->position_type < b->position_type) return true;
-  if (a->position_type > b->position_type) return false;
-  if (a->position_hint < b->position_hint) return true;
-  if (a->position_hint > b->position_hint) return false;
-  return a->label < b->label;
-}
-
-void PackageUpdateList::TreeItem::toItems(vector<TreeList::ItemP>& items) {
-  sort(children.begin(), children.end(), compare_pos_hint);
+PackageUpdateList::TreeItemP PackageUpdateList::TreeItem::subGroup(const String& label, PackageGroup group) {
   FOR_EACH(c, children) {
+    if (!c->package && c->group == group && c->label == label) return c;
+  }
+  TreeItemP item(new TreeItem);
+  item->label = label;
+  item->group = group;
+  item->key   = key + _("/") + label;
+  children.push_back(item);
+  return item;
+}
+
+void PackageUpdateList::TreeItem::toItems(vector<TreeList::ItemP>& items, int level) {
+  FOR_EACH(c, children) {
+    c->level = level;
     items.push_back(c);
-    c->toItems(items);
+    c->toItems(items, level + 1);
   }
 }
 
-bool PackageUpdateList::TreeItem::highlight() const {
-  if (package && package->willBeInstalled()) return true;
-  FOR_EACH_CONST(c,children) if (c->highlight()) return true;
-  return false;
+void PackageUpdateList::TreeItem::addPackages(InstallablePackages& packages) const {
+  if (package) packages.push_back(package);
+  FOR_EACH_CONST(c, children) c->addPackages(packages);
 }
 
-PackageUpdateList::TreeItem::PackageType PackageUpdateList::TreeItem::package_type(const PackageDescription& desc) {
-  if (desc.name == mse_package)                           return TYPE_PROG;
-  size_t pos = desc.name.find_last_of(_('.'));
-  if (pos == String::npos)                                return TYPE_OTHER;
-  if (is_substr(desc.name,pos,_(".mse-style")))           return TYPE_STYLESHEET;
-  if (is_substr(desc.name,pos,_(".mse-symbol-font")))     return TYPE_SYMBOL_FONT;
-  if (is_substr(desc.name,pos,_(".mse-game")))            return TYPE_GAME;
-  if (is_substr(desc.name,pos,_(".mse-locale")))          return TYPE_LOCALE;
-  if (is_substr(desc.name,pos,_(".mse-export-template"))) return TYPE_EXPORT_TEMPLATE;
-  if (is_substr(desc.name,pos,_(".mse-import-template"))) return TYPE_IMPORT_TEMPLATE;
-  if (is_substr(desc.name,pos,_(".mse-include")))         return TYPE_INCLUDE;
-  if (is_substr(desc.name,pos,_(".mse-updater")))         return TYPE_PROG;
-  if (is_substr(desc.name,pos,_(".ttf")))                 return TYPE_FONT;
-  return TYPE_OTHER;
+bool PackageUpdateList::compareItems(const TreeItemP& a, const TreeItemP& b) {
+  if (a->group         != b->group)         return a->group < b->group;
+  if (a->position_hint != b->position_hint) return a->position_hint < b->position_hint;
+  return a->label.CmpNoCase(b->label) < 0;
 }
 
-void PackageUpdateList::TreeItem::setIcon(const Image& img) {
-  Image image = img;
-  int iw = image.GetWidth(), ih = image.GetHeight();
-  if (ih > 107) {
-    int w = 107 * iw / ih;
-    image = resample(image, w, 107);
-  } else if (iw > 107) {
-    int h = 107 * ih / iw;
-    image = resample(image, 107, h);
+String PackageUpdateList::summary(const TreeItem& item) {
+  InstallablePackages all;
+  item.addPackages(all);
+  // for a game only the card frames are interesting
+  bool only_frames = item.group == GROUP_GAME && any_of(all.begin(), all.end(), [](const InstallablePackageP& p) {
+    return package_group(*p->description) == GROUP_FRAMES;
+  });
+  int total = 0, installed = 0, updates = 0, changes = 0;
+  FOR_EACH(p, all) {
+    if (p->has(PACKAGE_UPDATES))      ++updates;
+    if (!p->has(PACKAGE_ACT_NOTHING)) ++changes;
+    if (only_frames && package_group(*p->description) != GROUP_FRAMES) continue;
+    ++total;
+    if (p->has(PACKAGE_INSTALLED)) ++installed;
   }
-  if (package) package->description->icon = image;
-  Image resampled = resample_preserve_aspect(image,16,16);
-  icon = Bitmap(resampled);
-  saturate(resampled, -.75);
-  set_alpha(resampled,0.5);
-  icon_grey = Bitmap(resampled);
+  only_frames = only_frames && total > 1;
+  String text = installed == total ? (only_frames ? _LABEL_1_("all frames installed",   String() << total)
+                                                  : _LABEL_1_("all packages installed", String() << total))
+              : only_frames        ? _LABEL_2_("frames installed",   String() << installed, String() << total)
+                                   : _LABEL_2_("packages installed", String() << installed, String() << total);
+  if      (updates == 1) text += _(", ") + _LABEL_("one update");
+  else if (updates > 1)  text += _(", ") + _LABEL_1_("updates", String() << updates);
+  if (changes > 0) text += _(", ") + _LABEL_1_("packages selected", String() << changes);
+  return text;
 }
-
 
 // ----------------------------------------------------------------------------- : PackageIconRequest
 
-/// wx doesn't allow seeking on InputStreams from a wxURL
-/// The built in buffer class is too stupid to seek, so we must do it ourselfs
-class SeekAtStartInputStream : public wxFilterInputStream {
-public:
-  SeekAtStartInputStream(wxInputStream& stream)
-    : wxFilterInputStream(stream)
-    , buffer_pos(0)
-  {
-    m_parent_i_stream->Read(buffer, 1024);
-    buffer_size = m_parent_i_stream->LastRead();
-  }
-  
-  bool IsSeekable() const override { return true; }
-protected:
-  size_t OnSysRead(void *buffer, size_t bufsize) override {
-    size_t len = min(buffer_size - buffer_pos, bufsize);
-    memcpy(buffer, this->buffer + buffer_pos, len);
-    buffer_pos += len;
-    m_parent_i_stream->Read((Byte*)buffer + len, bufsize - len);
-    return m_parent_i_stream->LastRead() + len;
-  }
-  wxFileOffset OnSysSeek(wxFileOffset seek, wxSeekMode mode) override {
-    if      (mode == wxFromStart)   buffer_pos = seek;
-    else if (mode == wxFromCurrent) buffer_pos += seek;
-    else                            assert(false);
-    assert(buffer_pos < buffer_size);
-    return buffer_pos;
-  }
-  wxFileOffset OnSysTell() const override {
-    assert(buffer_pos < buffer_size);
-    return buffer_pos;
-  }
-private:
-  size_t buffer_size, buffer_pos;
-  Byte buffer[1024]{};
-};
+const int PREVIEW_SIZE = 140;
+
+static String preview_url(const PackageDescription& desc) {
+  return settings.darkMode() && !desc.dark_icon_url.empty() ? desc.dark_icon_url : desc.icon_url;
+}
+
+/// Make an image small enough to use as preview
+static Image shrink_preview(const Image& image) {
+  double scale = min((double)PREVIEW_SIZE / image.GetWidth(), (double)PREVIEW_SIZE / image.GetHeight());
+  if (scale >= 1) return image;
+  return resample(image, max(1, (int)(image.GetWidth() * scale)), max(1, (int)(image.GetHeight() * scale)));
+}
 
 /// Retrieve the icon for a package
 class PackageIconRequest : public ThumbnailRequest {
 public:
-  PackageIconRequest(PackageUpdateList* list, PackageUpdateList::TreeItem* ti)
+  PackageIconRequest(PackageUpdateList* list, const PackageDescriptionP& description)
     : ThumbnailRequest(
       list,
-      _("package_") + (settings.darkMode() && !ti->package->description->dark_icon_url.empty() ? ti->package->description->dark_icon_url : ti->package->description->icon_url) + _("_") + ti->package->description->version.toString(),
+      _("package_") + preview_url(*description) + _("_") + description->version.toString(),
       wxDateTime(1,wxDateTime::Jan,2000))
-    , list(list), ti(ti)
+    , list(list), description(description), url(preview_url(*description))
   {}
   
   Image generate() override {
-    String url(settings.darkMode() && !ti->package->description->dark_icon_url.empty() ? ti->package->description->dark_icon_url : ti->package->description->icon_url);
     wxWebRequestSync request = wxWebSessionSync::GetDefault().CreateRequest(url);
     auto const result = request.Execute();
     if (!result) return Image();
     wxInputStream* is(request.GetResponse().GetStream());
     if (!is) return Image();
+    wxLogNull no_log;
     Image img(*is);
-    if (!img.IsOk()) return Image();
-    ti->setIcon(img);
-    return img;
+    return img.IsOk() ? shrink_preview(img) : Image();
   }
   void store(const Image& image) override {
     if (!image.Ok()) return;
-    ti->setIcon(image);
+    description->icon = image;
+    list->no_preview.erase(description->name);
+    list->icons.erase(description->name);
     list->Refresh(false);
   }
 private:
-  PackageUpdateList* list;
-  PackageUpdateList::TreeItem* ti;
+  PackageUpdateList*  list;
+  PackageDescriptionP description;
+  String              url;
 };
 
+Image PackageUpdateList::getPreview(const InstallablePackageP& package) const {
+  PackageDescription& desc = *package->description;
+  if (!desc.icon.Ok() && !no_preview.count(desc.name)) {
+    no_preview.insert(desc.name);
+    if (starts_with(preview_url(desc), _("http"))) {
+      thumbnail_thread.request(make_intrusive<PackageIconRequest>(const_cast<PackageUpdateList*>(this), package->description));
+    }
+  }
+  return desc.icon.Ok() ? shrink_preview(desc.icon) : Image();
+}
 
-// ----------------------------------------------------------------------------- : PackageUpdateList : implementation
+bool PackageUpdateList::checkPreviews() {
+  return thumbnail_thread.done(this);
+}
+
+PackageUpdateList::Icons PackageUpdateList::makeIcons(const Image& image) {
+  Image small_image = resample_preserve_aspect(image,16,16);
+  Icons result;
+  result.normal = Bitmap(small_image);
+  saturate(small_image, -.75);
+  set_alpha(small_image, 0.5);
+  result.grey = Bitmap(small_image);
+  return result;
+}
+
+const PackageUpdateList::Icons& PackageUpdateList::getIcons(const TreeItem& item) const {
+  if (!item.package) return item.group == GROUP_LANGUAGES ? language_icons : group_icons;
+  const String& name = item.package->description->name;
+  auto it = icons.find(name);
+  if (it != icons.end()) return it->second;
+  Image image = getPreview(item.package);
+  if (!image.Ok()) return package_icons;
+  return icons[name] = makeIcons(image);
+}
+
+// ----------------------------------------------------------------------------- : PackageUpdateList : items
 
 PackageUpdateList::PackageUpdateList(Window* parent, const InstallablePackages& packages, bool show_only_installable, int id)
   : TreeList(parent, id)
   , packages(packages)
   , show_only_installable(show_only_installable)
+  , group_icons   (makeIcons(load_resource_image(_("installer_group"))))
+  , language_icons(makeIcons(load_resource_image(_("installer_locales"))))
+  , package_icons (makeIcons(load_resource_image(_("installer_package"))))
 {
-  item_height = max(item_height,19);
+  item_height = max(item_height, 22);
   rebuild();
 }
 PackageUpdateList::~PackageUpdateList() {
   thumbnail_thread.abort(this);
 }
 
+void PackageUpdateList::setFilter(const String& new_query, PackageShow new_show) {
+  if (query == new_query && show == new_show) return;
+  query = new_query;
+  show  = new_show;
+  rebuild();
+}
+
+bool PackageUpdateList::shouldShow(const InstallablePackage& package, const String& game, const vector<QuickFilterPart>& query) const {
+  if (show_only_installable && !package.installer) return false;
+  if (show == SHOW_INSTALLED && !package.has(PACKAGE_INSTALLED))   return false;
+  if (show == SHOW_UPDATES   && !package.has(PACKAGE_UPDATES))     return false;
+  if (show == SHOW_CHANGES   &&  package.has(PACKAGE_ACT_NOTHING)) return false;
+  if (query.empty()) return true;
+  const PackageDescription& desc = *package.description;
+  String text = game + _(" ") + desc.short_name + _(" ") + desc.full_name + _(" ") + desc.name + _(" ") + desc.installer_group;
+  return all_of(query.begin(), query.end(), [&](const QuickFilterPart& part) { return part.match(_("name"), text) == part.need_match; });
+}
+
 void PackageUpdateList::initItems() {
-  // add packages to tree
-  TreeItem root;
-  FOR_EACH_CONST(ip, packages) {
-    String group = ip->description->installer_group;
-    if (group.empty()) group = _("custom");
-    if (!show_only_installable || ip->installer) {
-      root.add(ip, group);
+  // remember what is selected and expanded
+  TreeItem* selected = getSelectedItem();
+  String selected_key = selected ? selected->key : String();
+  bool selected_language = selected && selected->group == GROUP_LANGUAGES;
+  if (!was_filtered) {
+    FOR_EACH(i, items) {
+      const TreeItem& item = static_cast<const TreeItem&>(*i);
+      if (item.expanded) expanded_groups.insert(item.key);
+      else               expanded_groups.erase(item.key);
     }
   }
-  // tree to treelist items
+  was_filtered = isFiltered();
+  // The name of each game. Use the name in the game chooser, so it is the same everywhere
+  map<String, String> games;
+  for (int only_games = 1 ; only_games >= 0 ; --only_games) {
+    FOR_EACH_CONST(p, packages) {
+      const PackageDescription& desc = *p->description;
+      if (only_games && !desc.name.EndsWith(_(".mse-game"))) continue;
+      String& name = games[game_part(desc.name)];
+      if (!name.empty()) continue;
+      name = starter_game_name(game_part(desc.name) + _(".mse-game"));
+      if (!name.empty()) continue;
+      vector<String> groups = installer_groups(desc);
+      if      (!groups.empty()) name = capitalize_sentence(groups.front());
+      else if (only_games)      name = package_label(desc);
+    }
+  }
+  // Add packages to the tree
+  vector<QuickFilterPart> parsed_query = parse_quicksearch_query(query);
+  TreeItem root;
+  set<TreeItem*> has_installed;
+  FOR_EACH_CONST(p, packages) {
+    const PackageDescription& desc = *p->description;
+    PackageGroup group = package_group(desc);
+    if (group == GROUP_PROGRAM && !p->installer) continue; // there is nothing the user can do with it
+    String game = games[game_part(desc.name)];
+    if (game.empty()) game = _LABEL_("other games");
+    if (group == GROUP_LANGUAGES || group == GROUP_PROGRAM) game = group_name(group);
+    if (!shouldShow(*p, game, parsed_query)) continue;
+    vector<TreeItemP> path;
+    if (group == GROUP_LANGUAGES || group == GROUP_PROGRAM) {
+      path.push_back(root.subGroup(game, group));
+    } else {
+      path.push_back(root.subGroup(game, GROUP_GAME));
+      vector<String> folders = installer_groups(desc);
+      if (group == GROUP_FRAMES && folders.size() > 1 && folders[1] == _("Deprecated")) {
+        folders.resize(1);
+        group = GROUP_OLD_FRAMES;
+      }
+      path.push_back(path.back()->subGroup(group_name(group), group));
+      if (group == GROUP_FRAMES) {
+        for (size_t i = 1 ; i < folders.size() ; ++i) {
+          path.push_back(path.back()->subGroup(capitalize_sentence(folders[i]), group));
+        }
+      }
+    }
+    TreeItemP item(new TreeItem);
+    item->label   = group == GROUP_LANGUAGES && !desc.full_name.empty() ? desc.full_name : package_label(desc);
+    item->key     = desc.name;
+    item->group   = group;
+    item->package = p;
+    item->position_hint = desc.position_hint;
+    path.back()->children.push_back(item);
+    FOR_EACH(g, path) g->position_hint = min(g->position_hint, desc.position_hint);
+    if (p->installed) has_installed.insert(path.front().get());
+  }
+  // Sort, and turn the tree into a list
+  std::function<void(TreeItem&)> sort_items = [&](TreeItem& item) {
+    sort(item.children.begin(), item.children.end(), compareItems);
+    FOR_EACH(c, item.children) sort_items(*c);
+  };
+  sort_items(root);
+  // the games that are used come first
+  stable_sort(root.children.begin(), root.children.end(), [&](const TreeItemP& a, const TreeItemP& b) {
+    bool a_first = a->group == GROUP_GAME && has_installed.count(a.get());
+    bool b_first = b->group == GROUP_GAME && has_installed.count(b.get());
+    return a_first && !b_first;
+  });
   items.clear();
   root.toItems(items);
-  // init image list
-  FOR_EACH(i,items) {
-    TreeItem& ti = static_cast<TreeItem&>(*i);
-    const InstallablePackageP& p = ti.package;
-    // load icon
-    Image image;
-    if (p && p->description->icon.Ok()) { // it has an icon
-      ti.setIcon(p->description->icon);
-    } else if (p) {                       // it doesn't have an icon (yet)
-      ti.setIcon(load_resource_image(_("installer_package")));
-      String icon_url = settings.darkMode() && !p->description->dark_icon_url.empty() ? p->description->dark_icon_url : p->description->icon_url;
-      if (!icon_url.empty()) {
-        // download icon
-        thumbnail_thread.request(make_intrusive<PackageIconRequest>(this,&ti));
-      }
-    } else if (ti.position_type == TreeItem::TYPE_LOCALE) { // locale folder
-      ti.setIcon(load_resource_image(_("installer_locales")));
-    } else {                                                // other folder
-      ti.setIcon(load_resource_image(_("installer_group")));
+  // Restore the selected and expanded items
+  if (first_time && !root.children.empty() && root.children.front()->group == GROUP_GAME) {
+    first_time = false;
+    if (selected_language) selected_key.clear(); // it was only selected because there was nothing else yet
+    FOR_EACH(c, root.children) {
+      if (c->group == GROUP_GAME && (has_installed.count(c.get()) || c == root.children.front())) expanded_groups.insert(c->key);
     }
   }
+  selection = items.empty() ? NOTHING : 0;
+  for (size_t i = 0 ; i < items.size() ; ++i) {
+    TreeItem& item = static_cast<TreeItem&>(*items[i]);
+    item.expanded = !item.package && (was_filtered || expanded_groups.count(item.key));
+    if (!selected_key.empty() && item.key == selected_key) selection = i;
+  }
+}
+
+// ----------------------------------------------------------------------------- : PackageUpdateList : selection
+
+InstallablePackageP PackageUpdateList::getSelectedPackage() const {
+  TreeItem* item = getSelectedItem();
+  return item ? item->package : InstallablePackageP();
+}
+
+InstallablePackages PackageUpdateList::getSelectedPackages() const {
+  InstallablePackages selected;
+  if (TreeItem* item = getSelectedItem()) item->addPackages(selected);
+  return selected;
+}
+
+PackageGroup PackageUpdateList::getSelectedGroup() const {
+  TreeItem* item = getSelectedItem();
+  return item ? item->group : GROUP_GAME;
+}
+
+String PackageUpdateList::getSelectedName() const {
+  TreeItem* item = getSelectedItem();
+  return item ? item->label : String();
+}
+
+String PackageUpdateList::getSelectedGame() const {
+  for (size_t i = selection ; i < items.size() ; --i) {
+    if (items[i]->level == 0) return static_cast<TreeItem&>(*items[i]).label;
+  }
+  return String();
+}
+
+String PackageUpdateList::getSelectedSummary() const {
+  TreeItem* item = getSelectedItem();
+  return item ? summary(*item) : String();
+}
+
+void PackageUpdateList::onCheck(size_t item) {
+  select(item);
+  wxCommandEvent ev(wxEVT_CHECKLISTBOX, GetId());
+  ProcessEvent(ev);
+}
+
+// ----------------------------------------------------------------------------- : PackageUpdateList : drawing
+
+int PackageUpdateList::checkBoxWidth() const {
+  return 20;
 }
 
 void PackageUpdateList::drawItem(DC& dc, size_t index, size_t column, int x, int y, bool selected) const {
-  // offset for drawing
-  x += 1;  y += 3;
-  // the item
-  const TreeItem& ti = static_cast<const TreeItem&>(*items[index]);
+  const TreeItem& item = static_cast<const TreeItem&>(*items[index]);
   Color color = wxSystemSettings::GetColour(selected ? wxSYS_COLOUR_HIGHLIGHTTEXT : wxSYS_COLOUR_WINDOWTEXT);
-  if (column == 0) {
-    // Name
-    const Bitmap& bmp = ti.highlight() ? ti.icon : ti.icon_grey;
-    if (bmp.Ok()) dc.DrawBitmap(bmp, x-1,y-2);
-    dc.SetTextForeground(color);
-    dc.DrawText(capitalize_sentence(ti.label), x+17, y);
-  } else if (column == 1 && ti.package) {
-    // Status
-    InstallablePackage& package = *ti.package;
-    if (package.has(PACKAGE_CONFLICTS)) {
-      dc.SetTextForeground(lerp(color,Color(255,0,0),0.8));
-      dc.DrawText(_LABEL_("package conflicts"), x,y);
-    } else if (package.has(PACKAGE_MODIFIED)) {
-      dc.SetTextForeground(lerp(color,Color(255,255,0),0.5));
-      dc.DrawText(_LABEL_("package modified"), x,y);
-    } else if (package.has(PACKAGE_UPDATES)) {
-      dc.SetTextForeground(lerp(color,settings.darkMode() ? Color(80,80,255) : Color(0,0,255),0.5));
-      dc.DrawText(_LABEL_("package updates"), x,y);
-    } else if (package.has(PACKAGE_INSTALLED)) {
-      dc.SetTextForeground(color);
-      dc.DrawText(_LABEL_("package installed"), x,y);
-    } else if (package.has(PACKAGE_INSTALLABLE)) {
-      dc.SetTextForeground(lerp(color,Color(128,128,128),0.6));
-      dc.SetTextForeground(color);
-      dc.DrawText(_LABEL_("package installable"), x,y);
-    }
-  } else if (column == 1 && !ti.expanded) {
-    if (CheckChildrenForUpdates(ti)) {
-      dc.SetTextForeground(lerp(color, settings.darkMode() ? Color(80, 80, 255) : Color(0, 0, 255), 0.5));
-      dc.DrawText(_LABEL_("package updates"), x, y);
-    }
-  } else if (column == 2 && ti.package) {
-    // Action
-    InstallablePackage& package = *ti.package;
-    if (package.has(PACKAGE_ACT_INSTALL)) {
-      if (package.has(PACKAGE_UPDATES)) {
-        dc.SetTextForeground(lerp(color,settings.darkMode() ? Color(80,80,255) : Color(0,0,255),0.6));
-        dc.DrawText(_LABEL_("upgrade package"), x,y);
-      } else if (package.has(PACKAGE_INSTALLED)) {
-        dc.SetTextForeground(lerp(color,settings.darkMode() ? Color(80,80,255) : Color(0,0,255),0.2));
-        dc.DrawText(_LABEL_("reinstall package"), x,y);
-      } else {
-        dc.SetTextForeground(lerp(color,Color(0,255,0),0.6));
-        dc.DrawText(_LABEL_("install package"), x,y);
-      }
-    } else if (package.has(PACKAGE_ACT_REMOVE)) {
-      dc.SetTextForeground(lerp(color,Color(255,0,0),0.7));
-      dc.DrawText(_LABEL_("remove package"), x,y);
-    }
-  }
-}
+  // colored text, that is also readable in the selection
+  auto set_color = [&](const Color& c, double amount) {
+    dc.SetTextForeground(selected ? color : lerp(color, c, amount));
+  };
+  auto draw_text = [&](const String& text, int left) {
+    int right = columnWidth(0);
+    for (size_t j = 1 ; j <= column ; ++j) right += columnWidth(j);
+    int width = right - left - 4;
+    if (width <= 0) return;
+    int text_y = y + (item_height - dc.GetCharHeight()) / 2;
+    dc.DrawText(wxControl::Ellipsize(text, dc, wxELLIPSIZE_END, width), left, text_y);
+  };
+  const PackageAction where = is_install_local(settings.install_type) ? PACKAGE_ACT_LOCAL : PACKAGE_ACT_GLOBAL;
+  const Color blue = settings.darkMode() ? Color(110,150,255) : Color(0,0,255);
+  const Color green = settings.darkMode() ? Color(0,255,0) : Color(0,140,0);
+  dc.SetTextForeground(color);
 
-bool PackageUpdateList::CheckChildrenForUpdates(const TreeItem& ti) const {
-  for (auto& c : ti.children) {
-    if (c->package && c->package->has(PACKAGE_UPDATES)) return true;
-    if (CheckChildrenForUpdates(*c)) return true;
+  if (column == 0) {
+    // Check box, is or will it be installed?
+    InstallablePackages all;
+    item.addPackages(all);
+    size_t count = count_if(all.begin(), all.end(), [](const InstallablePackageP& p) { return p->willBeInstalled(); });
+    bool enabled = any_of(all.begin(), all.end(), [where](const InstallablePackageP& p) {
+      if (!p->has(PACKAGE_ACT_NOTHING)) return !p->automatic;
+      return p->has(PACKAGE_INSTALLED) ? p->can(PACKAGE_ACT_REMOVE | where) : p->can(PACKAGE_ACT_INSTALL);
+    });
+    int flags = (count == all.size() ? wxCONTROL_CHECKED : count > 0 ? wxCONTROL_UNDETERMINED : 0) | (enabled ? 0 : wxCONTROL_DISABLED);
+    wxRendererNative::Get().DrawCheckBox(const_cast<PackageUpdateList*>(this), dc, wxRect(x + 1, y + (item_height - 16) / 2, 16, 16), flags);
+    x += checkBoxWidth();
+    // Icon and name
+    const Icons& icon = getIcons(item);
+    const Bitmap& bitmap = count > 0 ? icon.normal : icon.grey;
+    if (bitmap.Ok()) dc.DrawBitmap(bitmap, x, y + (item_height - 16) / 2);
+    draw_text(item.label, x + 20);
+  } else if (column == 1 && item.package) {
+    // Download size
+    const InstallablePackage& package = *item.package;
+    if (package.installer && package.installer->size > 0 && (!package.has(PACKAGE_INSTALLED) || package.has(PACKAGE_UPDATES))) {
+      draw_text(wxFileName::GetHumanReadableSize(wxULongLong((wxULongLong_t)package.installer->size)), x + 3);
+    }
+  } else if (column == 2 && !item.package) {
+    draw_text(summary(item), x + 3);
+  } else if (column == 2) {
+    // What will happen to it, or the status if nothing happens
+    const InstallablePackage& package = *item.package;
+    String text;
+    if (package.has(PACKAGE_ACT_INSTALL)) {
+      set_color(green, 0.7);
+      text = package.has(PACKAGE_UPDATES)   ? _LABEL_("package will be updated")
+           : package.has(PACKAGE_INSTALLED) ? _LABEL_("package will be reinstalled")
+           : package.automatic              ? _LABEL_("package is needed")
+           :                                  _LABEL_("package will be installed");
+    } else if (package.has(PACKAGE_ACT_REMOVE)) {
+      set_color(Color(255,0,0), 0.7);
+      text = _LABEL_("package will be removed");
+    } else if (package.has(PACKAGE_CONFLICTS)) {
+      set_color(Color(255,0,0), 0.8);
+      text = _LABEL_("package conflicts");
+    } else if (package.has(PACKAGE_MODIFIED)) {
+      set_color(Color(255,255,0), 0.5);
+      text = _LABEL_("package modified");
+    } else if (package.has(PACKAGE_UPDATES)) {
+      set_color(blue, 0.7);
+      text = _LABEL_("package updates");
+    } else if (package.has(PACKAGE_INSTALLED)) {
+      text = _LABEL_("package installed");
+    }
+    draw_text(text, x + 3);
   }
-  return false;
 }
 
 String PackageUpdateList::columnText(size_t column) const {
   if       (column == 0) return _LABEL_("package name");
-  else if  (column == 1) return _LABEL_("package status");
-  else if  (column == 2) return _LABEL_("package action");
+  else if  (column == 1) return _LABEL_("package size");
+  else if  (column == 2) return _LABEL_("package status");
   else                   throw InternalError(_("Unknown column"));
 }
 
 int PackageUpdateList::columnWidth(size_t column) const {
-  if (column == 0) {
-    wxSize cs = GetClientSize();
-    return cs.x - 280;
-  } else {
-    return 140;
-  }
+  const int char_width = GetCharWidth();
+  const int size_width = 13 * char_width, status_width = 40 * char_width;
+  if      (column == 1) return size_width;
+  else if (column == 2) return status_width;
+  else                  return GetClientSize().x - size_width - status_width;
 }
-

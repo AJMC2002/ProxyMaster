@@ -18,6 +18,9 @@ class HoverButtonExt;
 /// Are there any games installed? Without a game it is not possible to make a set.
 bool any_games_installed();
 
+/// The name of a game in the game chooser for its package name, or an empty string if it is not in there
+String starter_game_name(const String& game_package);
+
 /// Ask the user what game to make cards for, then download that game with a few styles to get started.
 /** Returns whether a game was installed */
 bool choose_and_install_game(Window* parent);
