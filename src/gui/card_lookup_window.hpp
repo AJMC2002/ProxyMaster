@@ -13,6 +13,7 @@
 
 DECLARE_POINTER_TYPE(Set);
 DECLARE_POINTER_TYPE(Card);
+class CardSearchPanel;
 class PackagesProgressDialog;
 
 // ----------------------------------------------------------------------------- : CardLookupWindow
@@ -27,6 +28,7 @@ public:
 
 private:
   SetP        set;
+  CardSearchPanel* search;
   wxTextCtrl* list;
   wxCheckBox* with_images;
   wxCheckBox* all_copies;
@@ -41,7 +43,11 @@ private:
   /// Store an image in the set, and use it for a field of the card
   void setImage(Card& card, String field, const Image& img);
 
+  /// Add a card to the list, or one more of it if it is already there
+  void addToList(const CardListEntry& entry);
+
   void onOk(wxCommandEvent&);
+  void onOpenFile(wxCommandEvent&);
   void onText(wxCommandEvent&);
   DECLARE_EVENT_TABLE();
 };

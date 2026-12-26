@@ -21,9 +21,8 @@ namespace json = boost::json;
 const char*  SCRYFALL_API             = "https://api.scryfall.com";
 const size_t MAX_CARDS_PER_REQUEST    = 75;
 const int    TIME_BETWEEN_REQUESTS    = 500; // milliseconds
-const int    MAX_COPIES               = 99;
 
-// ----------------------------------------------------------------------------- : Card lists
+// ----------------------------------------------------------------------------- : Utility
 
 static std::string to_utf8(const String& s) {
   const wxScopedCharBuffer utf8 = s.utf8_str();
@@ -32,58 +31,6 @@ static std::string to_utf8(const String& s) {
 
 static String from_utf8(const std::string& s) {
   return String::FromUTF8(s.data(), s.size());
-}
-
-vector<CardListEntry> parse_card_list(const String& text) {
-  using std::regex;
-  static const auto icase = regex::ECMAScript | regex::icase;
-  static const regex header("(about|deck|main ?deck|main|sideboard|side|commanders?|companions?|maybeboard|considering|tokens?|"
-                            "creatures?|instants?|sorcer(y|ies)|artifacts?|enchantments?|planeswalkers?|battles?|lands?|spells|others?)"
-                            "\\s*(\\(\\d+\\)|\\[\\d+\\])?\\s*:?", icase);
-  static const regex sideboard_prefix("SB:\\s*", icase);
-  static const regex marks("\\s+(\\*[A-Za-z]+\\*|\\^[^^]*\\^|#.*$)");           // foil, color tag, tags
-  static const regex category("\\s+\\[[^\\]]*\\]$");                            // "[Ramp]"
-  static const regex bracket_set("(.*\\S)\\s+\\[([A-Z0-9]{3,6})\\](\\s+\\S+)?"); // "[M10] 146"
-  static const regex entry_format("(?:(\\d{1,3})\\s*[xX]?\\s+)?(.+?)(?:\\s+\\(([A-Za-z0-9]{2,6})\\)(?:\\s+(\\S+))?)?");
-  vector<CardListEntry> entries;
-  bool in_about = false;
-  wxStringTokenizer lines(text, _("\r\n"), wxTOKEN_RET_EMPTY_ALL);
-  while (lines.HasMoreTokens()) {
-    String original = trim(lines.GetNextToken());
-    std::string line = to_utf8(original);
-    if (line.empty()) {
-      in_about = false;
-      continue;
-    }
-    if (line[0] == '#' || line.compare(0, 2, "//") == 0) continue;
-    if (std::regex_match(line, header)) {
-      in_about = tolower(line[0]) == 'a' && tolower(line[1]) == 'b';
-      continue;
-    }
-    if (in_about) continue; // the name of the deck
-    line = std::regex_replace(line, sideboard_prefix, "", std::regex_constants::match_continuous | std::regex_constants::format_first_only);
-    line = std::regex_replace(line, marks, "");
-    std::smatch m;
-    if (std::regex_match(line, m, bracket_set) && m[1].str().find('(') == std::string::npos) {
-      line = m[1].str() + " (" + m[2].str() + ")" + m[3].str();
-    } else {
-      line = std::regex_replace(line, category, "");
-    }
-    if (!std::regex_match(line, m, entry_format)) continue;
-    CardListEntry entry;
-    if (m[1].matched) entry.count = min(MAX_COPIES, std::stoi(m[1].str()));
-    if (entry.count == 0) continue;
-    // Cards with two names can be found by the first one, sites write these in different ways
-    std::string name = m[2].str();
-    size_t slash = name.find('/');
-    if (slash != std::string::npos && slash > 0) name = name.substr(0, slash);
-    entry.name     = trim(from_utf8(name));
-    entry.set_code = from_utf8(m[3].str()).Lower();
-    entry.number   = from_utf8(m[4].str());
-    entry.line     = original;
-    if (!entry.name.empty()) entries.push_back(entry);
-  }
-  return entries;
 }
 
 // ----------------------------------------------------------------------------- : Converting cards
@@ -320,9 +267,9 @@ static String find_stylesheet(const std::string& layout, const std::string& type
   return String();
 }
 
-static String find_image(const json::object& object) {
+static String find_image(const json::object& object, const char* version = "art_crop") {
   const json::value* images = object.if_contains("image_uris");
-  return images && images->is_object() ? from_utf8(get_string(images->as_object(), "art_crop")) : String();
+  return images && images->is_object() ? from_utf8(get_string(images->as_object(), version)) : String();
 }
 
 static FoundCard convert_card(const json::object& card) {
@@ -446,4 +393,97 @@ bool find_magic_cards(const vector<CardListEntry>& entries, vector<FoundCard>& o
     }
   }
   return true;
+}
+
+// ----------------------------------------------------------------------------- : Searching
+
+static String query_encode(const String& text) {
+  String out = percent_encode(text);
+  out.Replace(_("/"), _("%2F"));
+  return out;
+}
+
+String card_names_url(const String& text) {
+  return String(SCRYFALL_API) + _("/cards/autocomplete?q=") + query_encode(text);
+}
+
+String card_search_url(const String& text) {
+  return String(SCRYFALL_API) + _("/cards/search?unique=cards&q=") + query_encode(text);
+}
+
+String card_printings_url(const String& name) {
+  return String(SCRYFALL_API) + _("/cards/search?unique=prints&order=released&include_extras=true&q=") + query_encode(_("!\"") + name + _("\""));
+}
+
+vector<String> parse_card_names(const std::string& answer) {
+  vector<String> names;
+  try {
+    json::value value = json::parse(answer);
+    // These are names or complete cards
+    for (auto const& item : value.at("data").as_array()) {
+      String name = from_utf8(item.is_string() ? std::string(item.as_string()) : get_string(item.as_object(), "name"));
+      if (!name.empty()) names.push_back(name);
+    }
+  } catch (const std::exception&) {
+    throw Error(_("Unexpected answer from ") + String(SCRYFALL_API));
+  }
+  return names;
+}
+
+/// Is this a card with the frame that was normal at the time?
+static bool is_normal_printing(const json::object& card) {
+  static const char* const NORMAL_SETS[] = {"core", "expansion", "masters", "draft_innovation", "commander", "starter"};
+  std::string set_type = get_string(card, "set_type");
+  bool normal_set = any_of(std::begin(NORMAL_SETS), std::end(NORMAL_SETS), [&](const char* type) { return set_type == type; });
+  auto is_true = [&](const char* key) {
+    const json::value* value = card.if_contains(key);
+    return value && value->is_bool() && value->as_bool();
+  };
+  std::string set_code = get_string(card, "set");
+  if (set_code == "plst" || set_code == "mb1" || set_code == "mb2") return false; // copies of cards from other sets
+  return normal_set && !is_true("promo") && !is_true("digital") && !is_true("full_art") && get_string(card, "border_color") != "borderless" &&
+    !array_contains(card, "frame_effects", "showcase") && !array_contains(card, "frame_effects", "extendedart") && !array_contains(card, "frame_effects", "inverted");
+}
+
+void sort_card_names(vector<String>& names, const String& text) {
+  auto words_match = [&](const String& name) {
+    const String lower = _(" ") + name.Lower();
+    wxStringTokenizer words(text.Lower(), _(" "));
+    while (words.HasMoreTokens()) {
+      if (lower.find(_(" ") + words.GetNextToken()) == String::npos) return false;
+    }
+    return true;
+  };
+  std::stable_partition(names.begin(), names.end(), words_match);
+  // the first name of cards with two names is the most important one
+  std::stable_partition(names.begin(), names.end(), [&](const String& name) { return words_match(name.BeforeFirst(_('/'))); });
+}
+
+vector<CardPrinting> parse_card_printings(const std::string& answer, String& next_url) {
+  vector<CardPrinting> printings;
+  next_url.clear();
+  try {
+    json::value value = json::parse(answer);
+    next_url = from_utf8(get_string(value.as_object(), "next_page"));
+    if (!next_url.StartsWith(SCRYFALL_API)) next_url.clear();
+    for (auto const& item : value.at("data").as_array()) {
+      const json::object& card = item.as_object();
+      CardPrinting printing;
+      printing.name = from_utf8(get_string(card, "name"));
+      printing.set_code = from_utf8(get_string(card, "set"));
+      printing.number = from_utf8(get_string(card, "collector_number"));
+      printing.label = from_utf8(get_string(card, "set_name")) + _(" (") + printing.set_code.Upper() + _(") ") + printing.number +
+        _(", ") + from_utf8(get_string(card, "released_at").substr(0, 4));
+      printing.normal = is_normal_printing(card);
+      printing.image_url = find_image(card, "normal");
+      const json::value* faces = card.if_contains("card_faces");
+      if (printing.image_url.empty() && faces && faces->is_array() && !faces->as_array().empty()) {
+        printing.image_url = find_image(faces->as_array()[0].as_object(), "normal"); // the front
+      }
+      printings.push_back(printing);
+    }
+  } catch (const std::exception&) {
+    throw Error(_("Unexpected answer from ") + String(SCRYFALL_API));
+  }
+  return printings;
 }
