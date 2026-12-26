@@ -396,7 +396,10 @@ void DataEditor::onCurrentChange() {
 void DataEditor::updateStatusText() {
   ValueViewer* viewer = hovered_viewer ? hovered_viewer : FindFocus() == this ? current_viewer : nullptr;
   wxFrame* frame = dynamic_cast<wxFrame*>( wxGetTopLevelParent(this) );
-  if (frame) frame->SetStatusText(viewer ? viewer->getField()->description.get() : String());
+  wxStatusBar* status_bar = frame ? frame->GetStatusBar() : nullptr;
+  wxRect rect;
+  // GTK complains if the text changes before the status bar has a size
+  if (status_bar && status_bar->GetFieldRect(0, rect) && !rect.IsEmpty()) status_bar->SetStatusText(viewer ? viewer->getField()->description.get() : String());
 }
 
 void DataEditor::updateToolTip() {
