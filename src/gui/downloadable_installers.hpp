@@ -7,6 +7,7 @@
 // ----------------------------------------------------------------------------- : Includes
 
 #include <util/prec.hpp>
+#include <data/github_pack.hpp>
 #include <data/installer.hpp>
 #include <util/io/package_manager.hpp>
 #include <gui/packages_window.hpp>
@@ -29,15 +30,14 @@ public:
 
   /// Check for updates if the settings say so
   inline void check_updates() {
-#ifdef __APPLE__
-    // DialUpManager isn't supported on macOS; assume we're connected
-    bool connected = true;
-#else
+#ifdef __WXMSW__
     wxDialUpManager* manager = wxDialUpManager::Create();
     bool connected = manager->IsOk() && manager->IsOnline();
     delete manager;
-#endif
     if (!connected) return;
+#endif
+    // Elsewhere wxDialUpManager doesn't exist, or only knows network devices with old names like eth0.
+    // Without a connection the check just fails, that is not reported.
     if (settings.check_updates_when == CHECK_NEVER) return;
     int interval_days = (settings.check_updates_when == CHECK_7_DAYS) ? 7 : 30;
     if (days_since_last_check() >= interval_days) {
@@ -68,6 +68,34 @@ public:
     return false;
   }
 
+  /// Was it not possible to download the list?
+  inline bool failed() const { return download_status == DONE && installers.empty(); }
+  /// If downloading the list has failed, allow another attempt
+  inline void retry() {
+    if (!failed()) return;
+    download_status = NOT_DOWNLOADED;
+    check_status    = NOT_CHECKED;
+  }
+
+  /// Find out how large the installers are, return true if we are done. The list must be downloaded first
+  inline bool download_sizes() {
+    if (installers.empty()) return true;
+    wxMutexLocker l(lock);
+    if (size_status == NOT_DOWNLOADED) {
+      size_status = DOWNLOADING;
+      SizeThread* thread = new SizeThread();
+      thread->Create();
+      thread->Run();
+    }
+    if (size_status != DONE) return false;
+    for (auto const& installer : installers) {
+      auto it = sizes.find(installer->installer_url.AfterLast(_('/')));
+      if (it != sizes.end()) installer->size = it->second;
+    }
+    sizes.clear();
+    return true;
+  }
+
   /// Show a dialog to inform the user that updates are available (if there are any)
   /// Call check_updates first. Call this function from an onIdle loop
   inline void show_update_dialog(Window* set_window) {
@@ -87,7 +115,9 @@ public:
       }
     }
     if (dial.ShowModal() == wxID_YES) {
-      (new PackagesWindow(set_window))->Show();
+      PackagesWindow* wnd = new PackagesWindow(set_window);
+      wnd->showUpdates();
+      wnd->Show();
     }
   }
 
@@ -100,6 +130,8 @@ public:
   enum CheckStatus    { NOT_CHECKED, CHECKING, FAILED, FOUND, NOT_FOUND } check_status;
 private:
   wxMutex lock;
+  DownloadStatus size_status = NOT_DOWNLOADED; ///< Protected by the lock
+  map<String, long long> sizes; ///< Sizes of the installers by filename. Protected by the lock
 
   /// List the outdated packages in the update dialog if there are at most this many
   static const size_t max_listed_updates = 5;
@@ -124,6 +156,28 @@ private:
     return (int)elapsed.GetDays();
   }
 
+  /// Does it make sense to install this package from the list?
+  static inline bool is_useful(const String& name) {
+    // The translations in the list are those of Magic Set Editor, they don't have the texts that are new in ProxyMaster.
+    // The right ones are always installed together with the program.
+    if (name.EndsWith(_(".mse-locale"))) return false;
+#ifndef __WXMSW__
+    // The application itself is only available for Windows, elsewhere it is updated by other means.
+    if (name == mse_package || name.EndsWith(_(".mse-updater"))) return false;
+#endif
+    return true;
+  }
+
+  struct SizeThread : public wxThread {
+    inline ExitCode Entry() override {
+      auto new_sizes = github_file_sizes(settings.installer_list_url);
+      wxMutexLocker l(downloadable_installers.lock);
+      swap(new_sizes, downloadable_installers.sizes);
+      downloadable_installers.size_status = DONE;
+      return nullptr;
+    }
+  };
+
   struct DownloadThread : public wxThread {
     inline ExitCode Entry() override {
       try {
@@ -141,13 +195,10 @@ private:
         Reader reader(*is, nullptr, _("installers"), true);
         vector<DownloadableInstallerP> installers;
         reader.handle(_("installers"),installers);
-#ifndef __WXMSW__
-        // The application itself is only available for Windows, elsewhere it is updated by other means.
         for (auto& installer : installers) {
           auto& packages = installer->packages;
-          packages.erase(remove_if(packages.begin(), packages.end(), [](const PackageDescriptionP& p) { return p->name == mse_package; }), packages.end());
+          packages.erase(remove_if(packages.begin(), packages.end(), [](const PackageDescriptionP& p) { return !is_useful(p->name); }), packages.end());
         }
-#endif
         // done
         wxMutexLocker l(downloadable_installers.lock);
         swap(installers, downloadable_installers.installers);

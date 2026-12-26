@@ -10,11 +10,34 @@
 
 #include <util/prec.hpp>
 #include <gui/control/tree_list.hpp>
+#include <data/filter.hpp>
 #include <data/installer.hpp>
 
 // ----------------------------------------------------------------------------- : PackageUpdateList
 
-/// A list of installed and downloadable packages
+/// The kinds of things that are grouped together in the list, in the order in which they are shown
+enum PackageGroup
+{  GROUP_GAME       ///< Everything for a game
+,  GROUP_FRAMES
+,  GROUP_OLD_FRAMES ///< Card frames that have been replaced by others
+,  GROUP_SYMBOLS
+,  GROUP_OVERLAYS
+,  GROUP_EXPORTS
+,  GROUP_SHARED     ///< Technical things that are used by the others
+,  GROUP_LANGUAGES
+,  GROUP_PROGRAM
+};
+
+/// What packages to show?
+enum PackageShow
+{  SHOW_EVERYTHING
+,  SHOW_INSTALLED
+,  SHOW_UPDATES
+,  SHOW_CHANGES ///< Packages that are going to be installed or removed
+};
+
+/// A list of installed and downloadable packages, grouped by game and kind.
+/** Sends a wxEVT_CHECKLISTBOX event when the user clicks the check box of the selected item */
 class PackageUpdateList : public TreeList {
 private:
   class TreeItem;
@@ -24,114 +47,83 @@ public:
   PackageUpdateList(Window* parent, const InstallablePackages& packages, bool show_only_installable, int id = wxID_ANY);
   ~PackageUpdateList();
 
-  inline InstallablePackageP getSelectedPackage() const {
-    TreeItem* ti = getSelectedItem();
-    return ti ? ti->package : InstallablePackageP();
-  }
+  /// Show only packages that match a search query
+  void setFilter(const String& query, PackageShow show);
+  /// Does the list show only some of the packages?
+  bool isFiltered() const { return show != SHOW_EVERYTHING || !query.empty(); }
 
-  inline bool selectionIsGroup() const {
-    TreeItem* ti = getSelectedItem();
-    return ti && !ti->package;
-  }
+  /// The selected package, or null if a group is selected
+  InstallablePackageP getSelectedPackage() const;
+  /// The selected package, or all packages in the selected group
+  InstallablePackages getSelectedPackages() const;
+  /// The (kind of) group that is selected, or that contains the selected package
+  PackageGroup getSelectedGroup() const;
+  /// Name of the selected item
+  String getSelectedName() const;
+  /// Name of the game that the selected item belongs to
+  String getSelectedGame() const;
+  /// Describe how many of the packages in the selected group are installed
+  String getSelectedSummary() const;
 
-  inline void forEachSelectedPackage(const std::function<void(const InstallablePackageP&)>& fn) const {
-    forEachPackage(getSelectedItem(), fn);
-  }
-
-  inline bool anySelectedPackage(const std::function<bool(const InstallablePackageP&)>& predicate) const {
-    return anyPackage(getSelectedItem(), predicate);
-  }
-
-  inline bool allSelectedPackages(const std::function<bool(const InstallablePackageP&)>& predicate) const {
-    return allPackages(getSelectedItem(), predicate);
-  }
+  /// The preview image for a package, it is downloaded if needed. In that case the list is redrawn when it is available
+  Image getPreview(const InstallablePackageP& package) const;
+  /// Update the list for images that have been downloaded, call this regularly. Returns whether there are any
+  bool checkPreviews();
 
 protected:
   // overridden methods from TreeList
   void initItems() override;
   void drawItem(DC& dc, size_t index, size_t column, int x, int y, bool selected) const override;
+  int  checkBoxWidth() const override;
+  void onCheck(size_t item) override;
 
   size_t columnCount() const override { return 3; }
   String columnText(size_t column) const override;
   int    columnWidth(size_t column) const override;
   
 private:
-  inline TreeItem* getSelectedItem() const {
-    return selection >= items.size() ? nullptr : static_pointer_cast<TreeItem>(items[selection]).get();
-  }
-  inline void forEachPackage(const TreeItem* item, const std::function<void(const InstallablePackageP&)>& fn) const {
-    if (!item) return;
-    if (item->package) {
-      fn(item->package);
-    }
-    for (const auto& child : item->children) {
-      forEachPackage(child.get(), fn);
-    }
-  }
-  inline bool anyPackage(const TreeItem* item, const std::function<bool(const InstallablePackageP&)>& predicate) const {
-    if (!item) return false;
-    if (item->package && predicate(item->package)) {
-      return true;
-    }
-    for (const auto& child : item->children) {
-      if (anyPackage(child.get(), predicate)) {
-        return true;
-      }
-    }
-    return false;
-  }
-  inline bool allPackages(const TreeItem* item, const std::function<bool(const InstallablePackageP&)>& predicate) const {
-    if (!item) return false;
-    if (item->package && !predicate(item->package)) {
-      return false;
-    }
-    for (const auto& child : item->children) {
-      if (!allPackages(child.get(), predicate)) {
-        return false;
-      }
-    }
-    return true;
-  }
-
   /// The list of packages we are displaying
   const InstallablePackages& packages;
   /// Show only packages with an installer?
   bool show_only_installable;
-  
+
+  String      query;
+  PackageShow show = SHOW_EVERYTHING;
+
+  bool        was_filtered = false; ///< Is the current list filtered?
+  bool        first_time   = true;
+  set<String> expanded_groups;      ///< Keys of the groups that the user has expanded
+
+  struct Icons { Bitmap normal, grey; };
+  mutable map<String, Icons> icons;      ///< Small icons by package name
+  mutable set<String>        no_preview; ///< Packages for which there is no image, or not yet
+  Icons group_icons, language_icons, package_icons;
+
   class TreeItem : public Item {
   public:
-    TreeItem() : position_type(TYPE_OTHER), position_hint(10000000), group_hint(10000000) {}
-    String label;
-    vector<TreeItemP> children;
-    InstallablePackageP package;
-    Bitmap icon, icon_grey;
-    // positioning
-    enum PackageType {
-      TYPE_PROG,
-      TYPE_LOCALE,
-      TYPE_GAME,
-      TYPE_STYLESHEET,
-      TYPE_EXPORT_TEMPLATE,
-      TYPE_IMPORT_TEMPLATE,
-      TYPE_SYMBOL_FONT,
-      TYPE_INCLUDE,
-      TYPE_FONT,
-      TYPE_OTHER,
-    }   position_type;
-    int position_hint;
-    int group_hint; // Lowest position_hint of any package found anywhere within this node's subtree.
-    
-    void add(const InstallablePackageP& package, const String& path, int level = -1);
-    void toItems(vector<TreeList::ItemP>& items);
-    void setIcon(const Image& image);
-    bool highlight() const;
-    
-    static PackageType package_type(const PackageDescription& desc);
+    String              label;
+    String              key;     ///< To find the same item in another version of the list
+    PackageGroup        group = GROUP_GAME;
+    int                 position_hint = INT_MAX; ///< The lowest one of all packages in here
+    InstallablePackageP package; ///< Null for groups
+    vector<TreeItemP>   children;
 
+    /// Find or create a group inside this one
+    TreeItemP subGroup(const String& label, PackageGroup group);
+    void toItems(vector<TreeList::ItemP>& items, int level = 0);
+    void addPackages(InstallablePackages& packages) const;
   };
 
-  bool CheckChildrenForUpdates(const TreeItem& ti) const;
+  TreeItem* getSelectedItem() const {
+    return selection >= items.size() ? nullptr : static_cast<TreeItem*>(items[selection].get());
+  }
+  static bool compareItems(const TreeItemP& a, const TreeItemP& b);
+
+  bool shouldShow(const InstallablePackage& package, const String& game, const vector<QuickFilterPart>& query) const;
+  const Icons& getIcons(const TreeItem& item) const;
+  static Icons makeIcons(const Image& image);
+  /// "12 of 140 installed, 3 updates"
+  static String summary(const TreeItem& item);
 
   friend class PackageIconRequest;
 };
-

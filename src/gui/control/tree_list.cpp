@@ -96,7 +96,7 @@ void TreeList::calcItemCount() {
 }
 
 size_t TreeList::findItemByPos(int y) const {
-  if (y < header_height) return false;
+  if (y < header_height) return items.size();
   return findItem(first_line + (y - header_height) / item_height);
 }
 size_t TreeList::findItem(size_t line, size_t start) const {
@@ -253,6 +253,12 @@ void TreeList::onChar(wxKeyEvent& ev) {
     } case WXK_END: {
       select(findLastItem(items.size()));
       break;
+    } case WXK_SPACE: {
+      if (selection < items.size()) onCheck(selection);
+      break;
+    } case WXK_RETURN: case WXK_NUMPAD_ENTER: {
+      if (selection < items.size()) expand(selection, !items[selection]->expanded);
+      break;
     } case WXK_TAB: {
       // send a navigation event to our parent, to select another control
       // we need this because of wxWANTS_CHARS
@@ -270,6 +276,8 @@ void TreeList::onLeftDown(wxMouseEvent& ev) {
   int left = items[i]->level * level_width;
   if (hasChildren(i) && ev.GetX() >= left && ev.GetX() < left + level_width) {
     expand(i, !items[i]->expanded);
+  } else if (ev.GetX() >= left + level_width && ev.GetX() < left + level_width + checkBoxWidth()) {
+    onCheck(i);
   } else {
     select(i);
   }
@@ -279,7 +287,10 @@ void TreeList::onLeftDown(wxMouseEvent& ev) {
 void TreeList::onLeftDClick(wxMouseEvent& ev) {
   size_t i = findItemByPos(ev.GetY());
   if (i >= items.size()) return;
-  if (hasChildren(i)) {
+  int left = (items[i]->level + 1) * level_width;
+  if (ev.GetX() >= left && ev.GetX() < left + checkBoxWidth()) {
+    onCheck(i); // two fast clicks on the check box
+  } else if (hasChildren(i)) {
     expand(i, !items[i]->expanded);
   }
   ev.Skip();

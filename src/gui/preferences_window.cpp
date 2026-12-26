@@ -478,15 +478,16 @@ void UpdatePreferencesPage::store() {
 
 void UpdatePreferencesPage::onCheckUpdatesNow(wxCommandEvent&) {
   downloadable_installers.shown_dialog = true;
+  downloadable_installers.retry(); // if it failed before
   downloadable_installers.check_updates_now(false);
   if (downloadable_installers.check_status == DownloadableInstallerList::CheckStatus::FAILED) {
     wxMessageBox(_ERROR_("checking updates failed"), _TITLE_("update check"), wxICON_ERROR | wxOK);
   } else if (downloadable_installers.check_status == DownloadableInstallerList::CheckStatus::NOT_FOUND) {
     wxMessageBox(_ERROR_("no updates"),              _TITLE_("update check"), wxICON_INFORMATION | wxOK);
   } else {
-    wxWindow* set_window = this;
-    while (set_window->GetParent()) set_window = set_window->GetParent();
-    (new PackagesWindow(set_window))->Show();
+    PackagesWindow wnd(this); // must be modal, because the preferences window is too
+    wnd.showUpdates();
+    wnd.ShowModal();
   }
 }
 

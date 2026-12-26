@@ -50,9 +50,11 @@ It needs glibc 2.36 or newer (Debian 12, Ubuntu 24.04, Fedora 37, or newer), GTK
 ## Getting started
 
  1. The first time, ProxyMaster asks which game you want to make cards for. Click one to download it with a few card frames and the fonts that belong on the cards. There is Magic, Pokémon, Yu-Gi-Oh!, Digimon, Cardfight!! Vanguard, Force of Will, World of Warcraft, Legend of the Five Rings, Star Wars, VS System, Munchkin and Wingspan. More games can be added later with **New set > Add Another Game**.
- 2. For Magic there are hundreds of other frames, such as showcase, borderless and retro ones. Choose **Get card frames** in the first window, select what you like, choose **Install** and then **OK**.
+ 2. For Magic there are hundreds of other frames, such as showcase, borderless and retro ones. Choose **Manage downloads** in the first window (or **File > Manage Downloads**), check what you like, and press **Apply**. The same window shows what is installed, and updates or removes it.
  3. Create a new set and add your cards. To start from existing Magic cards, choose **Cards > Look Up Magic Cards** and type their names or paste a decklist. You can change everything on the cards afterwards.
  4. Use **File > Print** to print them, or **File > Export** to save images.
+
+When you add more Magic card frames, the fonts that they use are downloaded as well.
 
 The frames and fonts are made by the [MSE community](https://github.com/MagicSetEditorPacks) and are not part of ProxyMaster. They are placed in `~/.proxymaster`.
 

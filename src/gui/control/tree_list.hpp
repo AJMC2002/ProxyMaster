@@ -60,6 +60,11 @@ protected:
   /// Draw the text of an item
   virtual void drawItem(DC& dc, size_t index, size_t column, int x, int y, bool selected) const = 0;
   
+  /// The width of the check boxes at the start of each item, or 0 if there are none
+  virtual int checkBoxWidth() const { return 0; }
+  /// The user clicked on the check box of an item, or pressed space
+  virtual void onCheck(size_t item) {}
+  
   /// The number of columns
   virtual size_t columnCount() const = 0;
   /// The text of a column

@@ -11,6 +11,12 @@
 #include <util/prec.hpp>
 #include <data/installer.hpp> // for DownloadProgressCallback
 
+// ----------------------------------------------------------------------------- : File sizes
+
+/// The sizes of all files next to a file on raw.githubusercontent.com, by filename.
+/** This takes only a single request. It can be called from any thread, returns an empty map on failure. */
+map<String, long long> github_file_sizes(const String& raw_url);
+
 // ----------------------------------------------------------------------------- : GitHubPack
 
 /// A collection of packages in a GitHub repository, that are stored as plain files instead of installers
