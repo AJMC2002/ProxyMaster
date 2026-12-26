@@ -103,7 +103,11 @@ bool ImageValueEditor::onCommand(int id) {
 bool ImageValueEditor::onDropFile(const String& filename) {
   if (!wxImage::CanRead(filename)) return false;
   // the program the file comes from waits until the drop is done, so don't show a window yet
-  editor().CallAfter([this, filename]{ loadImage(filename); });
+  DataEditor& parent = editor();
+  ValueViewer* viewer = this;
+  parent.CallAfter([this, &parent, viewer, filename]{
+    if (parent.isSelected(viewer)) loadImage(filename); // otherwise this could be gone
+  });
   return true;
 }
 

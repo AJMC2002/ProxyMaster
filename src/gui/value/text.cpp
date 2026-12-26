@@ -646,7 +646,11 @@ bool TextValueEditor::onCommand(int id) {
       symbol_picker->hide();
     } else {
       // after the menu is closed and the editor has the focus back
-      editor().CallAfter([this]{ showSymbolPicker(true); });
+      DataEditor& parent = editor();
+      ValueViewer* viewer = this;
+      parent.CallAfter([this, &parent, viewer]{
+        if (parent.isSelected(viewer)) showSymbolPicker(true); // otherwise this could be gone
+      });
     }
     return true;
   } else if (id == ID_SPELLING_ADD_TO_DICT) {

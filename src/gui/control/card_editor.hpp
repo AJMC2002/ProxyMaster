@@ -44,6 +44,8 @@ public:
   
   /// Select the field that identifies the card, usually its name. Returns false if there is none
   bool selectIdentifying();
+  /// Is this the selected field, even if this window doesn't have the focus?
+  bool isSelected(const ValueViewer* viewer) const { return viewer == current_viewer; }
   /// A file is dropped at a position in this window, returns true if a field there can use it
   bool dropFile(const wxPoint& pos, const String& filename);
   
