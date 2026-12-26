@@ -197,8 +197,9 @@ void ThumbnailThread::abort(void* owner) {
   if (worker && worker->current && worker->current->owner == owner) {
     // a request for this owner is in progress, wait until it is done
     worker->stop = true;
-    completed.Wait();
-    mutex.Lock();
+    while (worker->current && worker->current->owner == owner) {
+      completed.Wait(); // the mutex is unlocked while waiting, and locked again afterwards
+    }
     worker->stop = false;
   }
   // remove open requests for this owner
@@ -231,11 +232,10 @@ void ThumbnailThread::abortAll() {
   closed_requests.clear();
   request_names.clear();
   // end worker
-  if (worker && worker->current) {
-    completed.Wait();
-  } else {
-    mutex.Unlock();
+  while (worker && worker->current) {
+    completed.Wait(); // the mutex is unlocked while waiting, and locked again afterwards
   }
+  mutex.Unlock();
   // There may still be a worker, but if there is, it has no current object, so it is
   // in, before or after the stop loop. It can do nothing but end.
   // An unfortunate side effect is that we might leak some memory (of the worker object),

@@ -12,6 +12,7 @@
 #include <gui/about_window.hpp> // for HoverButton
 
 DECLARE_POINTER_TYPE(Set);
+DECLARE_POINTER_TYPE(Packaged);
 
 // ----------------------------------------------------------------------------- : WelcomeWindow
 
@@ -36,6 +37,7 @@ private:
   Bitmap logo2;
   #endif
   wxComboBox* select_language;
+  vector<PackagedP> locales; ///< The choices in select_language, which only has raw pointers
     
   void onPaint(wxPaintEvent&);
   void draw(DC& dc);

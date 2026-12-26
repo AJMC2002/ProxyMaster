@@ -62,7 +62,6 @@ WelcomeWindow::WelcomeWindow()
     //
     select_language = new wxComboBox(this, ID_SELECT_LANGUAGE, _(""), wxDefaultPosition, wxDefaultSize, 0, nullptr, wxCB_READONLY);
     // set values
-    vector<PackagedP> locales;
     package_manager.findMatching(_("*.mse-locale"), locales);
     sort(locales.begin(), locales.end(), __compare_package_name);
     int n = 0;
@@ -80,11 +79,10 @@ WelcomeWindow::WelcomeWindow()
     s2->Add(s3);
   s1->Add(s2);
   SetSizer(s1);
-#ifdef __WXGTK__
-  // GTK ignores the size given to a window that can't be resized, and makes it as small as possible
+  // Make sure everything fits. Also, GTK ignores the size given to a window that can't be resized,
+  // and makes it as small as possible.
   s1->SetMinSize(520, 380);
   s1->SetSizeHints(this);
-#endif
 }
 
 void WelcomeWindow::onPaint(wxPaintEvent&) {

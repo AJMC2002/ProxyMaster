@@ -19,5 +19,7 @@
  *  There the drawing is done on a temporary dc, and the pixels are combined by hand.
  *
  *  'draw' should only draw, it should not change the logical function of the dc it is given.
+ *  It has to set the pen and brush it uses, and the things it draws should not overlap,
+ *  because on Windows the operation is done for each of them, and elsewhere only once.
  */
 void draw_with_raster_op(DC& dc, wxRasterOperationMode op, const std::function<void(DC&)>& draw);
