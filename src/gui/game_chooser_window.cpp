@@ -18,6 +18,7 @@
 #include <data/installer.hpp>
 #include <data/settings.hpp>
 #include <data/stylesheet.hpp>
+#include <data/stylesheet_fonts.hpp>
 #include <util/spell_checker.hpp>
 #include <util/window_id.hpp>
 #include <util/io/package_manager.hpp>
@@ -157,8 +158,7 @@ bool any_games_installed() {
   return !games.empty();
 }
 
-/// Describe how much has been downloaded
-static String download_details(long long received, long long total) {
+String download_details(long long received, long long total) {
   if (received <= 0) return _LABEL_("connecting updates");
   String received_size = wxFileName::GetHumanReadableSize(wxULongLong((wxULongLong_t)received));
   if (total <= 0) return _LABEL_1_("downloaded updates unknown", received_size);
@@ -210,12 +210,29 @@ static bool install_from_list(PackagesProgressDialog& progress, const vector<Str
     if (!package_manager.install(*p)) throw Error(_ERROR_1_("can't install package", p->description->name));
   }
   progress.setCancelEnabled(true);
+  FOR_EACH(p, todo) {
+    if (p->installer) p->installer->unload(); // no need to keep the temporary files
+  }
   return true;
+}
+
+void download_missing_fonts(PackagesProgressDialog& progress, int step, const vector<String>& packages, Window* parent) {
+  try {
+    progress.setOverall(step, _LABEL_("downloading fonts"));
+    progress.setCancelEnabled(true);
+    download_stylesheet_fonts(packages, [&](long long received, long long total) {
+      return progress.setDetail(received, total, download_details(received, total));
+    });
+  } catch (const Error& e) {
+    progress.finish(); // otherwise it is on top of the message
+    wxMessageBox(_ERROR_1_("can't download fonts", e.what()), progress.GetTitle(), wxOK | wxICON_WARNING, parent);
+  }
 }
 
 bool install_packages(Window* parent, const vector<String>& names) {
   PackagesProgressDialog progress(parent, 0, 2);
   bool ok = install_from_list(progress, names);
+  if (ok) download_missing_fonts(progress, 2, names, parent);
   progress.finish();
   return ok;
 }
@@ -266,6 +283,8 @@ bool GameChooserWindow::install(const StarterGame& game) {
           FontRef::PreloadFontsFrom(dir);
         }
       }
+      // The card frames can use others as well
+      download_stylesheet_fonts(packages, on_progress);
     } catch (const Error& e) {
       progress.finish();
       wxMessageBox(_ERROR_1_("can't download fonts", e.what()), _TITLE_("choose game"), wxOK | wxICON_WARNING, this);

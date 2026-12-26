@@ -963,8 +963,8 @@ button:
 	try again:							&Try Again
 	apply package changes:				&Apply
 	install packages:					&Install
-	uninstall anyway:					Uninstall anyway
-	abort:								Abort
+	uninstall anyway:					Remove Anyway
+	abort:								Remove Nothing
 
 	# stylesheet not found dialog
 	download missing:					&Download It
@@ -1149,7 +1149,7 @@ error:
 		
 		%s
 	can't download fonts:
-		The game is ready to use, but its fonts could not be downloaded. Another font is used on the cards instead.
+		Everything is installed, but the fonts for the cards could not be downloaded. Another font is used on the cards instead.
 		
 		%s
 	package out of date:				The package '%s' (version %s) is out of date, version %s is required.
@@ -1162,11 +1162,9 @@ error:
 		  Card: %s
 	write to read only:					Trying to write to file that has been declared read only: '%s'
 	uninstall read only:
-		The package '%s' contains the following read only files:
+		%s has files that are meant for your own changes:
 		%s
-		These files usually hold custom addons written by users.
-		If you have modified these files, you may want to
-		back them up before uninstalling this package.
+		They are removed as well. If you have changed them, make a copy first.
 	unable to open output file:			Error while saving, unable to open output file
 	unable to store file:				Error while saving, unable to store file
 	nested folder:

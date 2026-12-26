@@ -54,6 +54,8 @@ It needs glibc 2.36 or newer (Debian 12, Ubuntu 24.04, Fedora 37, or newer), GTK
  3. Create a new set and add your cards. To start from existing Magic cards, choose **Cards > Look Up Magic Cards** and type their names or paste a decklist. You can change everything on the cards afterwards.
  4. Use **File > Print** to print them, or **File > Export** to save images.
 
+When you add more Magic card frames, the fonts that they use are downloaded as well.
+
 The frames and fonts are made by the [MSE community](https://github.com/MagicSetEditorPacks) and are not part of ProxyMaster. They are placed in `~/.proxymaster`.
 
 Cards are looked up on [Scryfall](https://scryfall.com), which is not affiliated with ProxyMaster. The text and art of the cards belong to Wizards of the Coast and the artists.

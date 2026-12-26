@@ -659,7 +659,7 @@ bool PackagesWindow::checkReadOnlyFilesBeforeRemoving() {
     }
     wxMessageDialog dlg(
       this,
-      _ERROR_2_("uninstall read only", ip->description->name, patterns),
+      _ERROR_2_("uninstall read only", ip->description->short_name, patterns),
       GetTitle(),
       wxICON_EXCLAMATION | wxYES_NO
     );
@@ -717,20 +717,7 @@ bool PackagesWindow::applyChanges(String& result) {
           return false; // aborted
         }
         ip->ensureIsDownloaded([&](long long received, long long total) {
-          String details;
-          if (received <= 0) {
-            details = _LABEL_("connecting updates");
-          } else if (total > 0) {
-            details = _LABEL_3_("downloaded updates",
-                                wxFileName::GetHumanReadableSize(wxULongLong((wxULongLong_t)received)),
-                                wxFileName::GetHumanReadableSize(wxULongLong((wxULongLong_t)total)),
-                                String()<<(int)min<long long>(100, received * 100 / total));
-          } else {
-            // the server did not tell us how large the package is
-            details = _LABEL_1_("downloaded updates unknown",
-                                wxFileName::GetHumanReadableSize(wxULongLong((wxULongLong_t)received)));
-          }
-          return progress.setDetail(received, total, details);
+          return progress.setDetail(received, total, download_details(received, total));
         });
         if (progress.wasCancelled()) return false; // aborted
       }
@@ -739,6 +726,7 @@ bool PackagesWindow::applyChanges(String& result) {
     progress.setCancelEnabled(false); // don't allow abort from now on
     package_pos = 0;
     int install = 0, remove = 0;
+    vector<String> installed_packages;
     changed = true;
     FOR_EACH(ip, installable_packages) {
       if (ip->description->name == mse_package) continue; // app, we'll do that last
@@ -759,9 +747,12 @@ bool PackagesWindow::applyChanges(String& result) {
       });
       if (ok) {
         install += ip->has(PACKAGE_ACT_INSTALL);
+        if (ip->has(PACKAGE_ACT_INSTALL)) installed_packages.push_back(ip->description->name);
         remove  += ip->has(PACKAGE_ACT_REMOVE);
       }
     }
+    // Packages don't contain the fonts they use
+    if (!installed_packages.empty()) download_missing_fonts(progress, step, installed_packages, this);
     // Update the cards otherwise they will be saved with the new versions of the stylesheets without ever having been updated
     progress.setOverall(step++, _LABEL_("updating cards"));
     if (SetWindow* set_window = findSetWindow()) {
