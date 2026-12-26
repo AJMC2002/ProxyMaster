@@ -480,6 +480,8 @@ static CardsPanel* find_cards_panel(wxWindow* w) {
 }
 void DataEditor::onChar(wxKeyEvent& ev) {
   if (ev.GetKeyCode() == WXK_TAB) {
+    // first go to the other parts of the current field
+    if (current_editor && current_editor->onTab(ev.ShiftDown())) return;
     if (!ev.ShiftDown()) {
       // try to select the next editor
       if (selectNext()) return;

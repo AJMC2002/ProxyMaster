@@ -51,6 +51,7 @@ public:
   String hint() const override;
   
   bool onChar(wxKeyEvent&) override;
+  bool onTab(bool backward) override;
   
   // --------------------------------------------------- : Actions
   

@@ -538,6 +538,25 @@ bool TextValueEditor::onChar(wxKeyEvent& ev) {
   }
 }
 
+bool TextValueEditor::onTab(bool backward) {
+  // some fields have parts, for example power/toughness, or the types and subtypes
+  String text = untag_for_cursor(value().value());
+  size_t pos = min(selection_end, text.size());
+  size_t part_end;
+  if (backward) {
+    if (pos == 0) return false;
+    part_end = text.find_last_of(UNTAG_SEP, pos - 1);
+    if (part_end == String::npos) return false;
+  } else {
+    size_t sep = text.find_first_of(UNTAG_SEP, pos);
+    if (sep == String::npos) return false;
+    part_end = min(text.find_first_of(UNTAG_SEP, sep + 1), text.size());
+  }
+  if (dropDownShown()) drop_down->hide(false);
+  moveSelection(TYPE_CURSOR, part_end, true, backward ? MOVE_LEFT : MOVE_RIGHT);
+  return true;
+}
+
 // ----------------------------------------------------------------------------- : Spellchecking
 
 String spellcheck_word_at(const String& str, size_t start) {

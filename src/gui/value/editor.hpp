@@ -53,6 +53,9 @@ public:
   /// Key events. Returns true if event was handled
   virtual bool onChar(wxKeyEvent& ev) { return false; }
   
+  /// The tab key is pressed. Returns true if it moved to another part of this editor
+  virtual bool onTab(bool backward) { return false; }
+  
   /// a context menu is requested, add extra items to the menu m
   /** return false to suppress menu */
   virtual bool onContextMenu(wxMenu& m, wxContextMenuEvent& ev) { return true; }
