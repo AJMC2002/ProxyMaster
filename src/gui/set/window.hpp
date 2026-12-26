@@ -98,6 +98,9 @@ private:
   void onCardActivate(CardSelectEvent&);
   /// Card subsets that can be exported
   void selectionChoices(ExportCardSelectionChoices& out);
+  /// Card subsets that can be printed, remembers the cards and copies that the user selects
+  void printChoices(ExportCardSelectionChoices& out);
+  ExportCardSelectionChoiceP print_selection;
   
   // --------------------------------------------------- : Window events - close
   

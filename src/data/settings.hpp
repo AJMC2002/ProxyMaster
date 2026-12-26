@@ -131,6 +131,12 @@ enum CutterLinesType
 ,  CUTTER_NONE
 };
 
+enum PrintPaperType
+{  PRINT_PAPER_SYSTEM ///< The paper size of the country set in the system
+,  PRINT_PAPER_A4
+,  PRINT_PAPER_LETTER
+};
+
 // ----------------------------------------------------------------------------- : Dark mode settings
 
 enum DarkModeType
@@ -226,6 +232,7 @@ public:
   double print_spacing;
   double print_bleed;
   CutterLinesType print_cutter_lines;
+  PrintPaperType print_paper;
 
   // --------------------------------------------------- : Dark Mode
 

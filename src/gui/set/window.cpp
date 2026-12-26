@@ -395,6 +395,19 @@ void SetWindow::selectionChoices(ExportCardSelectionChoices& out) {
   out.push_back(make_intrusive<ExportCardSelectionChoice>()); // custom
 }
 
+void SetWindow::printChoices(ExportCardSelectionChoices& out) {
+  selectionChoices(out);
+  if (print_selection) {
+    // forget cards that have been removed
+    vector<CardP>& cards = print_selection->own_cards;
+    unordered_set<CardP> in_set(set->cards.begin(), set->cards.end());
+    cards.erase(remove_if(cards.begin(), cards.end(), [&](const CardP& card) { return !in_set.count(card); }), cards.end());
+    out.back() = print_selection;
+  } else {
+    print_selection = out.back();
+  }
+}
+
 vector<CardListBase*> SetWindow::getCardLists() {
   vector<CardListBase*> out;
   FOR_EACH(p, panels) {
@@ -715,13 +728,13 @@ void SetWindow::onFileCheckUpdates(wxCommandEvent&) {
 
 void SetWindow::onFilePrint(wxCommandEvent&) {
   ExportCardSelectionChoices choices;
-  selectionChoices(choices);
+  printChoices(choices);
   print_set(this, set, choices);
 }
 
 void SetWindow::onFilePrintPreview(wxCommandEvent&) {
   ExportCardSelectionChoices choices;
-  selectionChoices(choices);
+  printChoices(choices);
   print_preview(this, set, choices);
 }
 

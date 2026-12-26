@@ -29,13 +29,15 @@ SelectCardList::~SelectCardList() {}
 
 void SelectCardList::selectAll() {
   FOR_EACH_CONST(c, set->cards) {
-    selected.insert(c);
+    selected.emplace(c, 1); // keeps the number of copies of cards that are already selected
   }
   Refresh(false);
+  changed();
 }
 void SelectCardList::selectNone() {
   selected.clear();
   Refresh(false);
+  changed();
 }
 bool SelectCardList::isSelected(const CardP& card) const {
   return selected.find(card) != selected.end();
@@ -43,13 +45,45 @@ bool SelectCardList::isSelected(const CardP& card) const {
 
 void SelectCardList::getSelection(vector<CardP>& out) const {
   FOR_EACH_CONST(card, set->cards) {
-    if (isSelected(card)) out.push_back(card);
+    out.insert(out.end(), getCopies(card), card);
   }
 }
 
 void SelectCardList::setSelection(const vector<CardP>& cards) {
   selected.clear();
-  copy(cards.begin(), cards.end(), inserter(selected, selected.begin()));
+  FOR_EACH_CONST(card, cards) {
+    int& copies = selected[card];
+    copies = allow_copies ? min(copies + 1, MAX_COPIES) : 1;
+  }
+}
+
+int SelectCardList::getCopies(const CardP& card) const {
+  auto it = selected.find(card);
+  return it == selected.end() ? 0 : it->second;
+}
+
+void SelectCardList::setCopies(const CardP& card, int copies) {
+  vector<CardP> cards{card};
+  if (allow_copies) {
+    // The two faces of a card are printed together. The other one may be hidden from the list
+    pair<CardP, CardP> faces = card->getFrontFaceBackFacePair(*set);
+    if (faces.first && faces.second) cards = {faces.first, faces.second};
+  }
+  FOR_EACH(c, cards) {
+    if (copies <= 0) {
+      selected.erase(c);
+    } else {
+      selected[c] = min(copies, MAX_COPIES);
+    }
+  }
+  Refresh(false);
+}
+
+void SelectCardList::setCopies(int copies) {
+  for (long i = GetFirstSelected(); i != -1; i = GetNextSelected(i)) {
+    setCopies(getCard(i), copies);
+  }
+  changed();
 }
 
 
@@ -60,6 +94,22 @@ void SelectCardList::onChangeSet() {
   selectAll();
 }
 
+void SelectCardList::addCopies(int number) {
+  // look up all numbers first, because both faces of a card can be highlighted
+  vector<pair<CardP, int>> copies;
+  for (long i = GetFirstSelected(); i != -1; i = GetNextSelected(i)) {
+    copies.emplace_back(getCard(i), getCopies(getCard(i)) + number);
+  }
+  FOR_EACH(c, copies) setCopies(c.first, c.second);
+  changed();
+}
+
+String SelectCardList::OnGetItemText(long pos, long col) const {
+  String text = CardListBase::OnGetItemText(pos, col);
+  int copies = col == 0 ? getCopies(getCard(pos)) : 0;
+  return copies > 1 ? String::Format(_("%d \u00D7 "), copies) + text : text;
+}
+
 int SelectCardList::OnGetItemImage(long pos) const {
   return isSelected(getCard(pos)) ? 3 : 2;
 }
@@ -67,22 +117,15 @@ int SelectCardList::OnGetItemImage(long pos) const {
 // ----------------------------------------------------------------------------- : Events
 
 void SelectCardList::toggle(const CardP& card) {
-  if (isSelected(card)) {
-    selected.erase(card);
-  } else {
-    selected.insert(card);
-  }
+  setCopies(card, isSelected(card) ? 0 : 1);
+  changed();
 }
 
 void SelectCardList::toggleSelected(bool select) {
   for (long i = GetFirstSelected(); i != -1; i = GetNextSelected(i)) {
-    if (select) {
-      selected.insert(getCard(i));
-    } else {
-      selected.erase(getCard(i));
-    }
-    RefreshItem(i);
+    setCopies(getCard(i), select ? max(1, getCopies(getCard(i))) : 0);
   }
+  changed();
 }
 
 void SelectCardList::onKeyDown(wxKeyEvent& ev) {
@@ -97,11 +140,13 @@ void SelectCardList::onKeyDown(wxKeyEvent& ev) {
       break;
     }
     case WXK_NUMPAD_ADD: case '+': {
-      toggleSelected(true);
+      if (allow_copies) addCopies(1);
+      else              toggleSelected(true);
       break;
     }
     case WXK_NUMPAD_SUBTRACT: case '-': {
-      toggleSelected(false);
+      if (allow_copies) addCopies(-1);
+      else              toggleSelected(false);
       break;
     }
     default:
@@ -120,7 +165,6 @@ void SelectCardList::onLeftDown(wxMouseEvent& ev) {
       return; // don't change selection
     } else {
       toggle(getCard(item));
-      RefreshItem(item);
     }
   }
   ev.Skip();

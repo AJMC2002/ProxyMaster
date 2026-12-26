@@ -269,6 +269,7 @@ help:
 
 	# card select / image export
 	filename format:					(Use {card.name} for the name of the card  ;  The filetype is determined based on the extension)
+	select cards print:					Choose which cards to print. Press + or - to change the number of copies.
 
 	# cards panel
 	collapse notes:						Hide the card notes box
@@ -645,7 +646,8 @@ label:
 
 	# card select / image export dialogs
 	select cards:						Cards to export
-	select cards print:					Select cards to print
+	select cards print:					Cards to print
+	copies:								Copies of the highlighted cards:
 	selected card count:				%s cards will be exported.
 	filename format:					&Format:
 	filename conflicts:					&Handle duplicating filenames:
@@ -774,12 +776,26 @@ label:
 
 	# print dialog
 	put space between cards:			Put space between cards?
-	spacing print:						Spacing between cards in millimeters
-	bleed print:						Print bleed margin in millimeters
-	cutter lines print:					Add cutter guide lines?
-	cutter lines all:					All
-	cutter lines no intersect:			If they don't intersect a card
+	spacing print:						Space between cards (mm):
+	paper print:						Paper size:
+	bleed print:						Extra edge around cards, for cutting (mm):
+	cutter lines print:					Lines that show where to cut:
+	cutter lines all:					For all cards
+	cutter lines no intersect:			Only if they don't cross another card
 	cutter lines none:					None
+	printed card count:					Cards: %s, pages: %s
+	print size:							Real size
+	print size help:
+		In the settings of your printer, choose 100% or "Actual size".
+		With "Fit to page" the cards come out too small.
+		Print a test page to check it.
+	test page card:
+		Put a real card here.
+		It should be as big as this box.
+	test page ruler:
+		This line should be 100 mm (10 cm) long.
+		If it is shorter, turn off "Fit to page"
+		in the settings of your printer.
 
 	## symbol editor
 	sides:								sides
@@ -884,6 +900,12 @@ button:
 	number:								Add a number to the filename
 	number overwrite:					Add a number to the filename, overwrite previous exports
 
+	# print
+	select cards and copies:			&Select Cards and Copies...
+	print:								&Print...
+	print preview:						Pre&view
+	print test page:					Print &Test Page...
+
 	# auto replace
 	use auto replace:					Use auto replace
 	add item:							&Add
@@ -957,7 +979,7 @@ title:
 	select columns:						Select Columns
 	select cards:						Select Cards
 	select cards export:				Select Cards to Export
-	select cards print:					Select the cards you want to print
+	select cards print:					Print Cards
 
 	# slice
 	slice image:						Slice Image
@@ -967,6 +989,7 @@ title:
 
 	# print
 	print preview:						Print Preview
+	test page:							Test Page
 	settings:							Settings
 
 	# export
