@@ -122,7 +122,7 @@ private:
   
 private:
   // --------------------------------------------------- : More drawing
-  double scale = 0.0;    ///< Scale when drawing
+  double scale = 1.0;    ///< Scale when drawing, and the first one to try the next time
   
   // --------------------------------------------------- : Elements
   TextElements elements; ///< The elements of the prepared text

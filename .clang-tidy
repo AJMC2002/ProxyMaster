@@ -1,4 +1,4 @@
-# Checks for "ninja lint". The aim is to find bugs, not to enforce a style, so everything that is left on should be fixed.
+# Checks for the lint target. The aim is to find bugs, not to enforce a style, so everything that is left on should be fixed.
 # To accept a single case, add a comment with the reason: // NOLINT(name-of-check): reason
 Checks: >
   -*,

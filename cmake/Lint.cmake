@@ -29,7 +29,7 @@ endif()
 if(CLANG_FORMAT AND GIT_CLANG_FORMAT)
   set(FORMAT_COMMAND "${GIT_CLANG_FORMAT}" --binary "${CLANG_FORMAT}" --extensions cpp,hpp)
   add_custom_target(format
-    COMMAND ${FORMAT_COMMAND} --force ${FORMAT_BASE}
+    COMMAND "${CMAKE_COMMAND}" -P "${PROJECT_SOURCE_DIR}/cmake/Format.cmake" -- ${FORMAT_COMMAND} --force ${FORMAT_BASE}
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
     COMMENT "Formatting the lines that differ from ${FORMAT_BASE}"
     USES_TERMINAL

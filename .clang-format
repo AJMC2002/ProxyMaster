@@ -1,4 +1,4 @@
-# Close to the style the code already has. Use it for new and changed code only: "ninja format" does that.
+# Close to the style the code already has. Use it for new and changed code only: the format target does that.
 # Don't format whole files, that removes hand made alignment and makes it hard to merge changes from upstream.
 BasedOnStyle: LLVM
 Standard: c++17

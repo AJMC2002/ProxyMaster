@@ -163,9 +163,9 @@ docker build --platform=linux/amd64 -f packaging/linux/portable/Dockerfile --out
 `nix develop` also has clang-tidy and clang-format. Use them through the build folder:
 
 ```
-cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-ninja -C build lint
-ninja -C build format
+cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --target lint
+cmake --build build --target format
 ```
 
  * `lint` checks all code with clang-tidy, which takes a few minutes. The checks are in `.clang-tidy`. Set `-DLINT_JOBS=` to use more or fewer processes, each needs up to 1 GB of memory.
