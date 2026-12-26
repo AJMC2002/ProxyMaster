@@ -25,7 +25,7 @@ proxymaster.overrideAttrs (old: {
   nativeBuildInputs = old.nativeBuildInputs ++ [clang-tools];
 
   # clang-tidy reads the code itself, so there is nothing to compile first
-  cmakeFlags = ["-DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON"];
+  cmakeFlags = ["-GNinja" "-DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON"];
   buildPhase = ''
     runHook preBuild
     cmake -DLINT_JOBS=$NIX_BUILD_CORES . > /dev/null
