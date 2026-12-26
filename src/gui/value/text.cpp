@@ -554,7 +554,9 @@ bool TextValueEditor::onTab(bool backward) {
     part_end = min(text.find_first_of(UNTAG_SEP, sep + 1), text.size());
   }
   if (dropDownShown()) drop_down->hide(false);
-  moveSelection(TYPE_CURSOR, part_end, true, backward ? MOVE_LEFT : MOVE_RIGHT);
+  Movement dir = backward ? MOVE_LEFT : MOVE_RIGHT;
+  if (v.prepared()) moveSelection(TYPE_CURSOR, part_end, true, dir);
+  else              moveSelectionNoRedraw(TYPE_CURSOR, part_end, true, dir); // just typed something, it will be drawn soon
   return true;
 }
 
