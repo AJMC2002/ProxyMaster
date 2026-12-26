@@ -19,12 +19,18 @@ class ImagesExportWindow : public ExportWindowBase {
 public:
   ImagesExportWindow(Window* parent, const SetP& set, const ExportCardSelectionChoices& choices);
   
+protected:
+  void update() override;
+  
 private:
   DECLARE_EVENT_TABLE();
   
   void onOk(wxCommandEvent&);
+  void updateExample();
   
-  wxTextCtrl* format;
-  wxChoice*   conflicts;
+  wxTextCtrl*   format;
+  wxStaticText* example;
+  wxChoice*     conflicts;
+  wxChoice*     scale;
 };
 

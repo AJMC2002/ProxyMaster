@@ -268,7 +268,7 @@ help:
 	search stylesheet list control:		Filter the stylesheet list. Use - to exclude styles. Use field: to search in a specific field. Use quotes for literal search. Separate multiple queries with a space.
 
 	# card select / image export
-	filename format:					(Use {card.name} for the name of the card  ;  The filetype is determined based on the extension)
+	filename format:					Use {card.name} for the name of the card. End with .png or .jpg to choose the type of file.
 	select cards print:					Choose which cards to print. Press + or - to change the number of copies.
 
 	# cards panel
@@ -621,9 +621,9 @@ label:
 	clipboard:							Clipboard
 	scale:								Use the following scale:
 	use export scale:					Use Export Scale
-	export around 300:					Around 300 DPI
-	export force 300:					Force 300 DPI
-	export force 150:					Force 150 DPI
+	export around 300:					About 300 DPI, good for printing
+	export force 300:					Exactly 300 DPI
+	export force 150:					Exactly 150 DPI
 	external programs:					External programs
 	apprentice:							&Apprentice:
 	apprentice exe:						Apprentice Executable
@@ -649,10 +649,11 @@ label:
 	select cards print:					Cards to print
 	copies:								Copies of the highlighted cards:
 	selected card count:				%s cards will be exported.
-	filename format:					&Format:
-	filename conflicts:					&Handle duplicating filenames:
-	export filenames:					Filenames
-	filename is ignored:				(filename is ignored)
+	filename format:					&Name of each file:
+	filename example:					For example: %s
+	filename conflicts:					&If there already is a file with the same name:
+	export filenames:					Files
+	export resolution:					&Resolution:
 
 	# apprentice export dialog
 	set code:							Set &Code:
@@ -895,10 +896,11 @@ button:
 	select cards:						&Select Cards...
 	select all:							Select &All
 	select none:						Select &None
-	overwrite:							Overwrite old files
-	keep old:							Keep old files
-	number:								Add a number to the filename
-	number overwrite:					Add a number to the filename, overwrite previous exports
+	overwrite:							Replace the old file
+	keep old:							Keep the old file
+	number:								Add a number to the name of the new file
+	number overwrite:					Replace the old file, but number cards with the same name
+	export images:						&Export...
 
 	# print
 	select cards and copies:			&Select Cards and Copies...
