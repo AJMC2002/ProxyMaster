@@ -85,6 +85,9 @@ protected:
   };
   vector<SubColumn> subcolumns;
   
+  /// Find the item corresponding to the given location
+  size_t findItem(const wxMouseEvent&) const;
+  
 private:
   DECLARE_EVENT_TABLE();
   
@@ -98,8 +101,6 @@ private:
   void onScroll(wxScrollWinEvent&);
   void OnDraw(DC& dc);
   
-  /// Find the item corresponding to the given location
-  size_t findItem(const wxMouseEvent&) const;
   /// Find the coordinates of an item
   wxPoint itemPos(size_t item) const;
   

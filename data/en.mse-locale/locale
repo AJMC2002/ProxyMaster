@@ -268,7 +268,8 @@ help:
 	search stylesheet list control:		Filter the stylesheet list. Use - to exclude styles. Use field: to search in a specific field. Use quotes for literal search. Separate multiple queries with a space.
 
 	# card select / image export
-	filename format:					(Use {card.name} for the name of the card  ;  The filetype is determined based on the extension)
+	filename format:					Use {card.name} for the name of the card. End with .png or .jpg to choose the type of file.
+	select cards print:					Choose which cards to print. Press + or - to change the number of copies.
 
 	# cards panel
 	collapse notes:						Hide the card notes box
@@ -616,9 +617,9 @@ label:
 	clipboard:							Clipboard
 	scale:								Use the following scale:
 	use export scale:					Use Export Scale
-	export around 300:					Around 300 DPI
-	export force 300:					Force 300 DPI
-	export force 150:					Force 150 DPI
+	export around 300:					About 300 DPI, good for printing
+	export force 300:					Exactly 300 DPI
+	export force 150:					Exactly 150 DPI
 	external programs:					External programs
 	apprentice:							&Apprentice:
 	apprentice exe:						Apprentice Executable
@@ -641,12 +642,14 @@ label:
 
 	# card select / image export dialogs
 	select cards:						Cards to export
-	select cards print:					Select cards to print
+	select cards print:					Cards to print
+	copies:								Copies of the highlighted cards:
 	selected card count:				%s cards will be exported.
-	filename format:					&Format:
-	filename conflicts:					&Handle duplicating filenames:
-	export filenames:					Filenames
-	filename is ignored:				(filename is ignored)
+	filename format:					&Name of each file:
+	filename example:					For example: %s
+	filename conflicts:					&If there already is a file with the same name:
+	export filenames:					Files
+	export resolution:					&Resolution:
 
 	# apprentice export dialog
 	set code:							Set &Code:
@@ -829,12 +832,26 @@ label:
 
 	# print dialog
 	put space between cards:			Put space between cards?
-	spacing print:						Spacing between cards in millimeters
-	bleed print:						Print bleed margin in millimeters
-	cutter lines print:					Add cutter guide lines?
-	cutter lines all:					All
-	cutter lines no intersect:			If they don't intersect a card
+	spacing print:						Space between cards (mm):
+	paper print:						Paper size:
+	bleed print:						Extra edge around cards, for cutting (mm):
+	cutter lines print:					Lines that show where to cut:
+	cutter lines all:					For all cards
+	cutter lines no intersect:			Only if they don't cross another card
 	cutter lines none:					None
+	printed card count:					Cards: %s, pages: %s
+	print size:							Real size
+	print size help:
+		In the settings of your printer, choose 100% or "Actual size".
+		With "Fit to page" the cards come out too small.
+		Print a test page to check it.
+	test page card:
+		Put a real card here.
+		It should be as big as this box.
+	test page ruler:
+		This line should be 100 mm (10 cm) long.
+		If it is shorter, turn off "Fit to page"
+		in the settings of your printer.
 
 	## symbol editor
 	sides:								sides
@@ -934,10 +951,17 @@ button:
 	select cards:						&Select Cards...
 	select all:							Select &All
 	select none:						Select &None
-	overwrite:							Overwrite old files
-	keep old:							Keep old files
-	number:								Add a number to the filename
-	number overwrite:					Add a number to the filename, overwrite previous exports
+	overwrite:							Replace the old file
+	keep old:							Keep the old file
+	number:								Add a number to the name of the new file
+	number overwrite:					Replace the old file, but number cards with the same name
+	export images:						&Export...
+
+	# print
+	select cards and copies:			&Select Cards and Copies...
+	print:								&Print...
+	print preview:						Pre&view
+	print test page:					Print &Test Page...
 
 	# auto replace
 	use auto replace:					Use auto replace
@@ -1014,7 +1038,7 @@ title:
 	select columns:						Select Columns
 	select cards:						Select Cards
 	select cards export:				Select Cards to Export
-	select cards print:					Select the cards you want to print
+	select cards print:					Print Cards
 
 	# slice
 	slice image:						Slice Image
@@ -1024,6 +1048,7 @@ title:
 
 	# print
 	print preview:						Print Preview
+	test page:							Test Page
 	settings:							Settings
 
 	# export

@@ -35,32 +35,46 @@ size_t PackageList::itemCount() const {
 void PackageList::drawItem(DC& dc, int x, int y, size_t item) {
   dc.SetClippingRegion(x+1, y+2, item_size.x-2, item_size.y-2);
   PackageDataP& d = filtered_packages.at(item);
-  RealRect rect(RealPoint(x,y),item_size);
-  RealPoint pos;
-  int w, h;
   // draw image
   if (d->image.Ok()) {
     dc.DrawBitmap(d->image, x + int(align_delta_x(ALIGN_CENTER, item_size.x, d->image.GetWidth())), y + 3, true);
   }
-  // draw short name
+  // draw names
   wxFont font = wxFont(11,wxFONTFAMILY_SWISS,wxFONTSTYLE_NORMAL,wxFONTWEIGHT_BOLD,false,_("Arial"));
-  dc.SetFont(font);
-  dc.GetTextExtent(capitalize(d->package->short_name), &w, &h);
-  pos = align_in_rect(ALIGN_CENTER, RealSize(w,h), rect);
-  dc.DrawText(capitalize(d->package->short_name), max(x+1,(int)pos.x), (int)pos.y + 110);
-  // draw full name
+  bool fits = drawName(dc, font, 9, capitalize(d->package->short_name), x, y + 110);
   font.SetPointSize(9);
   font.SetWeight(wxFONTWEIGHT_NORMAL);
-  dc.SetFont(font);
-  dc.GetTextExtent(d->package->full_name, &w, &h);
-  if (w > item_size.x) {
-    font.SetPointSize(max(7,9*item_size.x/w));
-    dc.SetFont(font);
-    dc.GetTextExtent(d->package->full_name, &w, &h);
-  }
-  RealPoint text_pos = align_in_rect(ALIGN_CENTER, RealSize(w,h), rect);
-  dc.DrawText(d->package->full_name, max(x+1,(int)text_pos.x), (int)(text_pos.y + 130 + 9-font.GetPointSize()));
+  fits &= drawName(dc, font, 7, d->package->full_name, x, y + 130);
+  if (fits) shortened_names.erase(d->package.get());
+  else      shortened_names.insert(d->package.get());
   dc.DestroyClippingRegion();
+}
+
+bool PackageList::drawName(DC& dc, wxFont font, int min_font_size, const String& text, int x, int y) {
+  const int max_width = item_size.x - 4;
+  dc.SetFont(font);
+  wxSize size = dc.GetTextExtent(text);
+  int bottom = y + size.y;
+  while (dc.GetTextExtent(text).x > max_width && font.GetPointSize() > min_font_size) {
+    font.SetPointSize(font.GetPointSize() - 1);
+    dc.SetFont(font);
+  }
+  String shown = wxControl::Ellipsize(text, dc, wxELLIPSIZE_END, max_width);
+  size = dc.GetTextExtent(shown);
+  dc.DrawText(shown, x + (item_size.x - size.x) / 2, bottom - size.y);
+  return shown == text;
+}
+
+void PackageList::onMotion(wxMouseEvent& ev) {
+  ev.Skip();
+  size_t item = findItem(ev);
+  if (item == tooltip_item) return;
+  tooltip_item = item;
+  UnsetToolTip();
+  if (item >= itemCount()) return;
+  const PackagedP& package = filtered_packages[item]->package;
+  if (!shortened_names.count(package.get())) return;
+  SetToolTip(capitalize(package->short_name) + (package->full_name.empty() ? _("") : _("\n")) + package->full_name);
 }
 
 struct PackageList::ComparePackagePosHint {
@@ -141,6 +155,8 @@ void PackageList::setFilter(const PackageDataFilterP& filter) {
 }
 
 void PackageList::applyFilter() {
+    tooltip_item = NO_SELECTION;
+    UnsetToolTip();
     this->filtered_packages.clear();
 
     FOR_EACH(p, packages) {
@@ -149,3 +165,7 @@ void PackageList::applyFilter() {
         }
     }
 }
+
+BEGIN_EVENT_TABLE(PackageList, GalleryList)
+  EVT_MOTION         (PackageList::onMotion)
+END_EVENT_TABLE  ()

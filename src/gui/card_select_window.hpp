@@ -14,6 +14,8 @@ DECLARE_POINTER_TYPE(Set);
 DECLARE_POINTER_TYPE(Card);
 DECLARE_POINTER_TYPE(ExportCardSelectionChoice);
 class SelectCardList;
+class wxSpinCtrl;
+struct CardSelectEvent;
 
 // ----------------------------------------------------------------------------- : ExportWindowBase
 
@@ -34,6 +36,8 @@ public:
   const ExportCardSelectionType type;
   const vector<CardP>*          the_cards; ///< The cards
   vector<CardP>                 own_cards; ///< Maybe we own the cards, in that case the_cards = &own_cards
+  bool                          active = false; ///< Was this the last choice made by the user? If so, start with it next time
+  bool                          chosen = false; ///< Has the user picked the cards? If so, an empty selection is intended
 };
 
 typedef vector<ExportCardSelectionChoiceP> ExportCardSelectionChoices;
@@ -45,6 +49,7 @@ public:
                    const SetP& set, const ExportCardSelectionChoices& cards_choices, long style = wxDEFAULT_DIALOG_STYLE);
   /// Create the controls, return a sizer containing them
   wxSizer* Create();
+  wxSizer* Create(const String& title);
   
   /// Get the selected cards
   const vector<CardP>& getSelection() const { return *cards; }
@@ -54,16 +59,19 @@ protected:
   
   SetP                 set;     ///< Set to export
   const vector<CardP>* cards = nullptr;   ///< Cards to export
+  bool allow_copies = false;              ///< Can the user select more than one copy of a card?
+  wxStaticText* card_count = nullptr;
+  
+  /// The selected cards have changed
+  virtual void update();
   
 private:
   ExportCardSelectionChoices cards_choices; ///< Ways to select cards
   size_t active_choice;
-  wxStaticText* card_count = nullptr;
   wxButton*     select_cards;
   
   void onChangeSelectionChoice(wxCommandEvent&);
   void onSelectCards(wxCommandEvent&);
-  void update();
 };
 
 // ----------------------------------------------------------------------------- : CardSelectWindow
@@ -73,7 +81,7 @@ private:
  */
 class CardSelectWindow : public wxDialog {
 public:
-  CardSelectWindow(Window* parent, const SetP& set, const String& label, const String& title, bool sizer=true);
+  CardSelectWindow(Window* parent, const SetP& set, const String& label, const String& title, bool sizer=true, bool allow_copies=false);
   
   /// Is the given card selected?
   bool isSelected(const CardP& card) const;
@@ -88,7 +96,10 @@ protected:
   SelectCardList* list;
   SetP            set;
   wxButton*       sel_all, *sel_none;
+  wxSpinCtrl*     copies = nullptr; ///< Number of copies of the highlighted cards
   
+  void updateCopies();
+  void onCardSelect(CardSelectEvent&);
   void onSelectAll (wxCommandEvent&);
   void onSelectNone(wxCommandEvent&);
 };

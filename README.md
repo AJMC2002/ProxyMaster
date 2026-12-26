@@ -60,7 +60,7 @@ The frames and fonts are made by the [MSE community](https://github.com/MagicSet
 
 Cards are looked up on [Scryfall](https://scryfall.com), which is not affiliated with ProxyMaster. The text and art of the cards belong to Wizards of the Coast and the artists.
 
-When printing, turn off scaling ("fit to page") in the print dialog, otherwise the cards get the wrong size.
+When printing, turn off scaling ("fit to page") in the print dialog, otherwise the cards get the wrong size. **Print Test Page** prints a ruler and the outline of a card to check this.
 
 If you used MSE on Linux before, copy your templates and settings with `mkdir -p ~/.proxymaster && cp -r ~/.magicseteditor/. ~/.proxymaster/`.
 

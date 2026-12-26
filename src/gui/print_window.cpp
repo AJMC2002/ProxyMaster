@@ -14,16 +14,26 @@
 #include <data/card.hpp>
 #include <data/stylesheet.hpp>
 #include <render/card/viewer.hpp>
+#include <gfx/gfx.hpp>
+#include <wx/display.h>
+#include <wx/paper.h>
 #include <wx/print.h>
-#include <wx/valnum.h>
+#include <wx/spinctrl.h>
+#include <unordered_map>
 #include <unordered_set>
-
-DECLARE_POINTER_TYPE(PageLayout);
+#ifdef __GLIBC__
+  #include <langinfo.h>
+  #include <locale.h>
+#endif
 
 // ----------------------------------------------------------------------------- : Layout
 
 void PrintJob::init(const RealSize& page_size) {
   this->page_size = page_size;
+  card_layouts.clear();
+  page_layouts.clear();
+  page_margins.clear();
+  cards_too_big = false;
   if (cards.empty()) return;
   measure_cards();
   layout_cards();
@@ -31,24 +41,35 @@ void PrintJob::init(const RealSize& page_size) {
   center_cards();
 }
 
+size_t PrintJob::cardCount() const {
+  size_t count = 0;
+  FOR_EACH_CONST(page_layout, page_layouts) count += page_layout.size();
+  return count;
+}
+
 void PrintJob::measure_cards() {
+  unordered_map<CardP, int> copies;
+  FOR_EACH(card, cards) copies[card]++;
   unordered_set<CardP> already_measured_cards;
   FOR_EACH(card, cards) {
-    if (already_measured_cards.find(card) != already_measured_cards.end()) continue;
-    already_measured_cards.emplace(card);
-    card_layouts.emplace_back(measure_card(card));
-    CardP other_face = card->getFrontFaceCard(*set); // we assume that if you want to print one side, you also want to print the other, so we look for it in the entire set instead of just the given cards
-    if (!other_face) other_face = card->getBackFaceCard(*set);
-    if (other_face && already_measured_cards.find(other_face) == already_measured_cards.end()) {
-      already_measured_cards.emplace(other_face);
-      card_layouts.emplace_back(measure_card(other_face));
-      int index = card_layouts.size()-1;
-      card_layouts[index].other_face = index-1;
-      card_layouts[index-1].other_face = index;
+    if (!already_measured_cards.insert(card).second) continue;
+    vector<CardLayout> faces;
+    int count = copies[card];
+    pair<CardP, CardP> front_back = card->getFrontFaceBackFacePair(*set); // we assume that if you want to print one side, you also want to print the other, so we look for it in the entire set instead of just the given cards
+    const CardP& other_face = front_back.first == card ? front_back.second : front_back.first;
+    if (other_face && already_measured_cards.insert(other_face).second) {
+      faces.push_back(measure_card(front_back.first));
+      faces.push_back(measure_card(front_back.second));
+      count = max(count, copies[other_face]);
+    } else {
+      faces.push_back(measure_card(card));
     }
+    card_layouts.insert(card_layouts.end(), count, faces);
   }
-  sorted_layouts = vector<CardLayout>(card_layouts);
-  std::sort(sorted_layouts.begin(), sorted_layouts.end());
+  // put the widest cards first, and otherwise keep the order of the set
+  std::stable_sort(card_layouts.begin(), card_layouts.end(), [](const vector<CardLayout>& a, const vector<CardLayout>& b) {
+    return a.front().size_mm.width > b.front().size_mm.width;
+  });
 }
 PrintJob::CardLayout PrintJob::measure_card(const CardP& card) {
   // initial measure
@@ -67,9 +88,9 @@ PrintJob::CardLayout PrintJob::measure_card(const CardP& card) {
   if (abs(size_mm.height - default_size_mm.height) < threshold_size.height) size_mm.height = default_size_mm.height;
   // add bleed
   double bleed_size_px = 0.0;
-  if (!almost_equal(settings.print_bleed, 0.0)) {
-    bleed_size_px = stylesheet.card_dpi * settings.print_bleed / 25.4;
-    size_mm = RealSize(size_mm.width + 2 * settings.print_bleed, size_mm.height + 2 * settings.print_bleed);
+  if (!almost_equal(bleed, 0.0)) {
+    bleed_size_px = stylesheet.card_dpi * bleed / 25.4;
+    size_mm = RealSize(size_mm.width + 2 * bleed, size_mm.height + 2 * bleed);
     size_px = RealSize(size_px.width + 2 * bleed_size_px, size_px.height + 2 * bleed_size_px);
   }
   return CardLayout(card, size_mm, size_px, bleed_size_px, rotation);
@@ -78,49 +99,38 @@ PrintJob::CardLayout PrintJob::measure_card(const CardP& card) {
 void PrintJob::layout_cards() {
   page_layouts.push_back(vector<CardLayout>());
   double row_top = 0.0, row_height = 0.0, row_width = 0.0;
-  unordered_set<CardP> already_laidout_cards;
+  vector<bool> already_laidout(card_layouts.size(), false);
+  size_t remaining = card_layouts.size();
   while (true) {
-    // try to find a card that will fit on the current row
-    FOR_EACH(layout, sorted_layouts) {
-      if (already_laidout_cards.find(layout.card) != already_laidout_cards.end()) continue;
-      if (layout.other_face >= 0) {
-        CardLayout& other_layout = card_layouts[layout.other_face];
-        if (    layout.size_mm.width + other_layout.size_mm.width   + settings.print_spacing + row_width >= page_size.width)  continue;
-        if (max(layout.size_mm.height, other_layout.size_mm.height)                          + row_top   >= page_size.height) continue;
-        // the card and its other face fit
+    // try to find a card that will fit on the current row, together with its other face
+    for (size_t i = 0; i < card_layouts.size(); ++i) {
+      if (already_laidout[i]) continue;
+      vector<CardLayout>& faces = card_layouts[i];
+      double width = -spacing, height = 0.0;
+      FOR_EACH(layout, faces) {
+        width += layout.size_mm.width + spacing;
+        height = max(height, layout.size_mm.height);
+      }
+      if (width  + row_width >= page_size.width)  continue;
+      if (height + row_top   >= page_size.height) continue;
+      // the card fits
+      FOR_EACH(layout, faces) {
         layout.pos.width  = row_width;
         layout.pos.height = row_top;
-        page_layouts[page_layouts.size()-1].push_back(layout);
-        already_laidout_cards.emplace(layout.card);
-        other_layout.pos.width  = row_width + layout.size_mm.width + settings.print_spacing;
-        other_layout.pos.height = row_top;
-        page_layouts[page_layouts.size()-1].push_back(other_layout);
-        already_laidout_cards.emplace(other_layout.card);
-        if (already_laidout_cards.size() >= card_layouts.size()) return;
+        page_layouts.back().push_back(layout);
         // move to next spot on the row
-        row_width += layout.size_mm.width + other_layout.size_mm.width + 2 * settings.print_spacing;
-        row_height = max(max(row_height, layout.size_mm.height + settings.print_spacing), other_layout.size_mm.height + settings.print_spacing);
+        row_width += layout.size_mm.width + spacing;
       }
-      else {
-        if (layout.size_mm.width  + row_width >= page_size.width)  continue;
-        if (layout.size_mm.height + row_top   >= page_size.height) continue;
-        // the card fits
-        layout.pos.width  = row_width;
-        layout.pos.height = row_top;
-        page_layouts[page_layouts.size()-1].push_back(layout);
-        already_laidout_cards.emplace(layout.card);
-        if (already_laidout_cards.size() >= card_layouts.size()) return;
-        // move to next spot on the row
-        row_width += layout.size_mm.width + settings.print_spacing;
-        row_height = max(row_height, layout.size_mm.height + settings.print_spacing);
-      }
+      row_height = max(row_height, height + spacing);
+      already_laidout[i] = true;
+      if (--remaining == 0) return;
       goto continue_outer;
     }
     // no card fits
     if (row_top == 0.0 && row_height == 0.0 && row_width == 0.0) {
       // none of the remaining cards can fit on an empty page, return
       page_layouts.pop_back();
-      queue_message(MESSAGE_WARNING, _ERROR_("cards bigger than page"));
+      cards_too_big = true;
       return;
     }
     if (row_height == 0.0 && row_width == 0.0) {
@@ -209,6 +219,14 @@ void PrintJob::center_cards() {
 
 // ----------------------------------------------------------------------------- : Printout
 
+/// The size of the paper, GetPageSizeMM is rounded to whole millimeters
+static RealSize page_size_mm(const wxPrintout& printout) {
+  int width, height, ppi_x, ppi_y;
+  printout.GetPageSizePixels(&width, &height);
+  printout.GetPPIPrinter(&ppi_x, &ppi_y);
+  return RealSize(width * 25.4 / ppi_x, height * 25.4 / ppi_y);
+}
+
 /// A printout object specifying how to print a specified set of cards
 class CardsPrintout : public wxPrintout {
 public:
@@ -226,6 +244,9 @@ private:
   PrintJobP job; ///< Cards to print
   DataViewer viewer;
   RealSize printer_px_per_mm;
+  // The last drawn card, copies of a card come directly after each other
+  CardP last_card;
+  Bitmap last_bitmap;
   
   int pageCount() {
     return job->page_layouts.size();
@@ -255,27 +276,21 @@ bool CardsPrintout::HasPage(int page) {
 }
 
 void CardsPrintout::OnPreparePrinting() {
-  if (job->empty()) {
-    int pw_mm, ph_mm;
-    GetPageSizeMM(&pw_mm, &ph_mm);
-    job->init(RealSize(pw_mm, ph_mm));
-  }
+  // The user can choose another paper size in the print dialog
+  job->init(page_size_mm(*this));
+  if (job->cards_too_big) queue_message(MESSAGE_WARNING, _ERROR_("cards bigger than page"));
 }
-
 
 bool CardsPrintout::OnPrintPage(int page) {
   if (!HasPage(page)) return false;
   DC& dc = *GetDC();
-  // page size in millimeters
-  int page_width_mm, page_height_mm;
-  GetPageSizeMM(&page_width_mm, &page_height_mm);
   // page size in pixels
   int page_width_px, page_height_px;
   dc.GetSize(&page_width_px, &page_height_px);
   // scale factor (pixels per mm)
-  printer_px_per_mm = RealSize((double)page_width_px / page_width_mm, (double)page_height_px / page_height_mm);
+  printer_px_per_mm = RealSize(page_width_px / job->page_size.width, page_height_px / job->page_size.height);
   // print the cards that belong on this page
-  if (settings.print_cutter_lines != CUTTER_NONE) drawCutterLines(dc, job, page);
+  if (job->cutter_lines != CUTTER_NONE) drawCutterLines(dc, job, page);
   drawCards(dc, job, page);
   return true;
 }
@@ -292,6 +307,11 @@ void CardsPrintout::drawCard(DC& dc, PrintJob::CardLayout& card_layout) {
                   printer_px_per_mm.height * card_layout.size_mm.height / card_layout.size_px.height);
   int bleed = lround(card_layout.bleed_size_px * scale.x);
   int width = lround(card_layout.size_px.width * scale.x), height = lround(card_layout.size_px.height * scale.y);
+  dc.SetDeviceOrigin(int(printer_px_per_mm.width * card_layout.pos.width), int(printer_px_per_mm.height * card_layout.pos.height));
+  if (card_layout.card == last_card && last_bitmap.GetWidth() == width && last_bitmap.GetHeight() == height) {
+    dc.DrawBitmap(last_bitmap, 0, 0);
+    return;
+  }
   // render card to its own dc
   wxBitmap buffer(width, height, 32);
   wxMemoryDC bufferDC;
@@ -305,6 +325,8 @@ void CardsPrintout::drawCard(DC& dc, PrintJob::CardLayout& card_layout) {
   bufferDC.SetDeviceOrigin(0,0);
   /// add print bleed edge
   if (bleed > 0) {
+    // otherwise the white corners would still be visible after cutting
+    color_rounded_corners(bufferDC, wxRect(bleed, bleed, width - 2 * bleed - 1, height - 2 * bleed - 1));
     auto left_rect = wxRect(bleed + 1, bleed, bleed, height - 2 * bleed);
     Image left_border = bufferDC.GetAsBitmap(&left_rect).ConvertToImage();
     bufferDC.DrawBitmap(left_border.Mirror(true), 0, bleed);
@@ -320,26 +342,26 @@ void CardsPrintout::drawCard(DC& dc, PrintJob::CardLayout& card_layout) {
   }
   // render card dc to page dc
   bufferDC.SelectObject(wxNullBitmap);
-  dc.SetDeviceOrigin(int(printer_px_per_mm.width * card_layout.pos.width), int(printer_px_per_mm.height * card_layout.pos.height));
   dc.DrawBitmap(buffer, 0, 0);
+  last_card = card_layout.card;
+  last_bitmap = buffer;
 }
 
 void CardsPrintout::drawCutterLines(DC& dc, PrintJobP& job, int page) {
   const vector<PrintJob::CardLayout>& page_layouts = job->page_layouts[page - 1];
   const RealSize& page_margin = job->page_margins[page - 1];
-  int page_width, page_height;
-  GetPageSizeMM(&page_width, &page_height);
+  double page_width = job->page_size.width, page_height = job->page_size.height;
   wxPen pen(wxColour(0, 0, 0), 2, wxPENSTYLE_SOLID);
   pen.SetQuality(wxPEN_QUALITY_HIGH);
   dc.SetPen(pen);
   // vertical
-  int v_bleed = printer_px_per_mm.width * settings.print_bleed;
+  int v_bleed = printer_px_per_mm.width * job->bleed;
   for (size_t i = 0; i < page_layouts.size(); ++i) {
     double left_line  = page_layouts[i].pos.width;
     double right_line = left_line + page_layouts[i].size_mm.width;
     bool draw_left_line  = true;
     bool draw_right_line = true;
-    if (settings.print_cutter_lines == CUTTER_NO_INTERSECTION) {
+    if (job->cutter_lines == CUTTER_NO_INTERSECTION) {
       // check if another card is in the way of this cutter line
       for (int j = 0; j < page_layouts.size(); ++j) {
         if (i == j) continue;
@@ -371,13 +393,13 @@ void CardsPrintout::drawCutterLines(DC& dc, PrintJobP& job, int page) {
     }
   }
   // horizontal
-  int h_bleed = printer_px_per_mm.height * settings.print_bleed;
+  int h_bleed = printer_px_per_mm.height * job->bleed;
   for (size_t i = 0; i < page_layouts.size(); ++i) {
     double top_line  = page_layouts[i].pos.height;
     double bottom_line = top_line + page_layouts[i].size_mm.height;
     bool draw_top_line  = true;
     bool draw_bottom_line = true;
-    if (settings.print_cutter_lines == CUTTER_NO_INTERSECTION) {
+    if (job->cutter_lines == CUTTER_NO_INTERSECTION) {
       // check if another card is in the way of this cutter line
       for (int j = 0; j < page_layouts.size(); ++j) {
         if (i == j) continue;
@@ -410,96 +432,252 @@ void CardsPrintout::drawCutterLines(DC& dc, PrintJobP& job, int page) {
   }
 }
 
-// ----------------------------------------------------------------------------- : PrintWindow
+// ----------------------------------------------------------------------------- : Test page
 
-PrintJobP make_print_job(Window* parent, const SetP& set, const ExportCardSelectionChoices& choices) {
-  // Let the user choose cards and spacing
-  // controls
-  ExportWindowBase wnd(parent, _TITLE_("select cards print"), set, choices);
-  wxFloatingPointValidator<double> validator(2, nullptr);
-  validator.SetRange(0.0, 10.0);
-  wxTextCtrl* space = new wxTextCtrl(&wnd, wxID_ANY, wxString::Format(wxT("%.2f"), settings.print_spacing), wxDefaultPosition, wxDefaultSize, 0L, validator);
-  wxTextCtrl* bleed = new wxTextCtrl(&wnd, wxID_ANY, wxString::Format(wxT("%.2f"), settings.print_bleed),   wxDefaultPosition, wxDefaultSize, 0L, validator);
-  wxChoice* cutter  = new wxChoice(&wnd, wxID_ANY);
-  cutter->Clear();
-  cutter->Append(_LABEL_("cutter lines all"));
-  cutter->Append(_LABEL_("cutter lines no intersect"));
-  cutter->Append(_LABEL_("cutter lines none"));
-  cutter->SetSelection((int)settings.print_cutter_lines);
-  // layout
-  wxSizer* s = new wxBoxSizer(wxVERTICAL);
-    wxSizer* s2 = new wxBoxSizer(wxHORIZONTAL);
-      wxSizer* s3 = wnd.Create();
-      s2->Add(s3, 1, wxEXPAND | wxALL, 8);
-      wxSizer* s4 = new wxStaticBoxSizer(wxVERTICAL, &wnd, _TITLE_("settings"));
-        s4->Add(new wxStaticText(&wnd, -1, _LABEL_("spacing print")), 0, wxALL, 8);
-        s4->Add(space, 0, wxALL & ~wxTOP, 8);
-        s4->Add(new wxStaticText(&wnd, -1, _LABEL_("bleed print")), 0, wxALL, 8);
-        s4->Add(bleed, 0, wxALL & ~wxTOP, 8);
-        s4->Add(new wxStaticText(&wnd, -1, _LABEL_("cutter lines print")), 0, wxALL, 8);
-        s4->Add(cutter, 0, wxALL & ~wxTOP, 8);
-      s2->Add(s4, 1, wxEXPAND | (wxALL & ~wxLEFT), 8);
-    s->Add(s2, 1, wxEXPAND);
-    s->Add(wnd.CreateButtonSizer(wxOK | wxCANCEL) , 0, wxEXPAND | wxALL, 8);
-  s->SetSizeHints(&wnd);
-  wnd.SetSizer(s);
-  wnd.SetMinSize(wxSize(300,-1));
-  // show window
-  if (wnd.ShowModal() != wxID_OK) {
-    return PrintJobP(); // cancel
-  } else {
-    // save settings, make print job
-    String spacing = space->GetValue();
-    if (spacing.empty()) spacing = _("0");
-    spacing.ToDouble(&settings.print_spacing);
-    String bleeding = bleed->GetValue();
-    if (bleeding.empty()) bleeding = _("0");
-    bleeding.ToDouble(&settings.print_bleed);
-    settings.print_cutter_lines = (CutterLinesType)cutter->GetSelection();
-    PrintJobP job = make_intrusive<PrintJob>(set, wnd.getSelection());
-    return job;
+/// Prints a ruler and the outline of a card, to check that the printer doesn't change the size
+class TestPagePrintout : public wxPrintout {
+public:
+  TestPagePrintout(const RealSize& card_size_mm)
+    : wxPrintout(_TITLE_("test page")), card_size_mm(card_size_mm) {}
+  void GetPageInfo(int* page_min, int* page_max, int* page_from, int* page_to) override {
+    *page_min = *page_max = *page_from = *page_to = 1;
   }
+  bool OnPrintPage(int page) override;
+  
+private:
+  RealSize card_size_mm;
+  static constexpr int RULER_SIZE_MM = 100;
+};
+
+bool TestPagePrintout::OnPrintPage(int) {
+  DC& dc = *GetDC();
+  RealSize page = page_size_mm(*this);
+  double px_per_mm = dc.GetSize().GetWidth() / page.width;
+  auto px = [px_per_mm](double mm) { return (int)lround(mm * px_per_mm); };
+  // text of 4mm high, the size in points depends on the kind of dc
+  wxFont font = *wxNORMAL_FONT;
+  dc.SetFont(font);
+  font.SetFractionalPointSize(font.GetFractionalPointSize() * px(4) / max(1, dc.GetCharHeight()));
+  dc.SetFont(font);
+  dc.SetTextForeground(*wxBLACK);
+  dc.SetPen(wxPen(*wxBLACK, max(1, px(0.2))));
+  dc.SetBrush(*wxTRANSPARENT_BRUSH);
+  // outline of a card
+  double left = (page.width - card_size_mm.width) / 2, top = 40;
+  wxRect card(px(left), px(top), px(card_size_mm.width), px(card_size_mm.height));
+  dc.DrawRectangle(card);
+  dc.DrawLabel(_LABEL_("test page card"), card, wxALIGN_CENTER);
+  // ruler
+  left = (page.width - RULER_SIZE_MM) / 2;
+  top += card_size_mm.height + 25;
+  dc.DrawLine(px(left), px(top), px(left + RULER_SIZE_MM), px(top));
+  for (int i = 0; i <= RULER_SIZE_MM; ++i) {
+    double size = i % 10 == 0 ? 6 : i % 5 == 0 ? 4 : 2;
+    dc.DrawLine(px(left + i), px(top), px(left + i), px(top - size));
+    if (i % 10 == 0) {
+      wxRect label(px(left + i - 5), px(top - 12), px(10), px(5));
+      dc.DrawLabel(String::Format(_("%d"), i), label, wxALIGN_CENTER);
+    }
+  }
+  dc.DrawLabel(_LABEL_("test page ruler"), wxRect(0, px(top + 6), px(page.width), px(30)), wxALIGN_CENTER_HORIZONTAL | wxALIGN_TOP);
+  return true;
+}
+
+// ----------------------------------------------------------------------------- : Paper and print dialog
+
+/// The paper sizes that can be chosen, in the order of PrintPaperType, starting from PRINT_PAPER_A4
+static const wxPaperSize PRINT_PAPERS[] = {wxPAPER_A4, wxPAPER_LETTER};
+
+/// The paper size to start with
+static PrintPaperType default_paper() {
+  if (settings.print_paper != PRINT_PAPER_SYSTEM) return settings.print_paper;
+  #ifdef __GLIBC__
+    // ask for the locale from the environment, the app itself doesn't switch to it
+    if (locale_t system_locale = newlocale(LC_PAPER_MASK, "", nullptr)) {
+      // the value is stored in the pointer itself
+      int height = (int)reinterpret_cast<intptr_t>(nl_langinfo_l(_NL_PAPER_HEIGHT, system_locale));
+      freelocale(system_locale);
+      if (height == 279) return PRINT_PAPER_LETTER;
+    }
+  #endif
+  return PRINT_PAPER_A4;
+}
+
+static wxPrintPaperType& paper_type(PrintPaperType paper) {
+  return *wxThePrintPaperDatabase->FindPaperType(PRINT_PAPERS[paper - PRINT_PAPER_A4]);
 }
 
 /// Settings for the print dialog
 /** Page numbers have to be set explicitly, because they start at 0 by default with GTK.
  *  Then there would be an extra page before the first one, and the last page would not be printed.
  */
-wxPrintDialogData make_print_dialog_data() {
+static wxPrintDialogData make_print_dialog_data(PrintPaperType paper) {
   wxPrintDialogData data;
   data.SetMinPage(1);
   data.SetMaxPage(9999); // the actual number of pages is only known after the paper size has been chosen
+  data.GetPrintData().SetPaperId(paper_type(paper).GetId());
   return data;
 }
 
-void print_preview(Window* parent, const PrintJobP& job) {
-  if (!job) return;
-  wxPrintDialogData data = make_print_dialog_data();
-  // Show the print preview
-  wxPreviewFrame* frame = new wxPreviewFrame(
-    new wxPrintPreview(
-      new CardsPrintout(job),
-      new CardsPrintout(job),
-      &data // this is copied
-    ), parent, _TITLE_("print preview"));
+/// Show the print dialog, and print. Remembers the paper size if the user changes it there
+static void print(Window* parent, wxPrintout& printout, PrintPaperType paper) {
+  wxPrintDialogData data = make_print_dialog_data(paper);
+  wxPrinter printer(&data);
+  if (!printer.Print(parent, &printout, true)) return;
+  wxPaperSize used = printer.GetPrintDialogData().GetPrintData().GetPaperId();
+  if (used == wxPAPER_A4)     settings.print_paper = PRINT_PAPER_A4;
+  if (used == wxPAPER_LETTER) settings.print_paper = PRINT_PAPER_LETTER;
+}
+
+// ----------------------------------------------------------------------------- : PrintWindow
+
+/// Window to choose which cards to print, and how
+class PrintWindow : public ExportWindowBase {
+public:
+  /// 'preview' determines which one of the print and preview buttons is the default
+  PrintWindow(Window* parent, const SetP& set, const ExportCardSelectionChoices& choices, bool preview);
+  
+  void storeSettings() const;
+  
+protected:
+  void update() override;
+  
+private:
+  wxChoice*         paper;
+  wxSpinCtrlDouble* spacing;
+  wxSpinCtrlDouble* bleed;
+  wxChoice*         cutter;
+  
+  PrintPaperType getPaper() const { return (PrintPaperType)(PRINT_PAPER_A4 + paper->GetSelection()); }
+};
+
+PrintWindow::PrintWindow(Window* parent, const SetP& set, const ExportCardSelectionChoices& choices, bool preview)
+  : ExportWindowBase(parent, _TITLE_("select cards print"), set, choices)
+{
+  allow_copies = true;
+  // controls
+  paper = new wxChoice(this, wxID_ANY);
+  for (int i = PRINT_PAPER_A4; i <= PRINT_PAPER_LETTER; ++i) {
+    wxSize size = paper_type((PrintPaperType)i).GetSize(); // in tenths of a mm
+    paper->Append(String::Format(i == PRINT_PAPER_A4 ? _("A4 (%d \u00D7 %d mm)") : _("Letter (%d \u00D7 %d mm)"), (size.x + 5) / 10, (size.y + 5) / 10));
+  }
+  paper->SetSelection(default_paper() - PRINT_PAPER_A4);
+  spacing = new wxSpinCtrlDouble(this, wxID_ANY, _(""), wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 0.0, 10.0, settings.print_spacing, 0.5);
+  bleed   = new wxSpinCtrlDouble(this, wxID_ANY, _(""), wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 0.0, 10.0, settings.print_bleed,   0.5);
+  spacing->SetDigits(2);
+  bleed->SetDigits(2);
+  cutter  = new wxChoice(this, wxID_ANY);
+  cutter->Append(_LABEL_("cutter lines all"));
+  cutter->Append(_LABEL_("cutter lines no intersect"));
+  cutter->Append(_LABEL_("cutter lines none"));
+  cutter->SetSelection((int)settings.print_cutter_lines);
+  wxButton* test_page  = new wxButton(this, wxID_ANY, _BUTTON_("print test page"));
+  wxButton* preview_btn = new wxButton(this, wxID_PREVIEW, _BUTTON_("print preview"));
+  // layout
+  wxSizer* s = new wxBoxSizer(wxVERTICAL);
+    wxSizer* s2 = new wxBoxSizer(wxHORIZONTAL);
+      s2->Add(Create(_LABEL_("select cards print")), 1, wxEXPAND | wxALL, 8);
+      wxSizer* s3 = new wxStaticBoxSizer(wxVERTICAL, this, _TITLE_("settings"));
+        s3->Add(new wxStaticText(this, wxID_ANY, _LABEL_("paper print")), 0, wxALL, 4);
+        s3->Add(paper, 0, wxEXPAND | (wxALL & ~wxTOP), 4);
+        s3->Add(new wxStaticText(this, wxID_ANY, _LABEL_("spacing print")), 0, wxALL, 4);
+        s3->Add(spacing, 0, wxEXPAND | (wxALL & ~wxTOP), 4);
+        s3->Add(new wxStaticText(this, wxID_ANY, _LABEL_("bleed print")), 0, wxALL, 4);
+        s3->Add(bleed, 0, wxEXPAND | (wxALL & ~wxTOP), 4);
+        s3->Add(new wxStaticText(this, wxID_ANY, _LABEL_("cutter lines print")), 0, wxALL, 4);
+        s3->Add(cutter, 0, wxEXPAND | (wxALL & ~wxTOP), 4);
+      s2->Add(s3, 1, wxEXPAND | (wxALL & ~wxLEFT), 8);
+    s->Add(s2, 1, wxEXPAND);
+    wxSizer* s4 = new wxStaticBoxSizer(wxHORIZONTAL, this, _LABEL_("print size"));
+      s4->Add(new wxStaticText(this, wxID_ANY, _LABEL_("print size help")), 1, wxALIGN_CENTER_VERTICAL | wxALL, 4);
+      s4->Add(test_page, 0, wxALIGN_CENTER_VERTICAL | wxALL, 4);
+    s->Add(s4, 0, wxEXPAND | (wxALL & ~wxTOP), 8);
+    wxSizer* s5 = new wxBoxSizer(wxHORIZONTAL);
+      s5->Add(preview_btn, 0, wxALIGN_CENTER_VERTICAL);
+      s5->Add(CreateButtonSizer(wxOK | wxCANCEL), 1, wxALIGN_CENTER_VERTICAL);
+    s->Add(s5, 0, wxEXPAND | (wxALL & ~wxTOP), 8);
+  wxButton* print_btn = wxDynamicCast(FindWindow(wxID_OK), wxButton);
+  print_btn->SetLabel(_BUTTON_("print"));
+  SetSizer(s);
+  PrintWindow::update();
+  (preview ? preview_btn : print_btn)->SetDefault();
+  (preview ? preview_btn : print_btn)->SetFocus();
+  // events
+  paper  ->Bind(wxEVT_CHOICE,         [this](wxCommandEvent&)    { update(); });
+  spacing->Bind(wxEVT_SPINCTRLDOUBLE, [this](wxSpinDoubleEvent&) { update(); });
+  bleed  ->Bind(wxEVT_SPINCTRLDOUBLE, [this](wxSpinDoubleEvent&) { update(); });
+  preview_btn->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { EndModal(wxID_PREVIEW); });
+  test_page->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
+    TestPagePrintout printout(PrintJob(this->set, {}).default_size_mm);
+    print(this, printout, getPaper());
+    if (settings.print_paper != PRINT_PAPER_SYSTEM) paper->SetSelection(settings.print_paper - PRINT_PAPER_A4);
+    update();
+  });
+}
+
+void PrintWindow::update() {
+  ExportWindowBase::update();
+  // How many pages are needed?
+  PrintJob job(set, *cards);
+  job.spacing = spacing->GetValue();
+  job.bleed   = bleed->GetValue();
+  wxSize size = paper_type(getPaper()).GetSize(); // in tenths of a mm
+  job.init(RealSize(size.x / 10.0, size.y / 10.0));
+  String label = _LABEL_2_("printed card count", String::Format(_("%d"), (int)job.cardCount()), String::Format(_("%d"), (int)job.page_layouts.size()));
+  if (job.cards_too_big) label += _("\n") + _ERROR_("cards bigger than page");
+  card_count->SetLabel(label);
+  // Is there something to print?
+  if (wxWindow* btn = FindWindow(wxID_OK))      btn->Enable(!job.page_layouts.empty());
+  if (wxWindow* btn = FindWindow(wxID_PREVIEW)) btn->Enable(!job.page_layouts.empty());
+  if (GetSizer()) GetSizer()->SetSizeHints(this);
+}
+
+void PrintWindow::storeSettings() const {
+  settings.print_paper        = getPaper();
+  settings.print_spacing      = spacing->GetValue();
+  settings.print_bleed        = bleed->GetValue();
+  settings.print_cutter_lines = (CutterLinesType)cutter->GetSelection();
+}
+
+// ----------------------------------------------------------------------------- : Printing
+
+/// Show the preview window
+static void show_preview(Window* parent, const SetP& set, const vector<CardP>& cards) {
+  wxPrintDialogData data = make_print_dialog_data(settings.print_paper);
+  wxPrintPreview* preview = new wxPrintPreview(
+    // the preview can be printed on another paper size, so don't share the job
+    new CardsPrintout(make_intrusive<PrintJob>(set, cards)),
+    new CardsPrintout(make_intrusive<PrintJob>(set, cards)),
+    &data // this is copied
+  );
+  wxPreviewFrame* frame = new wxPreviewFrame(preview, parent, _TITLE_("print preview"));
   frame->Initialize();
+  // make a whole page fit on the screen, leave some space for the toolbar and status bar
+  int screen_height = wxDisplay(parent).GetClientArea().GetHeight() - 150;
+  double page_height = paper_type(settings.print_paper).GetSize().y / 254.0 * wxDisplay::GetStdPPI().y;
+  int zoom = max(10, min(100, (int)(screen_height / page_height * 20) * 5)); // the zoom control has steps of 5%
+  frame->GetControlBar()->SetZoomControl(zoom);
+  preview->SetZoom(zoom);
   frame->Maximize(true);
   frame->Show();
 }
 
-void print_set(Window* parent, const PrintJobP& job) {
-  if (!job) return;
-  // Print the cards
-  wxPrintDialogData data = make_print_dialog_data();
-  wxPrinter p(&data);
-  CardsPrintout pout(job);
-  p.Print(parent, &pout, true);
+static void show_print_window(Window* parent, const SetP& set, const ExportCardSelectionChoices& choices, bool preview) {
+  PrintWindow wnd(parent, set, choices, preview);
+  int result = wnd.ShowModal();
+  if (result != wxID_OK && result != wxID_PREVIEW) return; // cancel
+  wnd.storeSettings();
+  if (result == wxID_PREVIEW) {
+    show_preview(parent, set, wnd.getSelection());
+  } else {
+    CardsPrintout printout(make_intrusive<PrintJob>(set, wnd.getSelection()));
+    print(parent, printout, settings.print_paper);
+  }
 }
 
 void print_preview(Window* parent, const SetP& set, const ExportCardSelectionChoices& choices) {
-  print_preview(parent, make_print_job(parent, set, choices));
+  show_print_window(parent, set, choices, true);
 }
 void print_set(Window* parent, const SetP& set, const ExportCardSelectionChoices& choices) {
-  print_set(parent, make_print_job(parent, set, choices));
+  show_print_window(parent, set, choices, false);
 }
-

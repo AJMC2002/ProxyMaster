@@ -130,6 +130,12 @@ Image make_visibility_mask(Image& img, int threshold, int radius);
 /// Extend an image by mirroring the pixels on its edges
 bool mirror_bleed_edge(Image& img, int bleed_x, int bleed_y);
 
+/// Color the white area outside the rounded corners of a card that was drawn at the given place.
+/** Uses the color of the border of the card if no color is given.
+ *  Does nothing for corners that are not white with a dark border around them.
+ */
+void color_rounded_corners(DC& dc, const wxRect& card, const Color* color = nullptr);
+
 // ----------------------------------------------------------------------------- : Combining
 
 /// Ways in which images can be combined, similair to what Photoshop supports

@@ -13,6 +13,7 @@
 #include <data/stylesheet.hpp>
 #include <data/settings.hpp>
 #include <render/value/viewer.hpp>
+#include <gfx/gfx.hpp>
 #include <wx/dcbuffer.h>
 #include <util/window_id.hpp>
 
@@ -122,6 +123,10 @@ void CardViewer::onPaint(wxPaintEvent&) {
     full_repaint = true;
     try {
       draw(dc);
+      if (!nativeLook()) {
+        const Color window_color = wxSystemSettings::GetColour(wxSYS_COLOUR_3DFACE);
+        color_rounded_corners(dc, wxRect(cs), &window_color);
+      }
     } CATCH_ALL_ERRORS(false); // don't show message boxes in onPaint!
     full_repaint = false;
   }

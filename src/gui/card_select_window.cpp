@@ -10,6 +10,7 @@
 #include <gui/card_select_window.hpp>
 #include <gui/control/select_card_list.hpp>
 #include <util/window_id.hpp>
+#include <wx/spinctrl.h>
 #include <wx/statline.h>
 
 // ----------------------------------------------------------------------------- : ExportCardSelectionChoice
@@ -47,14 +48,21 @@ ExportWindowBase::ExportWindowBase(Window* parent, const String& title, const Se
 {}
 
 wxSizer* ExportWindowBase::Create() {
+  return Create(_LABEL_("select cards"));
+}
+wxSizer* ExportWindowBase::Create(const String& title) {
+  // start with the choice from last time
+  for (size_t j = 0; j < cards_choices.size(); ++j) {
+    if (cards_choices[j]->active && (cards_choices[j]->chosen || !cards_choices[j]->the_cards->empty())) active_choice = j;
+  }
   // create sizer
-  wxSizer* s = new wxStaticBoxSizer(wxVERTICAL, this, _LABEL_("select cards"));
+  wxSizer* s = new wxStaticBoxSizer(wxVERTICAL, this, title);
   // create choice radio buttons
   int i = 0;
   bool any_custom = false;
   FOR_EACH(choice, cards_choices) {
     wxRadioButton* btn = new wxRadioButton(this, ID_SELECTION_CHOICE + i, choice->label);
-    btn->SetValue(i == 0);
+    btn->SetValue(i == (int)active_choice);
     btn->Enable(!choice->the_cards->empty() || choice->type == EXPORT_SEL_CUSTOM);
     s->Add(btn, 0, wxALL, 6);
     s->AddSpacer(-4);
@@ -63,7 +71,7 @@ wxSizer* ExportWindowBase::Create() {
   }
   // custom selection button
   if (any_custom) {
-    select_cards = new wxButton(this, ID_SELECT_CARDS, _BUTTON_("select cards"));
+    select_cards = new wxButton(this, ID_SELECT_CARDS, allow_copies ? _BUTTON_("select cards and copies") : _BUTTON_("select cards"));
     wxSizer* s2 = new wxBoxSizer(wxHORIZONTAL);
       s2->Add(select_cards, 1, wxLEFT, 20);
     s->AddSpacer(4);
@@ -87,22 +95,25 @@ void ExportWindowBase::onChangeSelectionChoice(wxCommandEvent& ev) {
 }
 
 void ExportWindowBase::onSelectCards(wxCommandEvent&) {
-  CardSelectWindow wnd(this, set, _LABEL_("select cards"), _TITLE_("select cards"));
+  CardSelectWindow wnd(this, set, allow_copies ? _HELP_("select cards print") : _LABEL_("select cards"), _TITLE_("select cards"), true, allow_copies);
   ExportCardSelectionChoice& choice = *cards_choices.at(active_choice);
-  wnd.setSelection(choice.own_cards);
+  // when printing start with one copy of each card, most of the time only some numbers have to be changed
+  if (!allow_copies || choice.chosen) wnd.setSelection(choice.own_cards);
   if (wnd.ShowModal() != wxID_OK) {
     return; // cancel
   }
   // store cards
   choice.own_cards.clear();
   wnd.getSelection(choice.own_cards);
+  choice.chosen = true;
   update();
-  
 }
 
 void ExportWindowBase::update() {
   ExportCardSelectionChoice& choice = *cards_choices.at(active_choice);
   cards = choice.the_cards;
+  FOR_EACH(other, cards_choices) other->active = false;
+  choice.active = true;
   if (select_cards) {
     select_cards->Enable(choice.type == EXPORT_SEL_CUSTOM);
   }
@@ -119,15 +130,22 @@ END_EVENT_TABLE  ()
 
 // ----------------------------------------------------------------------------- : CardSelectWindow
 
-CardSelectWindow::CardSelectWindow(Window* parent, const SetP& set, const String& label, const String& title, bool sizer)
+CardSelectWindow::CardSelectWindow(Window* parent, const SetP& set, const String& label, const String& title, bool sizer, bool allow_copies)
   : wxDialog(parent, wxID_ANY, _TITLE_("select cards"), wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER)
   , set(set)
 {
   // init controls
   list = new SelectCardList(this, wxID_ANY);
+  list->allow_copies = allow_copies;
   list->setSet(set);
   sel_all  = new wxButton(this, ID_SELECT_ALL,  _BUTTON_("select all"));
   sel_none = new wxButton(this, ID_SELECT_NONE, _BUTTON_("select none"));
+  if (allow_copies) {
+    copies = new wxSpinCtrl(this, wxID_ANY, _("0"), wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 0, SelectCardList::MAX_COPIES, 0);
+    copies->Bind(wxEVT_SPINCTRL, [this](wxSpinEvent&) { list->setCopies(copies->GetValue()); });
+    list->on_change = [this] { updateCopies(); };
+    updateCopies();
+  }
   // init sizers
   if (sizer) {
     wxSizer* s = new wxBoxSizer(wxVERTICAL);
@@ -135,6 +153,12 @@ CardSelectWindow::CardSelectWindow(Window* parent, const SetP& set, const String
         s->Add(new wxStaticText(this, wxID_ANY, label), 0, wxALL & ~wxBOTTOM, 8);
       }
       s->Add(list, 1, wxEXPAND | wxALL, 8);
+      if (copies) {
+        wxSizer* s3 = new wxBoxSizer(wxHORIZONTAL);
+          s3->Add(new wxStaticText(this, wxID_ANY, _LABEL_("copies")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
+          s3->Add(copies, 0, wxALIGN_CENTER_VERTICAL);
+        s->Add(s3, 0, wxALL & ~wxTOP, 8);
+      }
       wxSizer* s2 = new wxBoxSizer(wxHORIZONTAL);
         s2->Add(sel_all,  0, wxEXPAND | wxRIGHT, 8);
         s2->Add(sel_none, 0, wxEXPAND | wxRIGHT, 8);
@@ -158,6 +182,17 @@ void CardSelectWindow::setSelection(const vector<CardP>& cards) {
   list->setSelection(cards);
 }
 
+void CardSelectWindow::updateCopies() {
+  if (!copies) return;
+  CardP card = list->getCard();
+  copies->Enable((bool)card);
+  copies->SetValue(card ? list->getCopies(card) : 0);
+}
+
+void CardSelectWindow::onCardSelect(CardSelectEvent&) {
+  updateCopies();
+}
+
 void CardSelectWindow::onSelectAll(wxCommandEvent&) {
   list->selectAll();
 }
@@ -168,4 +203,5 @@ void CardSelectWindow::onSelectNone(wxCommandEvent&) {
 BEGIN_EVENT_TABLE(CardSelectWindow, wxDialog)
   EVT_BUTTON       (ID_SELECT_ALL,  CardSelectWindow::onSelectAll)
   EVT_BUTTON       (ID_SELECT_NONE, CardSelectWindow::onSelectNone)
+  EVT_CARD_SELECT  (wxID_ANY,       CardSelectWindow::onCardSelect)
 END_EVENT_TABLE  ()
