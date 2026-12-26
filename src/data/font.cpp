@@ -11,6 +11,10 @@
 #include <wx/stdpaths.h>
 #include <wx/dir.h>
 #include <wx/font.h>
+#ifdef __WXGTK__
+  #include <pango/pangocairo.h>
+  #include <pango/pangofc-fontmap.h>
+#endif
 
 // ----------------------------------------------------------------------------- : Font
 
@@ -33,14 +37,25 @@ FontRef::FontRef()
   , flags(FONT_NORMAL)
 {}
 
+/// Make fonts that were added with wxFont::AddPrivateFont usable
+/** Pango only notices the first font, since wxWidgets passes the same font configuration each time */
+static void private_fonts_changed() {
+#ifdef __WXGTK__
+  PangoFontMap* font_map = pango_cairo_font_map_get_default();
+  if (PANGO_IS_FC_FONT_MAP(font_map)) pango_fc_font_map_config_changed(PANGO_FC_FONT_MAP(font_map));
+#endif
+}
+
 bool FontRef::PreloadResourceFonts(bool recursive) {
 #if wxUSE_PRIVATE_FONTS
   String pathSeparator(wxFileName::GetPathSeparator());
+  bool preloadHadErrors = false;
+  if (wxDirExists(userFontDirectory())) preloadHadErrors = PreloadFontsFrom(userFontDirectory());
+
   String appPath(wxFileName(wxStandardPaths::Get().GetExecutablePath()).GetPath());
   wxDir appDir(appPath);
   if (!appDir.IsOpened()) return true;
 
-  bool preloadHadErrors = false;
   wxString folder;
   bool cont = appDir.GetFirst(&folder, _(""), wxDIR_DIRS);
   while (cont)
@@ -62,10 +77,33 @@ bool FontRef::PreloadResourceFonts(bool recursive) {
     cont = appDir.GetNext(&folder);
   }
 
+  private_fonts_changed();
   return preloadHadErrors;
 
 #endif // wxUSE_PRIVATE_FONTS
   return false;
+}
+
+String FontRef::userFontDirectory() {
+  return wxStandardPaths::Get().GetUserDataDir() + _("/fonts");
+}
+
+bool FontRef::isFontFile(const String& filename) {
+  String lower = filename.Lower();
+  return lower.EndsWith(_(".ttf")) || lower.EndsWith(_(".otf"));
+}
+
+bool FontRef::PreloadFontsFrom(const String& directory) {
+  bool hadErrors = false;
+#if wxUSE_PRIVATE_FONTS
+  vector<String> files;
+  TallyResourceFonts(directory + wxFileName::GetPathSeparator(), files, true);
+  for (const String& file : files) {
+    if (!wxFont::AddPrivateFont(file)) hadErrors = true;
+  }
+  private_fonts_changed();
+#endif
+  return hadErrors;
 }
 
 void FontRef::TallyResourceFonts(String fontsDirectoryPath, vector<String>& fontFilePaths, bool recursive) {
@@ -79,7 +117,7 @@ void FontRef::TallyResourceFonts(String fontsDirectoryPath, vector<String>& font
         TallyResourceFonts(fontFilePath + wxFileName::GetPathSeparator(), fontFilePaths, true);
       }
     }
-    else if (fontFilePath.EndsWith(_(".ttf")) || fontFilePath.EndsWith(_(".otf"))) {
+    else if (isFontFile(fontFilePath)) {
       fontFilePaths.push_back(fontFilePath);
     }
     hasNext = fontsDirectory.GetNext(&fontFileName);

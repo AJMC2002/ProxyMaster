@@ -44,6 +44,12 @@ include_directories(${HUNSPELL_INCLUDE_DIRS})
 add_executable(magicseteditor WIN32)
 target_link_libraries(${PROJECT_NAME} PRIVATE wxWidgets::wxWidgets ${Boost_LIBRARIES} ${HUNSPELL_LIBRARIES})
 
+# Fonts that are not installed on the system, see src/data/font.cpp
+if(UNIX AND NOT APPLE)
+  pkg_check_modules(PANGO REQUIRED IMPORTED_TARGET pangocairo pangoft2)
+  target_link_libraries(${PROJECT_NAME} PRIVATE PkgConfig::PANGO)
+endif()
+
 file(GLOB_RECURSE sources src/*.cpp)
 list(FILTER sources EXCLUDE REGEX win32_cli_wrapper.cpp)
 target_sources(magicseteditor PRIVATE ${sources})

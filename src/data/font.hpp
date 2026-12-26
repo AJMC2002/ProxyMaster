@@ -56,8 +56,14 @@ public:
   FontRef();
  
   /// Load fonts (.ttf or .otf) from all directories in the app directory that contain "fonts" in their names,
-  /// and optionaly their subdirectories, returns true if there were errors
+  /// and optionaly their subdirectories, and from the directory with downloaded fonts. Returns true if there were errors
   static bool PreloadResourceFonts(bool recursive);
+  /// Load the fonts from a single directory, returns true if there were errors
+  static bool PreloadFontsFrom(const String& directory);
+  /// The directory for fonts that were downloaded by the user
+  static String userFontDirectory();
+  /// Is this a file with a font that can be loaded?
+  static bool isFontFile(const String& filename);
   /// Adds font file paths from the given directory into fontFilePaths
   static void TallyResourceFonts(String fontsDirectoryPath, vector<String>& fontFilePaths, bool recursive);
 
