@@ -20,7 +20,8 @@ RUN git clone --quiet --depth 1 --branch "$WX_VERSION" --recurse-submodules --sh
     -DwxUSE_LIBJPEG=builtin -DwxUSE_LIBPNG=builtin -DwxUSE_LIBTIFF=builtin -DwxUSE_LIBWEBP=builtin \
     -DwxUSE_NANOSVG=builtin -DwxUSE_LIBLZMA=OFF -DwxUSE_LIBSDL=OFF -DwxUSE_LIBMSPACK=OFF \
     -DwxUSE_LIBNOTIFY=OFF -DwxUSE_SPELLCHECK=OFF -DwxUSE_SECRETSTORE=OFF -DwxUSE_OPENGL=OFF \
-    -DwxUSE_WEBVIEW=OFF -DwxUSE_MEDIACTRL=OFF -DwxUSE_STC=OFF -DwxUSE_XTEST=OFF \
+    -DwxUSE_PRIVATE_FONTS=ON -DwxUSE_WEBVIEW=OFF -DwxUSE_MEDIACTRL=OFF -DwxUSE_STC=OFF -DwxUSE_XTEST=OFF \
+  && grep -rqx '#define wxUSE_PRIVATE_FONTS 1' /wx/out/lib/wx/include --include=setup.h \
   && ninja -C /wx/out -j "$JOBS" install \
   && rm -rf /wx
 

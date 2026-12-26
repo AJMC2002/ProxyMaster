@@ -69,7 +69,7 @@ ProxyMaster is not affiliated with or endorsed by Wizards of the Coast. Proxies 
 ## Dependencies
 
 The code depends on
- * wxWidgets >= 3.3.3
+ * wxWidgets >= 3.3.3, on Linux built with `wxUSE_PRIVATE_FONTS` (off by default), otherwise downloaded fonts are not used
  * boost
  * hunspell
 
