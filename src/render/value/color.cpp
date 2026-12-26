@@ -60,7 +60,9 @@ void ColorValueViewer::draw(RotatedDC& dc) {
           style().width  - style().left_width - style().right_width,
           style().height - style().top_width  - style().bottom_width
         )));
-        dc.getDC().SetClippingRegion(r);
+        // the region is in device coordinates, when printing those don't start at the card
+        r.Offset(dc.getDC().GetDeviceOrigin());
+        dc.getDC().SetDeviceClippingRegion(r);
       }
       dc.DrawRoundedRectangle(dc.getInternalRect(), style().radius);
       if (clip) dc.getDC().DestroyClippingRegion();

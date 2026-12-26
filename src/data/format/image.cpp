@@ -222,7 +222,7 @@ static String export_filename(const SetP& set, const ExportGroup& group, const S
   String result, ext;
   for (size_t i = 0; i < group.size(); ++i) {
     Context& ctx = set->getContext(group[i].card);
-    String name = clean_filename(untag(ctx.eval(filename_script)->toString()));
+    String name = clean_export_filename(untag(ctx.eval(filename_script)->toString()));
     if (!name) return String(); // no filename -> no saving
     wxFileName part(name);
     if (i == 0) ext = part.GetExt(); else result += _(" -- ");

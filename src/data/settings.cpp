@@ -190,6 +190,12 @@ IMPLEMENT_REFLECTION_ENUM(CutterLinesType) {
   VALUE_N("none",         CUTTER_NONE);
 }
 
+IMPLEMENT_REFLECTION_ENUM(PrintPaperType) {
+  VALUE_N("system", PRINT_PAPER_SYSTEM);
+  VALUE_N("a4",     PRINT_PAPER_A4);
+  VALUE_N("letter", PRINT_PAPER_LETTER);
+}
+
 // ----------------------------------------------------------------------------- : Dark mode settings
 
 IMPLEMENT_REFLECTION_ENUM(DarkModeType) {
@@ -215,6 +221,7 @@ Settings::Settings()
   , print_spacing            (0.33)
   , print_bleed              (0.0)
   , print_cutter_lines       (CUTTER_ALL)
+  , print_paper              (PRINT_PAPER_SYSTEM)
   , dark_mode_type           (DARKMODE_SYSTEM)
   , import_scale_selection   (0)
   , clipboard_scale_selection(3)
@@ -371,6 +378,7 @@ IMPLEMENT_REFLECTION_NO_SCRIPT(Settings) {
   REFLECT(print_spacing);
   REFLECT(print_bleed);
   REFLECT(print_cutter_lines);
+  REFLECT(print_paper);
   REFLECT(dark_mode_type);
   REFLECT(apprentice_location);
   REFLECT(import_scale_selection);

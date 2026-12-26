@@ -77,11 +77,20 @@ protected:
   size_t itemCount() const override;
   
 private:
+  DECLARE_EVENT_TABLE();
+
   void applyFilter();
+
+  /// Draw a line of text centered in an item. Names that are too long get a smaller font, and if that is not enough an ellipsis
+  /** Returns false if the text was shortened */
+  bool drawName(DC& dc, wxFont font, int min_font_size, const String& text, int x, int y);
+  void onMotion(wxMouseEvent&);
 
   struct ComparePackagePosHint;
   /// The displayed packages
   vector<PackageData> packages;
   vector<PackageDataP> filtered_packages;
   PackageDataFilterP filter;
+  std::set<const Package*> shortened_names; ///< Packages for which the full name doesn't fit, these get a tooltip
+  size_t tooltip_item = NO_SELECTION;       ///< The item the tooltip is for
 };

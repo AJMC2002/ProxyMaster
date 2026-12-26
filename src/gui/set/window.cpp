@@ -397,6 +397,21 @@ void SetWindow::selectionChoices(ExportCardSelectionChoices& out) {
   out.push_back(make_intrusive<ExportCardSelectionChoice>()); // custom
 }
 
+void SetWindow::printChoices(ExportCardSelectionChoices& out) {
+  selectionChoices(out);
+  if (print_selection) {
+    // forget cards that have been removed
+    vector<CardP>& cards = print_selection->own_cards;
+    unordered_set<CardP> in_set(set->cards.begin(), set->cards.end());
+    const bool was_empty = cards.empty();
+    cards.erase(remove_if(cards.begin(), cards.end(), [&](const CardP& card) { return !in_set.count(card); }), cards.end());
+    if (cards.empty() && !was_empty) print_selection->chosen = false;
+    out.back() = print_selection;
+  } else {
+    print_selection = out.back();
+  }
+}
+
 vector<CardListBase*> SetWindow::getCardLists() {
   vector<CardListBase*> out;
   FOR_EACH(p, panels) {
@@ -671,7 +686,7 @@ void SetWindow::onFileExportMenu(wxCommandEvent& ev) {
 void SetWindow::onFileExportImage(wxCommandEvent&) {
   CardP card = current_panel->selectedCard();
   if (!card)  return; // no card selected
-  String name = wxFileSelector(_TITLE_("save image"), settings.default_export_dir, clean_filename(card->identification()), _(""),
+  String name = wxFileSelector(_TITLE_("save image"), settings.default_export_dir, clean_export_filename(card->identification()), _(""),
                              _("PNG images (*.png)|*.png|JPEG images (*.jpg)|*.jpg|Windows bitmaps (*.bmp)|*.bmp|TIFF images (*.tif)|*.tif"),
                              wxFD_SAVE | wxFD_OVERWRITE_PROMPT, this);
   if (!name.empty()) {
@@ -717,13 +732,13 @@ void SetWindow::onFileCheckUpdates(wxCommandEvent&) {
 
 void SetWindow::onFilePrint(wxCommandEvent&) {
   ExportCardSelectionChoices choices;
-  selectionChoices(choices);
+  printChoices(choices);
   print_set(this, set, choices);
 }
 
 void SetWindow::onFilePrintPreview(wxCommandEvent&) {
   ExportCardSelectionChoices choices;
-  selectionChoices(choices);
+  printChoices(choices);
   print_preview(this, set, choices);
 }
 
