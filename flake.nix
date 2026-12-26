@@ -1,5 +1,5 @@
 {
-  description = "Magic Set Editor, a trading card designer, packaged natively for Linux";
+  description = "ProxyMaster, a designer for trading cards and proxies (fork of Magic Set Editor)";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
@@ -9,24 +9,24 @@
   }: let
     system = "x86_64-linux";
     pkgs = nixpkgs.legacyPackages.${system};
-    magicseteditor = pkgs.callPackage ./nix/package.nix {};
+    proxymaster = pkgs.callPackage ./nix/package.nix {};
   in {
     packages.${system} = {
-      inherit magicseteditor;
-      default = magicseteditor;
+      inherit proxymaster;
+      default = proxymaster;
     };
 
     apps.${system}.default = {
       type = "app";
-      program = pkgs.lib.getExe magicseteditor;
-      meta.description = magicseteditor.meta.description;
+      program = pkgs.lib.getExe proxymaster;
+      meta.description = proxymaster.meta.description;
     };
 
     # Building the package also runs the test suite.
-    checks.${system}.default = magicseteditor;
+    checks.${system}.default = proxymaster;
 
     devShells.${system}.default = pkgs.mkShell {
-      inputsFrom = [magicseteditor];
+      inputsFrom = [proxymaster];
       packages = [pkgs.ccache pkgs.gdb];
     };
 

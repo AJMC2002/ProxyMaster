@@ -135,7 +135,7 @@ menu:
 	website:							&Página web...
 	#TODO: Localize
 	documentation:						&Documentation...
-	about:								&Sobre Magic Set Editor...
+	about:								&Sobre ProxyMaster...
 
 	## symbol editor menus
 	# file menu
@@ -163,7 +163,7 @@ menu:
 ############################################################## Menu help texts
 help:
 	## app menus
-	welcome:							Bienvenido a Magic Set Editor
+	welcome:							Bienvenido a ProxyMaster
 
 	# file menu
 	new set:							Crear un nuevo Set
@@ -187,7 +187,7 @@ help:
 	print:								Imprimir cartas de este Set
 	reload data:						Recargar todos los archivos de plantillas (juego y estilo) y el Set
 	show profiler:						Muestra la ventana del analizador, con los tiempos de las funciones de script. Utilizado para la optimización
-	exit:								Salir de Magic Set Editor; pregunta si debe guardarse el Set
+	exit:								Salir de ProxyMaster; pregunta si debe guardarse el Set
 
 	# edit menu
 	undo:								Deshace la última acción
@@ -208,7 +208,7 @@ help:
 	find next:							Busca la siguiente palabra
 	replace:							Reemplaza en los textos de las cartas
 	auto replace:						¿Qué texto debería ser reemplazado automáticamente?
-	preferences:						Cambia la configuración de Magic Set Editor
+	preferences:						Cambia la configuración de ProxyMaster
 
 	# cards menu
 	previous card:						Selecciona la carta anterior en la lista
@@ -989,12 +989,12 @@ button:
 ############################################################## Titles in the GUI
 title:
 	# window titles
-	magic set editor:					Magic Set Editor
+	magic set editor:					ProxyMaster
 	#TODO: Localize
 	magic set editor updater:			Updater
-	%s - magic set editor:				%s - Magic Set Editor
+	%s - magic set editor:				%s - ProxyMaster
 	untitled:							Sin título
-	about:								Sobre Magic Set Editor
+	about:								Sobre ProxyMaster
 	symbol editor:						Editor de símbolos
 
 	# dialog titles
@@ -1299,7 +1299,7 @@ error:
 	aborting parsing:					Errores fatales encontrados, abortando la lectura.
 	newer version:
 		%s
-		Este archivo se hizo con una versión más nueva de Magic Set Editor (%s)
+		Este archivo se hizo con una versión más nueva de ProxyMaster (%s)
 		Cuando lo abras, se perderán algunos aspectos del archivo.
 		Se recomienda que actualices el programa a su última versión.
 		Visita https://magicseteditor.boards.net/page/downloads

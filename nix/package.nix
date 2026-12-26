@@ -12,7 +12,7 @@
   wxwidgets_3_3,
 }:
 stdenv.mkDerivation {
-  pname = "magicseteditor";
+  pname = "proxymaster";
   version = let
     match = builtins.match ".*project\\(magicseteditor VERSION ([0-9.]+)\\).*" (builtins.readFile ../CMakeLists.txt);
   in
@@ -36,19 +36,22 @@ stdenv.mkDerivation {
 
   doCheck = true;
   nativeCheckInputs = [perl xvfb-run];
-  # Even the command line mode needs a display and a home directory
+  # Even the command line mode needs a display, and the data files in the place where they are for a user
   checkPhase = ''
     runHook preCheck
+    export HOME=$(mktemp -d)
+    mkdir $HOME/.proxymaster
+    ln -s $NIX_BUILD_TOP/$sourceRoot/{data,resource} $HOME/.proxymaster/
     # validate-locales already fails upstream, because of unused and untranslated strings
-    HOME=$(mktemp -d) xvfb-run -a ctest --output-on-failure --exclude-regex validate-locales
+    xvfb-run -a ctest --output-on-failure --timeout 60 --exclude-regex validate-locales
     runHook postCheck
   '';
 
   meta = {
-    description = "Design your own trading cards";
-    homepage = "https://github.com/AJMC2002/MagicSetEditor2";
+    description = "Design and print your own trading cards and proxies, a fork of Magic Set Editor";
+    homepage = "https://github.com/AJMC2002/ProxyMaster";
     license = lib.licenses.gpl2Plus;
-    mainProgram = "magicseteditor";
+    mainProgram = "proxymaster";
     platforms = ["x86_64-linux"];
   };
 }

@@ -132,10 +132,10 @@ menu:
 	# help menu
 	help:								&ヘルプ
 	index:								&索引...	F1
-	website:							&Magic Set Editorのウェブサイトを開く...
+	website:							&ProxyMasterのウェブサイトを開く...
 	#TODO: Localize
 	documentation:						&Documentation...
-	about:								&Magic Set Editorについて...
+	about:								&ProxyMasterについて...
 
 	## symbol editor menus
 	# file menu
@@ -163,7 +163,7 @@ menu:
 ############################################################## Menu help texts
 help:
 	## app menus
-	welcome:							Magic Set Editor 2 へようこそ
+	welcome:							ProxyMaster 2 へようこそ
 
 	# file menu
 	new set:							新しいセットを作成します。
@@ -187,7 +187,7 @@ help:
 	print:								このセットを印刷します。
 	reload data:						全てのテンプレートファイルと現在のセットを再読み込みします。
 	show profiler:						スクリプト関数のタイミングを示すプロファイラー ウィンドウを表示します。 最適化に使用されます。
-	exit:								Magic Set Editorを終了します。
+	exit:								ProxyMasterを終了します。
 
 	# edit menu
 	undo:								直前に行った操作を元に戻します。
@@ -208,7 +208,7 @@ help:
 	find next:							次に適合するテキストを検索します。
 	replace:							カードテキストから指定したテキストを置換します。
 	auto replace:						どのテキストが自動的に置き換えられるべきですか？
-	preferences:						Magic Set Editorの設定を変更します。
+	preferences:						ProxyMasterの設定を変更します。
 
 	# cards menu
 	previous card:						リストの前のカードを選択します。
@@ -309,7 +309,7 @@ help:
 
 	# preferences
 	app language:
-		注： 変更を適用するためにはMagic Set Editor
+		注： 変更を適用するためにはProxyMaster
 		を再起動する必要があります。
 
 	# apprentice export
@@ -989,13 +989,13 @@ button:
 ############################################################## Titles in the GUI
 title:
 	# window titles
-	magic set editor:					Magic Set Editor
+	magic set editor:					ProxyMaster
 	#TODO: Localize
 	magic set editor updater:			Updater
-	%s - magic set editor:				%s - Magic Set Editor
+	%s - magic set editor:				%s - ProxyMaster
 	#TODO: Localize
 	untitled:							Untitled
-	about:								Magic Set Editorについて
+	about:								ProxyMasterについて
 	symbol editor:						シンボル・エディタ
 
 	# dialog titles
@@ -1300,7 +1300,7 @@ error:
 	aborting parsing:					読書を流産させて、遭われた致命的エラー
 	newer version:
 		%s
-		このファイルがMagic Set Editorのより新しいバージョンで作られる　(%s)　あなたがそれを開けて、ファイルのいくつかの局面が紛失しているかもしれない時
+		このファイルがProxyMasterのより新しいバージョンで作られる　(%s)　あなたがそれを開けて、ファイルのいくつかの局面が紛失しているかもしれない時
 		あなたは最新のバージョンにアップグレードするように勧められます。
 		を訪問してください https://magicseteditor.boards.net/page/downloads
 	word list type not found:			リストタイプという語　%s　(<word-list>タグから)見つからなかった

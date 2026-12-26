@@ -133,10 +133,10 @@ menu:
 	# help menu
 	help:								&도움말
 	index:								&색인...	F1
-	website:							&Magic Set Editor 웹사이트...
+	website:							&ProxyMaster 웹사이트...
 	#TODO: Localize
 	documentation:						&Documentation...
-	about:								&Magic Set Editor 소개...
+	about:								&ProxyMaster 소개...
 
 	## symbol editor menus
 	# file menu
@@ -164,7 +164,7 @@ menu:
 ############################################################## Menu help texts
 help:
 	## app menus
-	welcome:							Magic Set Editor 2 에 오신 것을 환영합니다
+	welcome:							ProxyMaster 2 에 오신 것을 환영합니다
 
 	# file menu
 	new set:							새 세트 만들기
@@ -209,7 +209,7 @@ help:
 	find next:							다음 일치 찾기
 	replace:							카드 텍스트에서 교체
 	auto replace:						자동으로 대체되어야 하는 텍스트는 무엇입니까?
-	preferences:						Magic Set Editor 구성 변경
+	preferences:						ProxyMaster 구성 변경
 
 	# cards menu
 	previous card:						목록에서 이전 카드를 선택합니다.
@@ -996,13 +996,13 @@ button:
 ############################################################## Titles in the GUI
 title:
 	# window titles
-	magic set editor:					Magic Set Editor
+	magic set editor:					ProxyMaster
 	#TODO: Localize
 	magic set editor updater:			Updater
-	%s - magic set editor:				%s - Magic Set Editor
+	%s - magic set editor:				%s - ProxyMaster
 	untitled:							제목 없음
 	#TODO: Localize
-	about:								About Magic Set Editor
+	about:								About ProxyMaster
 	symbol editor:						기호 편집기
 
 	# dialog titles
@@ -1307,7 +1307,7 @@ error:
 	aborting parsing:					치명적인 오류가 발생하여 읽기가 중단되었습니다.
 	newer version:
 		%s
-		이 파일은 최신 버전의 Magic Set Editor로 제작되었습니다. (%s)
+		이 파일은 최신 버전의 ProxyMaster로 제작되었습니다. (%s)
 		파일을 열면 파일의 일부 측면이 손실될 수 있습니다.
 		최신 버전으로 업그레이드하는 것이 좋습니다.
 		방문하다 https://magicseteditor.boards.net/page/downloads

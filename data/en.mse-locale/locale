@@ -123,7 +123,7 @@ menu:
 	index:								&Index...	F1
 	website:							&Website...
 	documentation:						&Documentation...
-	about:								&About Magic Set Editor...
+	about:								&About ProxyMaster...
 
 	## symbol editor menus
 	# file menu
@@ -151,7 +151,7 @@ menu:
 ############################################################## Menu help texts
 help:
 	## app menus
-	welcome:							Welcome to Magic Set Editor
+	welcome:							Welcome to ProxyMaster
 
 	# file menu
 	new set:							Create a new set
@@ -173,7 +173,7 @@ help:
 	print:								Print cards from this set
 	reload data:						Reload all template files (game and style) as well as the set.
 	show profiler:						Show the profiler window, with timings of (script) functions. Used for optimization.
-	exit:								Quits Magic Set Editor; prompts to save the set
+	exit:								Quits ProxyMaster; prompts to save the set
 
 	# edit menu
 	undo:								Undoes the last action
@@ -193,7 +193,7 @@ help:
 	find next:							Find the next match
 	replace:							Replace in the card texts
 	auto replace:						What text should automatically be replaced?
-	preferences:						Change the configuration of Magic Set Editor
+	preferences:						Change the configuration of ProxyMaster
 
 	# cards menu
 	previous card:						Selects the previous card in the list
@@ -890,11 +890,11 @@ button:
 ############################################################## Titles in the GUI
 title:
 	# window titles
-	magic set editor:					Magic Set Editor
+	magic set editor:					ProxyMaster
 	magic set editor updater:			Updater
-	%s - magic set editor:				%s - Magic Set Editor
+	%s - magic set editor:				%s - ProxyMaster
 	untitled:							Untitled
-	about:								About Magic Set Editor
+	about:								About ProxyMaster
 	symbol editor:						Symbol Editor
 
 	# dialog titles
@@ -1157,7 +1157,7 @@ error:
 	aborting parsing:					Fatal errors encountered, aborting reading.
 	newer version:
 		%s
-		This file is made with a newer version of Magic Set Editor (%s)
+		This file is made with a newer version of ProxyMaster (%s)
 		When you open it, some aspects of the file may be lost.
 		It is recommended that you upgrade to the latest version.
 		Visit https://magicseteditor.boards.net/page/downloads

@@ -124,7 +124,7 @@ menu:
 	index:								&Indíce...	F1
 	website:							&Site...
 	documentation:						&Documentação...
-	about:								&About Magic Set Editor...
+	about:								&About ProxyMaster...
 
 	## symbol editor menus
 	# file menu
@@ -152,7 +152,7 @@ menu:
 ############################################################## Menu help texts
 help:
 	## app menus
-	welcome:							Bem-Vindo ao Magic Set Editor
+	welcome:							Bem-Vindo ao ProxyMaster
 
 	# file menu
 	new set:							Cria uma nova Edição.
@@ -174,7 +174,7 @@ help:
 	print:								Imprimi os Cards dessa Edição.
 	reload data:						Recarrega todos os Dados.
 	show profiler:						Mostra a janela do perfil com horários de funções (script). Use apenas para otimização.
-	exit:								Fecha o Magic Set Editor; e pergunta se você gostaria de salvar a suas alterações.
+	exit:								Fecha o ProxyMaster; e pergunta se você gostaria de salvar a suas alterações.
 
 	# edit menu
 	undo:								Desfaz a última ação.
@@ -194,7 +194,7 @@ help:
 	find next:							Busca pelo próximo texto do Card.
 	replace:							Substitui o texto dos Cards.
 	auto replace:						O texto deve ser substituido automaticamente?
-	preferences:						configurações do Magic Set Editor.
+	preferences:						configurações do ProxyMaster.
 
 	# cards menu
 	previous card:						Seleciona o Card anterior da lista.
@@ -891,11 +891,11 @@ button:
 ############################################################## Titles in the GUI
 title:
 	# window titles
-	magic set editor:					Magic Set Editor
+	magic set editor:					ProxyMaster
 	magic set editor updater:			Atualizador
-	%s - magic set editor:				%s - Magic Set Editor
+	%s - magic set editor:				%s - ProxyMaster
 	untitled:							Em branco
-	about:								Sobre Magic Set Editor
+	about:								Sobre ProxyMaster
 	symbol editor:						Editor de simbolo
 
 	# dialog titles
@@ -1155,7 +1155,7 @@ error:
 	aborting parsing:					Erros fatais encontrados, abortando a leitura.
 	newer version:
 		%s
-		Este arquivo é feito com uma nova versão mais recente do Magic Set Editor (%s)
+		Este arquivo é feito com uma nova versão mais recente do ProxyMaster (%s)
 		Quando abri-lo, alguns aspéctos do arquivo podem ser perdidos.
 		É recomendado que você atualize para a versão mais recente.
 		Visite https://magicseteditor.boards.net/page/downloads

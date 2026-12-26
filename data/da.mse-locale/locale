@@ -141,7 +141,7 @@ menu:
 	website:							&Hjemmeside...
 	#TODO: Localize
 	documentation:						&Documentation...
-	about:								&Om Magic Set Editor...
+	about:								&Om ProxyMaster...
 
 	## symbol editor menus
 	# file menu
@@ -170,7 +170,7 @@ menu:
 ############################################################## Menu help texts
 help:
 	## app menus
-	welcome:							Velkommen til Magic Set Editor
+	welcome:							Velkommen til ProxyMaster
 
 	# file menu
 	new set:							Lav et nyt sæt
@@ -194,7 +194,7 @@ help:
 	print:								Udskriv kort fra dette sæt
 	reload data:						Genindlæser alle skabelonsfiler (spil og stil) sammen med sættet.
 	show profiler:						Vis profilvinduet med timings af scriptfunktioner. Bruges til optimering.
-	exit:								Lukker Magic Set Editor; påminder om sættet skal gemmes før lukning
+	exit:								Lukker ProxyMaster; påminder om sættet skal gemmes før lukning
 
 	# edit menu
 	undo:								Fortryder den sidste handling
@@ -215,7 +215,7 @@ help:
 	find next:							Finder det næste tilsvarende ord
 	replace:							Erstatter kortenes tekster
 	auto replace:						Hvilken tekst skal automatisk erstattes?
-	preferences:						Ændr Magic Set Editor's konfiguration
+	preferences:						Ændr ProxyMaster's konfiguration
 
 	# cards menu
 	previous card:						Vælg det forhenværende kort i listen
@@ -1005,12 +1005,12 @@ button:
 ############################################################## Titles in the GUI
 title:
 	# window titles
-	magic set editor:					Magic Set Editor
+	magic set editor:					ProxyMaster
 	#TODO: Localize
 	magic set editor updater:			Updater
-	%s - magic set editor:				%s - Magic Set Editor
+	%s - magic set editor:				%s - ProxyMaster
 	untitled:							Unavngivet
-	about:								Om Magic Set Editor
+	about:								Om ProxyMaster
 	#TODO: Localize
 	symbol editor:						Symbol Editor
 
@@ -1323,7 +1323,7 @@ error:
 	aborting parsing:					Fatal errors encountered, aborting reading.
 	newer version:
 		%s
-		This file is made with a newer version of Magic Set Editor (%s)
+		This file is made with a newer version of ProxyMaster (%s)
 		When you open it, some aspects of the file may be lost.
 		It is recommended that you upgrade to the latest version.
 		Visit https://magicseteditor.boards.net/page/downloads

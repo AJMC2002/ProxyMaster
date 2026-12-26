@@ -124,7 +124,7 @@ menu:
 	index:								&Index...	F1
 	website:							&Site Web...
 	documentation:						&Documentation...
-	about:								&À propos de Magic Set Editor...
+	about:								&À propos de ProxyMaster...
 
 	## symbol editor menus
 	# file menu
@@ -152,7 +152,7 @@ menu:
 ############################################################## Menu help texts
 help:
 	## app menus
-	welcome:							Bienvenue à Magic Set Editor
+	welcome:							Bienvenue à ProxyMaster
 
 	# file menu
 	new set:							Créer un nouveau Set
@@ -174,7 +174,7 @@ help:
 	print:								Imprimer les Cartes de ce Set
 	reload data:						Recharger tous les Templates ainsi que le Set
 	show profiler:						Afficher la fenêtre du Profiler, avec la durée d'exécution des scripts; Utilisé pour l'optimisation
-	exit:								Quitter Magic Set Editor; Vous demandera de sauvegarder le Set
+	exit:								Quitter ProxyMaster; Vous demandera de sauvegarder le Set
 
 	# edit menu
 	undo:								Annuler la dernière action
@@ -194,7 +194,7 @@ help:
 	find next:							Rechercher l'occurrence suivante
 	replace:							Remplacer l'occurrence
 	auto replace:						Quel texte devra être automatiquement remplacé?
-	preferences:						Changer la configuration de Magic Set Editor
+	preferences:						Changer la configuration de ProxyMaster
 
 	# cards menu
 	previous card:						Choisir la Carte précédente dans la liste
@@ -258,9 +258,9 @@ help:
 
 	# help menu
 	index:								Ouvrir l'index
-	website:							Ouvrir le site web de Magic Set Editor
-	documentation:						Ouvrir le site web de documentation de Magic Set Editor
-	about:								Informations concernant Magic Set Editor
+	website:							Ouvrir le site web de ProxyMaster
+	documentation:						Ouvrir le site web de documentation de ProxyMaster
+	about:								Informations concernant ProxyMaster
 
 	# new set window
 	search game list control:			Filtrer la liste des jeux. Utilisez - pour exclure des jeux. Utilisez field: pour rechercher uniquement dans un champ donné. Utilisez des guillemets pour une recherche litterale. Séparez plusieurs filtres par un espace.
@@ -890,11 +890,11 @@ button:
 ############################################################## Titles in the GUI
 title:
 	# window titles
-	magic set editor:					Magic Set Editor
+	magic set editor:					ProxyMaster
 	magic set editor updater:			Updater
-	%s - magic set editor:				%s - Magic Set Editor
+	%s - magic set editor:				%s - ProxyMaster
 	untitled:							Sans Titre
-	about:								À propos de Magic Set Editor
+	about:								À propos de ProxyMaster
 	symbol editor:						Éditeur de symbole
 
 	# dialog titles
@@ -1154,7 +1154,7 @@ error:
 	aborting parsing:					Erreur fatale rencontrée, la lecture à été annulée.
 	newer version:
 		%s
-		Ce fichier a été créé avec une version plus récente de Magic Set Editor (%s)
+		Ce fichier a été créé avec une version plus récente de ProxyMaster (%s)
 		Lors de son ouverture, certains aspects ont pu être perdus.
 		Nous vous recommandons de mettre à jour votre programme.
 		Vous trouverez la dernière version à https://magicseteditor.boards.net/page/downloads

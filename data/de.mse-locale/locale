@@ -123,7 +123,7 @@ menu:
 	index:								&Index...	F1
 	website:							&Website...
 	documentation:						&Dokumentation...
-	about:								&Über Magic Set Editor...
+	about:								&Über ProxyMaster...
 
 	## symbol editor menus
 	# file menu
@@ -151,7 +151,7 @@ menu:
 ############################################################## Menu help texts
 help:
 	## app menus
-	welcome:							Willkommen im Magic Set Editor
+	welcome:							Willkommen im ProxyMaster
 
 	# file menu
 	new set:							Neue Edition erstellen
@@ -173,7 +173,7 @@ help:
 	print:								Druckt die Bilder der Edition
 	reload data:						Läd alle Daten neu.
 	show profiler:						Zeigt das Analysefenster mit den Zeitabläufen der Skriptfunktionen an. Wird zur Optimierung verwendet.
-	exit:								Beendet Magic Set Editor
+	exit:								Beendet ProxyMaster
 
 	# edit menu
 	undo:								Macht die letzte Aktion rückgängig
@@ -890,11 +890,11 @@ button:
 ############################################################## Titles in the GUI
 title:
 	# window titles
-	magic set editor:					Magic Set Editor
+	magic set editor:					ProxyMaster
 	magic set editor updater:			Updater
-	%s - magic set editor:				%s - Magic Set Editor
+	%s - magic set editor:				%s - ProxyMaster
 	untitled:							UnbenannteEdition
-	about:								Über Magic Set Editor
+	about:								Über ProxyMaster
 	symbol editor:						Symbol Editor
 
 	# dialog titles

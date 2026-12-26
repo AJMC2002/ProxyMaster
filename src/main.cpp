@@ -80,11 +80,13 @@ void nag_about_ascii_version() {
 
 int MSE::OnRun() {
   try {
-  #ifdef __WXMSW__
+  #if defined(__WXMSW__)
       SetAppName(_("Magic Set Editor"));
+  #elif defined(__WXOSX__)
+      SetAppName(_("magicseteditor"));
   #else
       // Platform friendly appname
-      SetAppName(_("magicseteditor"));
+      SetAppName(_("proxymaster"));
   #endif
     FontRef::PreloadResourceFonts(true);
     wxInitAllImageHandlers();
@@ -159,10 +161,10 @@ int MSE::OnRun() {
           return EXIT_SUCCESS;
         } else if (arg == _("--help") || arg == _("-?")) {
           // command line help
-          cli << _("Magic Set Editor\n\n");
+          cli << _("ProxyMaster\n\n");
           cli << _("Usage: ") << BRIGHT << argv[0] << NORMAL << _(" [") << PARAM << _("OPTIONS") << NORMAL << _("]");
           cli << _("\n\n  no options");
-          cli << _("\n         \tStart the MSE user interface showing the welcome window.");
+          cli << _("\n         \tStart the user interface showing the welcome window.");
           cli << _("\n\n  ") << BRIGHT << _("-?") << NORMAL << _(", ")
                              << BRIGHT << _("--help") << NORMAL;
           cli << _("\n         \tShows this help screen.");
@@ -172,9 +174,9 @@ int MSE::OnRun() {
           cli << _("\n\n  ") << PARAM << _("FILE") << FILE_EXT << _(".mse-set") << NORMAL << _(", ")
                              << PARAM << _("FILE") << FILE_EXT << _(".set") << NORMAL << _(", ")
                              << PARAM << _("FILE") << FILE_EXT << _(".mse") << NORMAL;
-          cli << _("\n         \tLoad the set file in the MSE user interface.");
+          cli << _("\n         \tLoad the set file in the user interface.");
           cli << _("\n\n  ") << PARAM << _("FILE") << FILE_EXT << _(".mse-symbol") << NORMAL;
-          cli << _("\n         \tLoad the symbol into the MSE symbol editor.");
+          cli << _("\n         \tLoad the symbol into the symbol editor.");
           cli << _("\n\n  ") << PARAM << _("FILE") << FILE_EXT << _(".mse-installer")
                              << NORMAL << _(" [") << BRIGHT << _("--local") << NORMAL << _("]");
           cli << _("\n         \tInstall the packages from the installer.");
@@ -213,7 +215,7 @@ int MSE::OnRun() {
           return EXIT_SUCCESS;
         } else if (arg == _("--version") || arg == _("-v") || arg == _("-V")) {
           // dump version
-          cli << _("Magic Set Editor\n");
+          cli << _("ProxyMaster\n");
           cli << _("Version ") << app_version.toString() << version_suffix << ENDL;
           cli.flush();
           return EXIT_SUCCESS;

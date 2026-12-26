@@ -155,17 +155,20 @@ if (${VCPKG_TARGET_TRIPLET} MATCHES ".*-static")
 endif()
 
 # Installation (Linux and other freedesktop.org systems)
-# wxStandardPaths looks for the data in <prefix>/share/magicseteditor, based on the location of the executable.
+# The target is still called magicseteditor, to make it easier to merge changes from upstream.
+# wxStandardPaths looks for the data in <prefix>/share/proxymaster, based on the location of the executable
+# and the application name set in src/main.cpp.
 if(UNIX AND NOT APPLE)
   include(GNUInstallDirs)
-  set(MSE_DATA_DIR "${CMAKE_INSTALL_DATADIR}/magicseteditor")
+  set_target_properties(magicseteditor PROPERTIES OUTPUT_NAME proxymaster)
+  set(MSE_DATA_DIR "${CMAKE_INSTALL_DATADIR}/proxymaster")
   install(TARGETS magicseteditor RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
   install(DIRECTORY resource data DESTINATION "${MSE_DATA_DIR}"
     PATTERN "readme" EXCLUDE
     PATTERN "*.rc" EXCLUDE
     PATTERN "expected_locale_keys" EXCLUDE)
-  install(FILES packaging/linux/magicseteditor.desktop DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
-  install(FILES packaging/linux/magicseteditor.xml DESTINATION "${CMAKE_INSTALL_DATADIR}/mime/packages")
+  install(FILES packaging/linux/proxymaster.desktop DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
+  install(FILES packaging/linux/proxymaster.xml DESTINATION "${CMAKE_INSTALL_DATADIR}/mime/packages")
   install(DIRECTORY packaging/linux/icons/ DESTINATION "${CMAKE_INSTALL_DATADIR}/icons")
   install(FILES COPYING DESTINATION "${CMAKE_INSTALL_DOCDIR}")
 endif()

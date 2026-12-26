@@ -136,7 +136,7 @@ menu:
 	website:							官方网站...
 	#TODO: Localize
 	documentation:						&Documentation...
-	about:								关于Magic Set Editor...
+	about:								关于ProxyMaster...
 
 	## symbol editor menus
 	# file menu
@@ -164,7 +164,7 @@ menu:
 ############################################################## Menu help texts
 help:
 	## app menus
-	welcome:							欢迎使用 Magic Set Editor
+	welcome:							欢迎使用 ProxyMaster
 
 	# file menu
 	new set:							创建新套牌
@@ -188,7 +188,7 @@ help:
 	print:								从本套牌中打印这张牌
 	reload data:						重新载入所有模板（游戏类型和样式）和套牌数据.
 	show profiler:						显示探查器窗口，其中包含脚本函数的计时。 用于优化。
-	exit:								退出Magic Set Editor程序，请迅速保存你的套牌
+	exit:								退出ProxyMaster程序，请迅速保存你的套牌
 
 	# edit menu
 	undo:								撤销上一个动作
@@ -209,7 +209,7 @@ help:
 	find next:							查找下一个
 	replace:							替换卡牌文字
 	auto replace:						自动替换什么文字？
-	preferences:						修改Magic Set Editor的设置
+	preferences:						修改ProxyMaster的设置
 
 	# cards menu
 	previous card:						选择列表中的上一张卡牌
@@ -989,12 +989,12 @@ button:
 ############################################################## Titles in the GUI
 title:
 	# window titles
-	magic set editor:					Magic Set Editor
+	magic set editor:					ProxyMaster
 	#TODO: Localize
 	magic set editor updater:			Updater
-	%s - magic set editor:				%s - Magic Set Editor
+	%s - magic set editor:				%s - ProxyMaster
 	untitled:							无标题
-	about:								关于 Magic Set Editor 由slimeking漢化制作
+	about:								关于 ProxyMaster 由slimeking漢化制作
 	symbol editor:						系列符号编辑器
 
 	# dialog titles
@@ -1299,7 +1299,7 @@ error:
 	aborting parsing:					遇到致命错误，放弃读取
 	newer version:
 		%s
-		这个文件是由更高版本的 Magic Set Editor (%s) 制作的
+		这个文件是由更高版本的 ProxyMaster (%s) 制作的
 		当你打开它的时候，文件中的一些外观会丢失
 		推荐你升级到最新版本
 		浏览官方网站 https://magicseteditor.boards.net/page/downloads

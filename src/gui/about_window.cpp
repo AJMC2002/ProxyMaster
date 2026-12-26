@@ -60,7 +60,7 @@ void AboutWindow::draw(DC& dc) {
   dc.DrawText(_("This program is free software and released under the GNU General Public\nLicense version 2 or later."), x, y);
   y += 30+18;
   // draw author info
-  dc.DrawText(_("Developed by"), x, y);
+  dc.DrawText(_("ProxyMaster is a fork of Magic Set Editor, developed by"), x, y);
   for (auto name : MSE_AUTHORS) {
     y += 18;
     dc.DrawText(name, x + 20, y);

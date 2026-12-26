@@ -113,7 +113,7 @@ InternalError::InternalError(const String& str)
     _("An internal error occurred:\n\n") +
     str + _("\n\n")
     _("Please save your work (use 'save as' so you don't overwrite things)\n")
-    _("and restart Magic Set Editor.\n")
+    _("and restart ProxyMaster.\n")
     _("You can also find a backup of your last save in the same folder as your set file\n")
     _("called 'SETNAME.mse-set.bak'. Rename it to 'SETNAME-backup.mse-set' to open it.\n")
     _("You should leave a bug report on https://github.com/twanvl/MagicSetEditor2/issues/\n")

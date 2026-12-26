@@ -1,11 +1,65 @@
-# Magic Set Editor 2
+<img src="packaging/linux/icons/hicolor/scalable/apps/proxymaster.svg" width="96" alt="">
 
-Magic Set Editor, or MSE for short, is a program with which you can design your own cards for popular trading card games. MSE can then generate images of those cards that you can print or upload to the internet. Magic Set Editor also has a statistics window that will give useful information about your set, like the average mana cost, number of rares, etc. When you have finished your set, you can export it to an HTML file to use on the Internet, or to Apprentice or CCG Lackey so you can play with your cards online.
+# ProxyMaster
 
-More information on https://magicseteditor.boards.net/
+Design your own trading cards and proxies, and print them at the right size. ProxyMaster runs natively on Linux.
 
-Documentation on https://mseverse.miraheze.org/wiki/Category:MSE_Documentation
+It is a fork of [Magic Set Editor 2](https://github.com/G-e-n-e-v-e-n-s-i-S/MagicSetEditor2) (MSE), and opens and saves the same `.mse-set` files. Compared to MSE it adds:
 
+ * A Nix flake, a portable Linux release, and desktop files and icons
+ * Fixed printing on Linux: no blank first page, no missing last page
+ * Fixed symbol editor: subtract, intersect and difference work on Linux
+ * Templates can be installed from inside the program on Linux
+ * Fixes for a freeze after installing templates, and for windows and number boxes that were too small
+
+## Install
+
+### NixOS and Nix
+
+Try it without installing:
+
+```bash
+nix run github:AJMC2002/ProxyMaster
+```
+
+Or add it to a flake based configuration:
+
+```nix
+# flake.nix
+inputs.proxymaster = {
+  url = "github:AJMC2002/ProxyMaster";
+  inputs.nixpkgs.follows = "nixpkgs";
+};
+
+# in a module that gets `inputs` through specialArgs
+environment.systemPackages = [
+  inputs.proxymaster.packages.${pkgs.stdenv.hostPlatform.system}.default
+];
+```
+
+### Other distributions
+
+Download the `linux-x86_64.tar.gz` file from the [latest release](https://github.com/AJMC2002/ProxyMaster/releases/latest), extract it, and run `bin/proxymaster`. To add it to your application menu, run `./install.sh`.
+
+It needs glibc 2.36 or newer (Debian 12, Ubuntu 24.04, Fedora 37, or newer), GTK 3 and libcurl.
+
+## Getting started
+
+ 1. Templates are not included. Choose **Check updates** in the first window, select a game, for example *Magic*, and choose **Install**. They are placed in `~/.proxymaster/data`.
+ 2. Some templates need fonts that are not included either. Install those in `~/.local/share/fonts`.
+ 3. Create a new set, add cards, and use **File > Print** to print them, or **File > Export** to save images.
+
+When printing, turn off scaling ("fit to page") in the print dialog, otherwise the cards get the wrong size.
+
+If you used MSE on Linux before, copy your templates and settings with `cp -r ~/.magicseteditor ~/.proxymaster`.
+
+Documentation for MSE also applies to ProxyMaster: https://mseverse.miraheze.org/wiki/Category:MSE_Documentation
+
+## License
+
+GNU General Public License 2 or later, like Magic Set Editor itself, see [COPYING](COPYING). Magic Set Editor was made by Twan van Laarhoven and [many others](https://github.com/AJMC2002/ProxyMaster/graphs/contributors).
+
+ProxyMaster is not affiliated with or endorsed by Wizards of the Coast. Proxies are for personal use, don't sell them or pass them off as real cards.
 
 ## Dependencies
 
@@ -79,9 +133,21 @@ cmake --build build
 
 ## Building on Linux / FreeBSD
 
-Refer to this script:
-https://gist.github.com/ebbit1q/2b72433ef5aea4934235e8188e238346#file-update_mse-sh
+With Nix, `nix build` builds the program and runs the tests, and `nix develop` opens a shell with everything that is needed to build it by hand.
 
+Otherwise install wxWidgets 3.3.3 or newer (most distributions only have 3.2), Boost, Hunspell, CMake and a C++17 compiler, then:
+
+```
+cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$HOME/.local
+cmake --build build
+cmake --install build
+```
+
+To make the portable release with Docker:
+
+```
+docker build -f packaging/linux/portable/Dockerfile --output type=local,dest=dist .
+```
 
 ## Building on Mac OS
 

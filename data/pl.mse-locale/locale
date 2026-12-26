@@ -151,7 +151,7 @@ menu:
 	website:							&Strona internetowa...
 	#TODO: Localize
 	documentation:						&Documentation...
-	about:								&O programie Magic Set Editor...
+	about:								&O programie ProxyMaster...
 
 	## symbol editor menus
 	# file menu
@@ -179,7 +179,7 @@ menu:
 ############################################################## Menu help texts
 help:
 	## app menus
-	welcome:							Witaj w programie Magic Set Editor
+	welcome:							Witaj w programie ProxyMaster
 
 	# file menu
 	new set:							Utwórz nowy zestaw
@@ -227,7 +227,7 @@ help:
 	find next:							Znajdź następne wystąpienie
 	replace:							Zastąp w tekstach kart
 	auto replace:						Co powinno być automatycznie zastąpione?
-	preferences:						Zmień ustawienia programu Magic Set Editor
+	preferences:						Zmień ustawienia programu ProxyMaster
 
 	# cards menu
 	previous card:						Wybierz poprzednią kartę z listy
@@ -1043,12 +1043,12 @@ button:
 ############################################################## Titles in the GUI
 title:
 	# window titles
-	magic set editor:					Magic Set Editor
+	magic set editor:					ProxyMaster
 	#TODO: Localize
 	magic set editor updater:			Updater
-	%s - magic set editor:				%s - Magic Set Editor
+	%s - magic set editor:				%s - ProxyMaster
 	untitled:							Bez tytułu
-	about:								O programie Magic Set Editor
+	about:								O programie ProxyMaster
 	symbol editor:						Edytor symboli
 
 	# dialog titles
@@ -1356,7 +1356,7 @@ error:
 	aborting parsing:					Napotkano krytyczne błędy, koniec parsowania.
 	newer version:
 		%s
-		Ten plik został wykonany nowszą wersją programu Magic Set Editor (%s)
+		Ten plik został wykonany nowszą wersją programu ProxyMaster (%s)
 		Kiedy go otworzysz, niektóre cechy tego pliku mogą zostać utracone.
 		Zaleca się ściągnięcie najnowszej wersji MSE.
 		Odwiedź https://magicseteditor.boards.net/page/downloads

@@ -76,7 +76,7 @@ void Installer::installFrom(const String& filename, bool message_on_success, boo
   if (message_on_success) {
     //wxMessageBox(_ERROR_2_("successful install", i.name(), String() << i.packaged.size(), 
     wxMessageBox(String::Format(_("'%s' successfully installed %d package%s."), i.name().c_str(), i.packages.size(), i.packages.size() == 1 ? _("") : _("s")),
-                 _("Magic Set Editor"), wxOK | wxICON_INFORMATION);
+                 _("ProxyMaster"), wxOK | wxICON_INFORMATION);
   }
 }
 
