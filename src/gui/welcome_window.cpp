@@ -11,6 +11,7 @@
 #include <gui/util.hpp>
 #include <gui/packages_window.hpp>
 #include <gui/new_window.hpp>
+#include <gui/game_chooser_window.hpp>
 #include <gui/set/window.hpp>
 #include <util/window_id.hpp>
 #include <data/settings.hpp>
@@ -49,40 +50,52 @@ WelcomeWindow::WelcomeWindow()
     }
   }
 
-  wxSizer* s1 = new wxBoxSizer(wxHORIZONTAL);
-  s1->AddSpacer(25);
-    wxSizer* s2 = new wxBoxSizer(wxVERTICAL);
-    s2->AddSpacer(100);
-    s2->Add(new_set,   0, wxALL, 2);
-    s2->Add(open_set,  0, wxALL, 2);
-    if (open_last) s2->Add(open_last, 0, wxALL, 2);
-    s2->Add(updates,   0, wxALL, 2);
-    s2->AddStretchSpacer();
-
-    //
-    select_language = new wxComboBox(this, ID_SELECT_LANGUAGE, _(""), wxDefaultPosition, wxDefaultSize, 0, nullptr, wxCB_READONLY);
-    // set values
-    package_manager.findMatching(_("*.mse-locale"), locales);
-    sort(locales.begin(), locales.end(), __compare_package_name);
-    int n = 0;
-    FOR_EACH(package, locales) {
-      select_language->Append(package->full_name, package.get());
-        if (settings.locale == package->name()) {
-          select_language->SetSelection(n);
-        }
-        n++;
+  select_language = new wxComboBox(this, ID_SELECT_LANGUAGE, _(""), wxDefaultPosition, wxDefaultSize, 0, nullptr, wxCB_READONLY);
+  // set values
+  package_manager.findMatching(_("*.mse-locale"), locales);
+  sort(locales.begin(), locales.end(), __compare_package_name);
+  int n = 0;
+  FOR_EACH(package, locales) {
+    select_language->Append(package->full_name, package.get());
+    if (settings.locale == package->name()) {
+      select_language->SetSelection(n);
     }
+    n++;
+  }
+  wxStaticText* version = new wxStaticText(this, wxID_ANY, _("version ") + app_version.toString() + version_suffix);
+  version->SetForegroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT));
+
+  wxSizer* s1 = new wxBoxSizer(wxVERTICAL);
+    s1->AddSpacer(logo.GetHeight() + 28);
+    wxSizer* s2 = new wxBoxSizer(wxVERTICAL);
+      s2->Add(new_set,   0, wxEXPAND | wxBOTTOM, 6);
+      s2->Add(open_set,  0, wxEXPAND | wxBOTTOM, 6);
+      if (open_last) s2->Add(open_last, 0, wxEXPAND | wxBOTTOM, 6);
+      s2->Add(updates,   0, wxEXPAND);
+      s2->SetMinSize(380, -1);
+    s1->Add(s2, 0, wxALIGN_CENTER_HORIZONTAL | wxLEFT | wxRIGHT, 24);
+    s1->AddSpacer(16);
+    s1->AddStretchSpacer();
     wxSizer* s3 = new wxBoxSizer(wxHORIZONTAL);
-    s3->AddSpacer(280);
-    s3->Add(select_language, 0, wxALL, 1);
-    s2->AddSpacer(30);
-    s2->Add(s3);
-  s1->Add(s2);
+      s3->Add(version, 0, wxALIGN_CENTER_VERTICAL);
+      s3->AddSpacer(16);
+      s3->AddStretchSpacer();
+      s3->Add(select_language, 0, wxALIGN_CENTER_VERTICAL);
+    s1->Add(s3, 0, wxEXPAND | wxALL, 10);
   SetSizer(s1);
   // Make sure everything fits. Also, GTK ignores the size given to a window that can't be resized,
   // and makes it as small as possible.
-  s1->SetMinSize(520, 380);
+  s1->SetMinSize(500, 380);
   s1->SetSizeHints(this);
+  // The first time there is nothing to make cards with, so start by asking what to install
+  static bool asked = false; // this window is created again when changing the language
+  if (!asked && !any_games_installed()) {
+    asked = true;
+    CallAfter([this] {
+      wxCommandEvent ev;
+      onNewSet(ev);
+    });
+  }
 }
 
 void WelcomeWindow::onPaint(wxPaintEvent&) {
@@ -97,17 +110,10 @@ void WelcomeWindow::draw(DC& dc) {
   dc.SetBrush(settings.darkModeColor());
   dc.DrawRectangle(0, 0, ws.GetWidth(), ws.GetHeight());
   // draw logo
-  dc.DrawBitmap(logo,  (ws.GetWidth() -  logo.GetWidth()) / 2, 5);
+  dc.DrawBitmap(logo,  (ws.GetWidth() -  logo.GetWidth()) / 2, 14, true);
   #if USE_BETA_LOGO
     dc.DrawBitmap(logo2,  ws.GetWidth() - logo2.GetWidth(),      ws.GetHeight() - logo2.GetHeight());
   #endif
-  // draw version number
-  dc.SetFont(wxFont(8, wxFONTFAMILY_SWISS, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_NORMAL, false, _("Arial")));
-  dc.SetTextForeground(Color(0,126,176));
-  int tw,th;
-  String version_string = _("version ") + app_version.toString() + version_suffix;
-  dc.GetTextExtent(version_string,&tw,&th);
-  dc.DrawText(version_string, 4, ws.GetHeight()-th-4);
 }
 
 void WelcomeWindow::onSelectLanguage(wxCommandEvent&) {
@@ -138,11 +144,12 @@ void WelcomeWindow::onOpenSet(wxCommandEvent&) {
 }
 
 void WelcomeWindow::onNewSet(wxCommandEvent&) {
+  // Without any games it is not possible to make a set
+  if (!any_games_installed() && !choose_and_install_game(this)) return;
   close(new_set_window(this));
 }
 
 void WelcomeWindow::onCheckUpdates(wxCommandEvent&) {
-  // Without any games it is not possible to make a set, so it must be possible to install them from here.
   PackagesWindow wnd(this);
   wnd.ShowModal();
 }
@@ -181,23 +188,70 @@ END_EVENT_TABLE  ()
 // ----------------------------------------------------------------------------- : Hover button with label
 
 HoverButtonExt::HoverButtonExt(Window* parent, int id, const wxImage& icon, const String& label, const String& sub_label)
-  : HoverButton(parent, id, _("btn"))
-  , icon(icon)
+  : HoverButtonBase(parent, id)
   , label(label), sub_label(sub_label)
-  , font_large(14, wxFONTFAMILY_SWISS, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_NORMAL, false, _("Arial"))
-  , font_small(8,  wxFONTFAMILY_SWISS, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_NORMAL, false, _("Arial"))
-{}
+  , font_large(GetFont().Scaled(1.2f))
+  , font_small(GetFont())
+{
+  if (icon.Ok()) this->icon = Bitmap(icon);
+  SetInitialSize(DoGetBestSize());
+}
+
+void HoverButtonExt::setIcon(const wxImage& image) {
+  icon = Bitmap(image);
+  Refresh(false);
+}
+
+wxSize HoverButtonExt::DoGetBestSize() const {
+  int w1, h1, w2, h2;
+  GetTextExtent(label,     &w1, &h1, nullptr, nullptr, &font_large);
+  wxClientDC dc(const_cast<HoverButtonExt*>(this));
+  dc.SetFont(font_small);
+  dc.GetMultiLineTextExtent(sub_label, &w2, &h2);
+  int text_height = h1 + 1 + h2;
+  int icon_height = icon.Ok() ? icon.GetHeight() : 0;
+  return wxSize(textLeft() + max(w1, w2) + PADDING_X, max(text_height, icon_height) + 2 * PADDING_Y);
+}
+
+int HoverButtonExt::textLeft() const {
+  return PADDING_X + (icon.Ok() ? icon.GetWidth() + 10 : 0);
+}
+
+/// Mix two colors, amount = 1 gives only the first one
+static wxColour mix(const wxColour& a, const wxColour& b, double amount) {
+  return wxColour(wxColour::AlphaBlend(a.Red(),   b.Red(),   amount),
+                  wxColour::AlphaBlend(a.Green(), b.Green(), amount),
+                  wxColour::AlphaBlend(a.Blue(),  b.Blue(),  amount));
+}
 
 void HoverButtonExt::draw(DC& dc) {
-  // draw button
-  HoverButton::draw(dc);
-  int d = drawDelta();
+  // Use the colors of the system, so this looks right with both light and dark themes
+  wxSize   ws        = GetClientSize();
+  wxColour around    = GetParent()->GetBackgroundColour();
+  wxColour face      = wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW);
+  wxColour text      = wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT);
+  wxColour highlight = wxSystemSettings::GetColour(wxSYS_COLOUR_HIGHLIGHT);
+  bool     down      = (mouse_down && hover) || key_down;
+  // background
+  dc.SetPen(*wxTRANSPARENT_PEN);
+  dc.SetBrush(around);
+  dc.DrawRectangle(0, 0, ws.x, ws.y);
+  dc.SetPen(hover || focus ? mix(highlight, text, 0.7) : mix(text, face, 0.3)); // the highlight color alone can be hard to see
+  dc.SetBrush(mix(highlight, face, down ? 0.3 : hover ? 0.12 : 0.0));
+  dc.DrawRoundedRectangle(0, 0, ws.x, ws.y, 3);
   // icon
-  if (icon.Ok()) dc.DrawBitmap(icon, d+7, d+7);
+  if (icon.Ok()) dc.DrawBitmap(icon, PADDING_X, (ws.y - icon.GetHeight()) / 2, true);
   // text
-  dc.SetTextForeground(*wxBLACK);
+  int w1, h1, w2, h2, x = textLeft();
   dc.SetFont(font_large);
-  dc.DrawText(label, d+44, d+7);
+  dc.GetTextExtent(label, &w1, &h1);
   dc.SetFont(font_small);
-  dc.DrawText(sub_label, d+45, d+28);
+  dc.GetMultiLineTextExtent(sub_label, &w2, &h2);
+  int y = (ws.y - h1 - 1 - h2) / 2;
+  dc.SetFont(font_large);
+  dc.SetTextForeground(text);
+  dc.DrawText(label, x, y);
+  dc.SetFont(font_small);
+  dc.SetTextForeground(mix(text, face, 0.7));
+  dc.DrawText(sub_label, x, y + h1 + 1);
 }

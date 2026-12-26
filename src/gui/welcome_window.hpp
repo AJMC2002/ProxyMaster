@@ -55,17 +55,23 @@ private:
 
 // ----------------------------------------------------------------------------- : Hover button with label
 
-/// An extended hover button, not only has base images, but also has two labels
-class HoverButtonExt : public HoverButton {
+/// A large button with an icon and two sizes of text, that looks like the controls of the system
+class HoverButtonExt : public HoverButtonBase {
 public:
-  HoverButtonExt(Window* parent, int id, const wxImage& icon_name, const String& label, const String& sub_label);
+  /// The icon is optional, use wxImage() for a button without one
+  HoverButtonExt(Window* parent, int id, const wxImage& icon, const String& label, const String& sub_label);
+  /// Change the icon to another one of the same size
+  void setIcon(const wxImage& icon);
   
 private:
+  static const int PADDING_X = 10, PADDING_Y = 7;
   Bitmap icon;
   String label, sub_label;
   wxFont font_large, font_small;
   
+  int textLeft() const;
+  wxSize DoGetBestSize() const override;
+  
 protected:
   void draw(DC& dc) override;
 };
-

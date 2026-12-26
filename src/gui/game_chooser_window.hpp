@@ -1,0 +1,44 @@
+//+----------------------------------------------------------------------------+
+//| Description:  Magic Set Editor - Program to make card games                |
+//| Copyright:    (C) Twan van Laarhoven and the other MSE developers          |
+//| License:      GNU General Public License 2 or later (see file COPYING)     |
+//+----------------------------------------------------------------------------+
+
+#pragma once
+
+// ----------------------------------------------------------------------------- : Includes
+
+#include <util/prec.hpp>
+
+struct StarterGame;
+class HoverButtonExt;
+
+// ----------------------------------------------------------------------------- : GameChooserWindow
+
+/// Are there any games installed? Without a game it is not possible to make a set.
+bool any_games_installed();
+
+/// Ask the user what game to make cards for, then download that game with a few styles to get started.
+/** Returns whether a game was installed */
+bool choose_and_install_game(Window* parent);
+
+/// A window with a button for each game that can be downloaded
+class GameChooserWindow : public wxDialog {
+public:
+  GameChooserWindow(Window* parent);
+
+  /// The preview image for a game is available
+  void showPreview(int game, const wxImage& image);
+
+private:
+  DECLARE_EVENT_TABLE();
+
+  wxCheckBox* with_fonts;
+  vector<HoverButtonExt*> buttons; ///< One for each game
+
+  void onGame(wxCommandEvent&);
+  void onMore(wxCommandEvent&);
+
+  /// Download and install a game, returns false if the user cancelled
+  bool install(const StarterGame& game);
+};

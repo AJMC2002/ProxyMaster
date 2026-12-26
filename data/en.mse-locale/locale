@@ -22,7 +22,7 @@ menu:
 	export images:						All Card I&mages...
 	export apprentice:					&Apprentice...
 	export mws:							Magic &Workstation...
-	check updates:						Check &Updates / New Styles...
+	check updates:						&Games and Card Frames...
 	print preview:						Print Pre&view...
 	print:								&Print...	Ctrl+P
 	reload data:						Reload Data	Ctrl+F5
@@ -168,7 +168,7 @@ help:
 	export mws:							Export the set so it can be played with in Magic Workstation
 	add card csv:						Add cards from a Comma Separated Values or Tab Separated Values file
 	add card json:						Add cards from a JSON file
-	check updates:						Install/update packages.
+	check updates:						Add, update or remove games and card frames.
 	print preview:						Shows cards as they will be printed
 	print:								Print cards from this set
 	reload data:						Reload all template files (game and style) as well as the set.
@@ -713,6 +713,15 @@ label:
 	package status:						Status
 	package action:						Action
 	awaiting package list:				(Waiting for package list from internet)
+	downloading package list:			Looking up what to download
+	downloading game:					Downloading %s
+	downloading dictionary:				Downloading a dictionary to check the spelling
+	downloading fonts:					Downloading the fonts for the cards
+	choose game:						Which game do you want to make cards for?
+	choose game explanation:
+		Click a game to download it with a few card frames, so you can start right away.
+		They are made by the Magic Set Editor community, and are downloaded from GitHub.
+	game size:							%s MB to download, %s MB on disk
 
 	package conflicts:					conflicting modifications
 	package modified:					local modifications
@@ -730,7 +739,7 @@ label:
 	downloading updates:				Downloading packages (%s of %s)
 	downloaded updates:					Downloaded %s of %s (%s%%)
 	downloaded updates unknown:			Downloaded %s of unknown total
-	installing updates:					Updating packages (%s of %s)
+	installing updates:					Installing packages (%s of %s)
 	installed updates:					Writing file %s of %s (%s%%)
 	connecting updates:					Connecting...
 	removing updates:					Removing Files...
@@ -790,7 +799,7 @@ button:
 	# welcome
 	new set:							New set
 	open set:							Open set
-	check updates:						Check updates
+	check updates:						Get card frames
 	last opened set:					Last opened set
 
 	# preferences
@@ -886,6 +895,9 @@ button:
 
 	# stylesheet not found dialog
 	find package online:				Search Online
+	add game:							Add Another Game...
+	choose frames:						Choose Card Frames Myself...
+	download fonts:						Also download the fonts used on the cards
 
 ############################################################## Titles in the GUI
 title:
@@ -955,8 +967,9 @@ title:
 	auto replaces:						Auto Replace
 
 	# package update
-	packages window:					Package Manager
-	installing updates:					Installing updates
+	packages window:					Games and Card Frames
+	installing updates:					Installing
+	choose game:						Choose a Game
 	cannot create file:					Cannot create file
 
 	# misc
@@ -1048,6 +1061,19 @@ error:
 		Error while parsing file: '%s'
 		%s
 	package not found:					Package not found: '%s'
+	can't download package list:		The list of games could not be downloaded. Is there an internet connection?
+	can't download file:
+		A file could not be downloaded. Is there an internet connection?
+		%s
+	can't install package:				The package '%s' could not be installed.
+	can't install game:
+		%s could not be installed.
+		
+		%s
+	can't download fonts:
+		The game is ready to use, but its fonts could not be downloaded. Another font is used on the cards instead.
+		
+		%s
 	package out of date:				The package '%s' (version %s) is out of date, version %s is required.
 	package too new:					The package '%s' (version %s) is not compatible with version %s, required by '%s'
 	error loading set:					Error while loading set:

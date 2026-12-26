@@ -14,6 +14,52 @@
 class PackageUpdateList;
 class PackageInfoPanel;
 
+// ----------------------------------------------------------------------------- : Progress
+
+/// A progress dialog with two progress bars, one for the overall progress, and one for the current package
+class PackagesProgressDialog : public wxDialog {
+public:
+  PackagesProgressDialog(Window* parent, int to_download, int to_change);
+  ~PackagesProgressDialog();
+  
+  /// Change the number of steps, not counting the final one
+  void setSteps(int steps);
+  /// Set the overall progress. returns false if the user has cancelled
+  bool setOverall(int step, const String& text, const String& package_name = String());
+
+  /// Set the progress of the current package. returns false if the user has cancelled
+  bool setDetail(long long done, long long total, const String& text);
+  
+  /// Can the user cancel?
+  void setCancelEnabled(bool enabled);
+  bool wasCancelled() const { return cancelled; }
+  
+  void finish();
+  
+private:
+  enum { DETAIL_RANGE = 1000 };
+  
+  wxStaticText* summary_text;
+  wxStaticText* package_text;
+  wxStaticText* detail_text;
+  wxGauge*      overall_gauge;
+  wxGauge*      detail_gauge;
+  wxButton*     cancel_button;
+  int           max_steps;
+  bool          cancelled;
+  unique_ptr<wxWindowDisabler> disabler;
+  
+  /// Redraw and process events
+  void refresh();
+  void requestCancel();
+  
+  DECLARE_EVENT_TABLE();
+  
+  void onCancel(wxCommandEvent&);
+  void onClose(wxCloseEvent&);
+};
+
+
 // ----------------------------------------------------------------------------- : Packages window
 
 /// A window that displays the installed packages and updates to them

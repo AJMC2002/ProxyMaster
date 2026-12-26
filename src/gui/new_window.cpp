@@ -8,6 +8,7 @@
 
 #include <util/prec.hpp>
 #include <gui/new_window.hpp>
+#include <gui/game_chooser_window.hpp>
 #include <gui/control/gallery_list.hpp>
 #include <gui/control/package_list.hpp>
 #include <gui/downloadable_installers.hpp>
@@ -57,7 +58,11 @@ NewSetWindow::NewSetWindow(Window* parent)
       s3->Add(stylesheet_filter, 1, wxRIGHT, 4);
     s->Add(s3, wxSizerFlags().Expand().Border(wxALL, 6));
     s->Add(stylesheet_list, 0, wxEXPAND | (wxALL & ~wxTOP), 4);
-    s->Add(CreateButtonSizer(wxOK | wxCANCEL) , 0, wxEXPAND | wxALL, 8);
+    wxSizer* s4 = new wxBoxSizer(wxHORIZONTAL);
+      s4->Add(new wxButton(this, ID_ADD_GAME, _BUTTON_("add game")), 0, wxALIGN_CENTER_VERTICAL);
+      s4->AddStretchSpacer();
+      s4->Add(CreateButtonSizer(wxOK | wxCANCEL), 0, wxALIGN_CENTER_VERTICAL);
+    s->Add(s4, 0, wxEXPAND | wxALL, 8);
   SetSizer(s);
   s->SetSizeHints(this);
   // Resize
@@ -96,6 +101,12 @@ void NewSetWindow::onStyleSheetSelect(wxCommandEvent&) {
   //handle_pending_errors(); // errors are ignored until set window is shown
   settings.gameSettingsFor(*game).default_stylesheet = stylesheet->name();
   UpdateWindowUI(wxUPDATE_UI_RECURSE);
+}
+
+void NewSetWindow::onAddGame(wxCommandEvent&) {
+  if (!choose_and_install_game(this)) return;
+  game_list->showData<Game>();
+  game_list->select(settings.default_game);
 }
 
 void NewSetWindow::onStyleSheetActivate(wxCommandEvent&) {
@@ -162,6 +173,7 @@ BEGIN_EVENT_TABLE(NewSetWindow, wxDialog)
   EVT_GALLERY_ACTIVATE(ID_STYLESHEET_LIST, NewSetWindow::onStyleSheetActivate)
   EVT_COMMAND_RANGE(ID_STYLESHEET_FILTER, ID_STYLESHEET_FILTER, wxEVT_COMMAND_TEXT_UPDATED, NewSetWindow::onStylesheetFilterUpdate)
   EVT_COMMAND_RANGE(ID_GAME_FILTER, ID_GAME_FILTER, wxEVT_COMMAND_TEXT_UPDATED, NewSetWindow::onGameFilterUpdate)
+  EVT_BUTTON          (ID_ADD_GAME,        NewSetWindow::onAddGame)
   EVT_BUTTON          (wxID_OK,            NewSetWindow::OnOK)
   EVT_UPDATE_UI       (wxID_ANY,           NewSetWindow::onUpdateUI)
   EVT_IDLE            (                    NewSetWindow::onIdle)

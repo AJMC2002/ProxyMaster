@@ -45,6 +45,7 @@ private:
   // --------------------------------------------------- : events
   
   void onGameSelect  (wxCommandEvent&);
+  void onAddGame     (wxCommandEvent&);
   
   void onStyleSheetSelect  (wxCommandEvent&);
   void onStyleSheetActivate(wxCommandEvent&);

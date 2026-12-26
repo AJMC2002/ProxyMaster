@@ -134,47 +134,6 @@ END_EVENT_TABLE()
 
 // ----------------------------------------------------------------------------- : PackagesProgressDialog
 
-/// A progress dialog with two progress bars, one for the overall progress, and one for the current package
-class PackagesProgressDialog : public wxDialog {
-public:
-  PackagesProgressDialog(Window* parent, int to_download, int to_change);
-  ~PackagesProgressDialog();
-  
-  /// Set the overall progress. returns false if the user has cancelled
-  bool setOverall(int step, const String& text, const String& package_name = String());
-
-  /// Set the progress of the current package. returns false if the user has cancelled
-  bool setDetail(long long done, long long total, const String& text);
-  
-  /// Can the user cancel?
-  void setCancelEnabled(bool enabled);
-  bool wasCancelled() const { return cancelled; }
-  
-  void finish();
-  
-private:
-  enum { DETAIL_RANGE = 1000 };
-  
-  wxStaticText* summary_text;
-  wxStaticText* package_text;
-  wxStaticText* detail_text;
-  wxGauge*      overall_gauge;
-  wxGauge*      detail_gauge;
-  wxButton*     cancel_button;
-  int           max_steps;
-  bool          cancelled;
-  unique_ptr<wxWindowDisabler> disabler;
-  
-  /// Redraw and process events
-  void refresh();
-  void requestCancel();
-  
-  DECLARE_EVENT_TABLE();
-  
-  void onCancel(wxCommandEvent&);
-  void onClose(wxCloseEvent&);
-};
-
 PackagesProgressDialog::PackagesProgressDialog(Window* parent, int to_download, int to_change)
   : wxDialog(parent, wxID_ANY, _TITLE_("installing updates"), wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxSTAY_ON_TOP)
   , max_steps(to_download + to_change + 1)
@@ -208,6 +167,11 @@ PackagesProgressDialog::PackagesProgressDialog(Window* parent, int to_download, 
 
 PackagesProgressDialog::~PackagesProgressDialog() {
   disabler.reset();
+}
+
+void PackagesProgressDialog::setSteps(int steps) {
+  max_steps = steps + 1;
+  overall_gauge->SetRange(max_steps);
 }
 
 bool PackagesProgressDialog::setOverall(int step, const String& summary, const String& package_name) {
