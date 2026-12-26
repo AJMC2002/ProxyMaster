@@ -13,6 +13,7 @@
 #include <gui/util.hpp>
 #include <gui/set/window.hpp>
 #include <util/io/package_manager.hpp>
+#include <util/spell_checker.hpp>
 #include <util/window_id.hpp>
 #include <data/installer.hpp>
 #include <data/updater.hpp>
@@ -482,6 +483,7 @@ void PackagesWindow::onOk(wxCommandEvent& ev) {
       }
     }
   
+    SpellChecker::destroyAll(); // the packages can contain dictionaries
     // Report on package status
     progress.finish();
     if (to_change > 0) {

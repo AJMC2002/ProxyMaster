@@ -48,6 +48,7 @@ private:
   };
 
   String repository;
+  String revision = _("HEAD"); ///< Version of the repository to download files from
   map<String, vector<File>> directories; ///< Files by directory, for packages this includes subdirectories
 
   String fileUrl(const String& path) const;

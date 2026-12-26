@@ -69,7 +69,7 @@ static std::string read_whole_file(const String& filename) {
 /// A directory for files that are not complete yet. On the same disk as the packages, so files can be moved.
 class DownloadDirectory {
 public:
-  DownloadDirectory() : path(wxStandardPaths::Get().GetUserDataDir() + _("/download")) {
+  DownloadDirectory() : path(wxStandardPaths::Get().GetUserDataDir() + _("/download-") + (String() << wxGetProcessId())) {
     remove();
     if (!wxFileName::Mkdir(path, wxS_DIR_DEFAULT, wxPATH_MKDIR_FULL)) {
       throw Error(_("Can not create directory: ") + path);
@@ -86,7 +86,7 @@ private:
 // ----------------------------------------------------------------------------- : GitHubPack
 
 String GitHubPack::fileUrl(const String& path) const {
-  return _("https://raw.githubusercontent.com/") + repository + _("/HEAD/") + percent_encode(path);
+  return _("https://raw.githubusercontent.com/") + repository + _("/") + revision + _("/") + percent_encode(path);
 }
 
 bool GitHubPack::loadFileList(const DownloadProgressCallback& progress) {
@@ -97,6 +97,9 @@ bool GitHubPack::loadFileList(const DownloadProgressCallback& progress) {
   if (!download({{url, filename, -1}}, progress)) return false;
   try {
     boost::json::value list = boost::json::parse(read_whole_file(filename));
+    if (list.at("truncated").as_bool()) throw Error(_("The list of files is incomplete"));
+    auto const& sha = list.at("sha").as_string();
+    revision = String::FromUTF8(sha.data(), sha.size()); // so all files are from the same version as this list
     for (auto const& item : list.at("tree").as_array()) {
       if (item.at("type").as_string() != "blob") continue;
       auto const& utf8 = item.at("path").as_string();
@@ -117,7 +120,7 @@ bool GitHubPack::installPackages(const vector<String>& names, const DownloadProg
   String data_dir = wxStandardPaths::Get().GetUserDataDir() + _("/data");
   DownloadDirectory temp;
   // Find out what is needed, by looking at the main file of the packages
-  static const std::regex reference("(?:^[ \\t]*package:[ \\t]*|/)([A-Za-z0-9_-]+\\.mse-[a-z-]+)");
+  static const std::regex reference("(?:^[ \\t]*(?:package|depends on):[ \\t]*|/)([A-Za-z0-9_-]+\\.mse-[a-z-]+)");
   set<String> seen;
   vector<String> todo = names, needed;
   while (!todo.empty()) {
@@ -157,10 +160,15 @@ bool GitHubPack::installPackages(const vector<String>& names, const DownloadProg
   if (!download(files, progress)) return false;
   // Everything is complete, now move it into place
   if (!wxDirExists(data_dir)) wxFileName::Mkdir(data_dir, wxS_DIR_DEFAULT, wxPATH_MKDIR_FULL);
+  vector<String> installed;
   FOR_EACH(name, needed) {
-    if (!rename_file_or_dir(temp.path + _("/data/") + name, data_dir + _("/") + name)) {
-      throw Error(_ERROR_1_("cannot create file", data_dir + _("/") + name));
+    String target = data_dir + _("/") + name;
+    if (!rename_file_or_dir(temp.path + _("/data/") + name, target)) {
+      // Don't leave packages behind without the packages they depend on
+      FOR_EACH(dir, installed) remove_file_or_dir(dir);
+      throw Error(_ERROR_1_("cannot create file", target));
     }
+    installed.push_back(target);
     package_manager.evictFromCache(name);
   }
   return true;
@@ -271,7 +279,13 @@ bool GitHubPack::download(const vector<Download>& files, const DownloadProgressC
     create_parent_dirs(file.target);
     wxFileOutputStream out(file.target);
     if (!out.IsOk()) return false;
-    out.Write(*in);
+    char buffer[16384];
+    while (true) {
+      size_t count = in->Read(buffer, sizeof(buffer)).LastRead();
+      if (count == 0) break;
+      if (!out.WriteAll(buffer, count)) return false; // the disk is probably full
+    }
+    if (in->GetLastError() != wxSTREAM_EOF && in->GetLastError() != wxSTREAM_NO_ERROR) return false;
     return out.Close() && (file.size < 0 || wxFileName::GetSize(file.target) == wxULongLong((wxULongLong_t)file.size));
   };
 
