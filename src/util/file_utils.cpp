@@ -159,7 +159,7 @@ bool resolve_filename_conflicts(wxFileName& fn, FilenameConflicts conflicts, set
 
 time_t file_modified_time(const String& path) {
   // Note: wxFileName also provides a function for this, but that is very slow.
-  struct stat statbuf;
+  struct stat statbuf{};
   if (stat(path.mb_str(), &statbuf) != 0) {
     if (errno == ENOENT) {
       return 0;

@@ -119,10 +119,10 @@ private:
   RealSize       cached_size; ///< The size of the image before rotating, may be different than the options size
   /// The options as they were last specified
   RealSize       cached_options_size = RealSize(-1.0,-1.0);
-  double         cached_options_zoom;
-  Radians        cached_options_angle;
-  PreserveAspect cached_options_preserve_aspect;
-  bool           cached_options_saturate;
+  double         cached_options_zoom = 0.0;
+  Radians        cached_options_angle = 0.0;
+  PreserveAspect cached_options_preserve_aspect = ASPECT_STRETCH;
+  bool           cached_options_saturate = false;
 };
 
 // ----------------------------------------------------------------------------- : CachedScriptableMask

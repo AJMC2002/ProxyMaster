@@ -280,7 +280,7 @@ class SymbolSymmetry : public SymbolGroup {
 public:
   SymbolSymmetryType kind;  ///< What kind of symmetry
   int                copies;  ///< How many times is the orignal reflected (including the original itself)
-  bool               clip;  ///< Clip the orignal so it doesn't intersect the mirror(s)
+  bool               clip = false;  ///< Clip the orignal so it doesn't intersect the mirror(s)
   Vector2D           center;  ///< Center point of the mirror
   Vector2D           handle;  ///< A handle pointing in the direction of the original, relative to the center
   

@@ -210,6 +210,13 @@ static bool install_from_list(PackagesProgressDialog& progress, const vector<Str
   return true;
 }
 
+bool install_packages(Window* parent, const vector<String>& names) {
+  PackagesProgressDialog progress(parent, 0, 2);
+  bool ok = install_from_list(progress, names);
+  progress.finish();
+  return ok;
+}
+
 bool GameChooserWindow::install(const StarterGame& game) {
   String name = String::FromUTF8(game.name);
   PackagesProgressDialog progress(this, 0, 2);

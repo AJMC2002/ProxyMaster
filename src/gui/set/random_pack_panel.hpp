@@ -26,8 +26,8 @@ DECLARE_POINTER_TYPE(PackType);
 // for lists of spin controls
 struct PackAmountPicker {
   PackTypeP        pack;
-  SelectableLabel* label;
-  wxSpinCtrl*      value;
+  SelectableLabel* label = nullptr;
+  wxSpinCtrl*      value = nullptr;
   
   PackAmountPicker() {}
   PackAmountPicker(wxWindow* parent, wxFlexGridSizer* sizer, const PackTypeP& pack, bool interactive);
@@ -67,20 +67,20 @@ public:
 private:
   DECLARE_EVENT_TABLE();
   
-  CardViewer*       preview;    ///< Card preview
-  RandomCardList*   card_list;  ///< The list of cards
-  wxTextCtrl*       seed;      ///< Seed value
-  wxScrolledWindow* packsWindow; ///< Scrollable container for the pack pickers
-  wxFlexGridSizer*  packsSizer;
-  wxFlexGridSizer*  totalsSizer;
-  wxScrolledWindow* totalsWindow; ///< Scrollable container for the totals panel
-  wxButton*         generate_button;
-  wxRadioButton*    seed_random, *seed_fixed;
-  PackTotalsPanel*  totals;
+  CardViewer*       preview = nullptr;    ///< Card preview
+  RandomCardList*   card_list = nullptr;  ///< The list of cards
+  wxTextCtrl*       seed = nullptr;      ///< Seed value
+  wxScrolledWindow* packsWindow = nullptr; ///< Scrollable container for the pack pickers
+  wxFlexGridSizer*  packsSizer = nullptr;
+  wxFlexGridSizer*  totalsSizer = nullptr;
+  wxScrolledWindow* totalsWindow = nullptr; ///< Scrollable container for the totals panel
+  wxButton*         generate_button = nullptr;
+  wxRadioButton*    seed_random = nullptr, *seed_fixed = nullptr;
+  PackTotalsPanel*  totals = nullptr;
   vector<PackAmountPicker> pickers;
   
   PackGenerator generator;
-  int last_seed;
+  int last_seed = 0;
   
   /// Actual intialization of the controls
   void initControls();

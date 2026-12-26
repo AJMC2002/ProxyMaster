@@ -51,12 +51,12 @@ private:
   #if USE_SEPARATE_DIMENSION_LISTS
     StatDimensionList* dimensions[3];
   #elif USE_DIMENSION_LISTS
-    StatDimensionList* dimensions;
+    StatDimensionList* dimensions = nullptr;
   #else
     StatCategoryList* categories;
   #endif
-  GraphControl*     graph;
-  FilteredCardList* card_list;
+  GraphControl*     graph = nullptr;
+  FilteredCardList* card_list = nullptr;
   wxMenu*           menuGraph;
   
   CardP card;      ///< Selected card

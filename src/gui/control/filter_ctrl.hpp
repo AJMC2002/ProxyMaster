@@ -42,7 +42,7 @@ private:
   String value;
   String placeholder;
   String help_text;
-  HoverButton* clear_button;
+  HoverButton* clear_button = nullptr;
   
   void update();
   bool hasFocus();

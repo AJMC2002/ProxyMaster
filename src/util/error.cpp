@@ -9,7 +9,6 @@
 #include <util/prec.hpp>
 #include <util/error.hpp>
 #include <cli/text_io_handler.hpp>
-#include <cli/text_io_handler.hpp>
 #if wxUSE_STACKWALKER
   #include <wx/stackwalk.h>
 #endif

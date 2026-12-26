@@ -9,6 +9,7 @@
   xvfb-run,
   boost,
   hunspell,
+  hunspellDicts,
   wxwidgets_3_3,
 }:
 stdenv.mkDerivation {
@@ -22,6 +23,7 @@ stdenv.mkDerivation {
     root = ../.;
     fileset = lib.fileset.unions [
       ../CMakeLists.txt
+      ../cmake
       ../COPYING
       ../data
       ../packaging
@@ -42,6 +44,8 @@ stdenv.mkDerivation {
     export HOME=$(mktemp -d)
     mkdir $HOME/.proxymaster
     ln -s $NIX_BUILD_TOP/$sourceRoot/{data,resource} $HOME/.proxymaster/
+    # for the spelling tests
+    export XDG_DATA_DIRS=${hunspellDicts.en_US}/share:$XDG_DATA_DIRS
     # validate-locales already fails upstream, because of unused and untranslated strings
     xvfb-run -a ctest --output-on-failure --timeout 60 --exclude-regex validate-locales
     runHook postCheck

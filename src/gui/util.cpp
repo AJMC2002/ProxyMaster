@@ -209,7 +209,7 @@ protected:
 private:
   wxInputStream& stream;
   static constexpr size_t BUFFER_SIZE = 16;
-  Byte buffer[BUFFER_SIZE];
+  Byte buffer[BUFFER_SIZE]{};
   // positions:
   // Invariant: pos < stream_pos ==> pos < BUFFER_SIZE && buffer[i] is valid for i<=pos
   wxFileOffset stream_pos = 0; // position in underlying stream

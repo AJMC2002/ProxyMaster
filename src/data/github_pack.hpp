@@ -41,17 +41,10 @@ private:
     String    path; ///< Path in the repository
     long long size;
   };
-  struct Download {
-    String    url;
-    String    target; ///< Filename to write to
-    long long size;   ///< Expected size, or -1 if it is not known
-  };
 
   String repository;
   String revision = _("HEAD"); ///< Version of the repository to download files from
   map<String, vector<File>> directories; ///< Files by directory, for packages this includes subdirectories
 
   String fileUrl(const String& path) const;
-  /// Download a number of files at the same time
-  static bool download(const vector<Download>& files, const DownloadProgressCallback& progress);
 };

@@ -10,6 +10,7 @@ It is a fork of [Magic Set Editor 2](https://github.com/G-e-n-e-v-e-n-s-i-S/Magi
  * Fixed printing on Linux: no blank first page, no missing last page
  * Fixed symbol editor: subtract, intersect and difference work on Linux
  * Pick a game at the first start, and its card frames, fonts and spelling dictionary are downloaded for you
+ * Look up Magic cards by name or from a decklist, with their text, art and matching card frame
  * Templates made on Windows also work when they mix up upper and lower case in file names
  * All downloaded fonts work, instead of only the first one
  * Templates can be installed from inside the program on Linux
@@ -50,9 +51,12 @@ It needs glibc 2.36 or newer (Debian 12, Ubuntu 24.04, Fedora 37, or newer), GTK
 
  1. The first time, ProxyMaster asks which game you want to make cards for. Click one to download it with a few card frames and the fonts that belong on the cards. There is Magic, Pokémon, Yu-Gi-Oh!, Digimon, Cardfight!! Vanguard, Force of Will, World of Warcraft, Legend of the Five Rings, Star Wars, VS System, Munchkin and Wingspan. More games can be added later with **New set > Add Another Game**.
  2. For Magic there are hundreds of other frames, such as showcase, borderless and retro ones. Choose **Get card frames** in the first window, select what you like, choose **Install** and then **OK**.
- 3. Create a new set, add cards, and use **File > Print** to print them, or **File > Export** to save images.
+ 3. Create a new set and add your cards. To start from existing Magic cards, choose **Cards > Look Up Magic Cards** and type their names or paste a decklist. You can change everything on the cards afterwards.
+ 4. Use **File > Print** to print them, or **File > Export** to save images.
 
 The frames and fonts are made by the [MSE community](https://github.com/MagicSetEditorPacks) and are not part of ProxyMaster. They are placed in `~/.proxymaster`.
+
+Cards are looked up on [Scryfall](https://scryfall.com), which is not affiliated with ProxyMaster. The text and art of the cards belong to Wizards of the Coast and the artists.
 
 When printing, turn off scaling ("fit to page") in the print dialog, otherwise the cards get the wrong size.
 
@@ -153,6 +157,20 @@ To make the portable release with Docker:
 ```
 docker build --platform=linux/amd64 -f packaging/linux/portable/Dockerfile --output type=local,dest=dist .
 ```
+
+### Checking the code
+
+`nix develop` also has clang-tidy and clang-format. Use them through the build folder:
+
+```
+cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --target lint
+cmake --build build --target format
+```
+
+ * `lint` checks all code with clang-tidy, which takes a few minutes. The checks are in `.clang-tidy`. Set `-DLINT_JOBS=` to use more or fewer processes, each needs up to 1 GB of memory.
+ * `format` formats the lines you changed since the last commit with clang-format, and `format-check` only shows what it would change. To compare with a branch instead, use `-DFORMAT_BASE=main`. Don't format whole files, that makes it hard to merge changes from upstream.
+ * `nix flake check` builds the program, runs the tests and runs the lint.
 
 ## Building on Mac OS
 

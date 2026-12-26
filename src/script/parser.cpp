@@ -541,7 +541,7 @@ ExprType parseExpr(TokenIterator& input, Script& script, Precedence minPrec) {
       ExprType type = EXPR_OTHER;
       Token t = input.peek();
       while (t != TOK_RPAREN && t != TOK_EOF) {
-        Addr jmp;
+        Addr jmp{};
         if (input.peek() == _("else")) {
           // else:
           wasElse = true;

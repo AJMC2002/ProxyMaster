@@ -65,7 +65,7 @@ private:
   ValueViewer& cve;        ///< Editor this list belongs to
   ChoiceField::ChoiceP group;    ///< Group this menu shows
   mutable vector<DropDownListP> submenus;
-  mutable int default_id; ///< Item id for the default item (if !hasFieldDefault()) this is undefined)
+  mutable int default_id = 0; ///< Item id for the default item (if !hasFieldDefault()) this is undefined)
   
   inline ChoiceField& field() const { return static_cast<ChoiceField&>(*cve.getField()); }
   inline ChoiceStyle& style() const { return static_cast<ChoiceStyle&>(*cve.getStyle()); }

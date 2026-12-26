@@ -1532,14 +1532,12 @@ void TextValueEditor::drawWordListIndicators(RotatedDC& dc, bool redrawing) {
       r.height = end.bottom() - start.top();
     }
     // color?
-    bool small = false;
     if (current && drop_down && drop_down->IsShown() && drop_down->getPos() == wl) {
       dc.SetPen  (Color(0,  128,255));
     } else if (current && selection_end_i >= wl->start && selection_end_i <= wl->end && !dropDownShown()) {
       dc.SetPen  (Color(64, 160,255));
     } else {
       dc.SetPen  (Color(128,128,128));
-      small = (wl.get() != hovered_words);
     }
     // capture background?
     if (!redrawing) {

@@ -123,7 +123,7 @@ private:
   void generate_one_random(vector<CardP>* out);
 };
 
-class PackGenerator {
+class PackGenerator { // NOLINT(bugprone-random-generator-seed): seeded by reset
 public:
   /// Reset the generator, possibly switching the set or reseeding
   void reset(const SetP& set, int seed);
@@ -145,6 +145,6 @@ public:
 private:
   /// Details for each PackType
   map<String,PackInstanceP> instances;
-  int max_depth;
+  int max_depth = 0;
 };
 

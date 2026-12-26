@@ -41,8 +41,8 @@ public:
     
     private:
     friend class TreeList;
-    size_t position; // NOTHING if invisible, otherwise the line the item is on
-    UInt   lines;    // lines in front of this item (bit set)
+    size_t position = 0UL; // NOTHING if invisible, otherwise the line the item is on
+    UInt   lines = 0U;    // lines in front of this item (bit set)
   };
   typedef intrusive_ptr<Item> ItemP;
 
@@ -74,8 +74,8 @@ protected:
 private:
   size_t total_lines;     // number of shown items
   size_t first_line;      // first visible line
-  size_t visible_lines;   // number of (partially) visible lines
-  size_t visible_lines_t; // number of totally visible lines
+  size_t visible_lines = 0UL;   // number of (partially) visible lines
+  size_t visible_lines_t = 0UL; // number of totally visible lines
   
   void calcItemCount();
   size_t findItemByPos(int y) const;

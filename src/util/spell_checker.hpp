@@ -46,7 +46,7 @@ public:
 private:
   /// Convert between String and dictionary encoding
   wxCSConv encoding;
-  bool convert_encoding(const String& word, CharBuffer& out);
+  CharBuffer convert_encoding(const String& word);
 
   static map<String,SpellCheckerP> spellers; //< Cached checkers for each language
 };

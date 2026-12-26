@@ -1,0 +1,69 @@
+# Checks for the lint target. The aim is to find bugs, not to enforce a style, so everything that is left on should be fixed.
+# To accept a single case, add a comment with the reason: // NOLINT(name-of-check): reason
+# Keep the asserts, also when linting a release build: they tell clang-tidy what can't happen
+ExtraArgs: ['-UNDEBUG']
+Checks: >
+  -*,
+  bugprone-*,
+  clang-analyzer-*,
+  performance-*,
+  cppcoreguidelines-pro-type-member-init,
+  cppcoreguidelines-virtual-class-destructor,
+  misc-redundant-expression,
+  misc-throw-by-value-catch-by-reference,
+  misc-uniqueptr-reset-release,
+  modernize-use-nullptr,
+  modernize-use-override,
+  readability-duplicate-include,
+
+  -bugprone-easily-swappable-parameters,
+  -bugprone-implicit-widening-of-multiplication-result,
+  -bugprone-narrowing-conversions,
+  -bugprone-signed-bitwise,
+
+  -bugprone-exception-copy-constructor-throws,
+  -bugprone-std-exception-baseclass,
+  -bugprone-throwing-static-initialization,
+
+  -bugprone-assignment-in-if-condition,
+  -bugprone-assignment-in-selection-statement,
+  -bugprone-branch-clone,
+  -bugprone-crtp-constructor-accessibility,
+  -bugprone-derived-method-shadowing-base-method,
+  -bugprone-empty-catch,
+  -bugprone-macro-parentheses,
+  -bugprone-parent-virtual-call,
+  -bugprone-reserved-identifier,
+  -bugprone-suspicious-enum-usage,
+  -bugprone-switch-missing-default-case,
+  -bugprone-unhandled-code-paths,
+
+  -bugprone-float-loop-counter,
+  -bugprone-incorrect-roundings,
+  -clang-analyzer-security.FloatLoopCounter,
+
+  -clang-analyzer-optin.core.EnumCastOutOfRange,
+  -clang-analyzer-optin.cplusplus.UninitializedObject,
+  -clang-analyzer-optin.cplusplus.VirtualCall,
+
+  -performance-enum-size,
+  -performance-faster-string-find,
+  -performance-inefficient-string-concatenation,
+  -performance-inefficient-vector-operation,
+  -performance-noexcept-swap,
+  -performance-prefer-single-char-overloads,
+  -performance-unnecessary-copy-initialization,
+  -performance-unnecessary-value-param,
+  -performance-use-std-move
+# Why these are off, in the same order:
+#  - Numbers: images are at most a few thousand pixels wide, and flags are combined everywhere
+#  - Exceptions: Error is not a std::exception, and running out of memory is not handled anyway
+#  - Style: done on purpose here, for example wxEXPAND | wxALL, the _TITLE_ macros, and REFLECT_BASE of a grandparent
+#  - Rounding: only used for drawing, changing it would change what existing cards look like
+#  - Analyzer: enums are used as flags, and pro-type-member-init already finds uninitialized members
+#  - Performance: too small to notice, and not worth the differences with upstream
+WarningsAsErrors: '*'
+HeaderFilterRegex: '/src/'
+CheckOptions:
+  cppcoreguidelines-pro-type-member-init.UseAssignment: true
+  modernize-use-override.IgnoreDestructors: true

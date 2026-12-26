@@ -35,8 +35,8 @@ private:
   /// Actual initialisation
   void init(Window* parent, SymbolP symbol);
   
-  SymbolControl*  control; ///< The control for editing/displaying the symbol
-  SymbolPartList* parts;   ///< A list of parts in the symbol
+  SymbolControl*  control = nullptr; ///< The control for editing/displaying the symbol
+  SymbolPartList* parts = nullptr;   ///< A list of parts in the symbol
   
   // when editing a symbol field
   unique_ptr<ValueActionPerformer> performer;
@@ -64,7 +64,7 @@ private:
   /// Activating a part: open the point editor
   void onActivateFromList(wxCommandEvent& ev);
   
-  bool inSelectionEvent; ///< Prevent recursion in onSelect...
+  bool inSelectionEvent = false; ///< Prevent recursion in onSelect...
   
 public:
   void onSelectFromControl();

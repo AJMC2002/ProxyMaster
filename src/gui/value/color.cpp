@@ -155,6 +155,6 @@ void ColorValueEditor::change(const Defaultable<Color>& c) {
   addAction(value_action(valueP(), c));
 }
 void ColorValueEditor::changeCustom() {
-  wxColour c = wxGetColourFromUser(0, value().value());
+  wxColour c = wxGetColourFromUser(nullptr, value().value());
   if (c.Ok()) change(Color(c));
 }

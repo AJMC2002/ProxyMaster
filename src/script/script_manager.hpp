@@ -29,6 +29,7 @@ DECLARE_POINTER_TYPE(Style);
 class SetScriptContext {
 public:
   SetScriptContext(Set& set);
+  virtual ~SetScriptContext() {}
   
   /// Get a context to use for the set, for a given stylesheet
   Context& getContext(const StyleSheetP&);

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.13)
 
-project(magicseteditor VERSION 2.6.4)
+project(magicseteditor VERSION 2.7.0)
 
 add_definitions(-DUNOFFICIAL_BUILD)
 
@@ -178,6 +178,9 @@ if(UNIX AND NOT APPLE)
   install(DIRECTORY packaging/linux/icons/ DESTINATION "${CMAKE_INSTALL_DATADIR}/icons")
   install(FILES COPYING DESTINATION "${CMAKE_INSTALL_DOCDIR}")
 endif()
+
+# Code checks
+include(cmake/Lint.cmake)
 
 # Test suite
 include(test/tests.cmake)

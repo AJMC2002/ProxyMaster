@@ -104,7 +104,7 @@ private:
   ValueViewer*   viewer;             ///< The parent viewer object (optional)
   DropDownHider* hider, *hider2;     ///< Class to hide this window when we lose focus
   bool           close_on_mouse_out; ///< Was the list kept open after selecting a choice, if so, be eager to close it
-  int            visible_start;      ///< First visible pixel
+  int            visible_start = 0;      ///< First visible pixel
   
   // --------------------------------------------------- : Events
   DECLARE_EVENT_TABLE();

@@ -49,8 +49,8 @@ public:
 // information coming from text rendering
 class LineLayout : public IntrusivePtrVirtualBase {
 public:
-  double width, top, height;
-  enum class Type { LINE, CLAUSE, PARAGRAPH, BLOCK, ALL } type;
+  double width = 0.0, top = 0.0, height = 0.0;
+  enum class Type { LINE, CLAUSE, PARAGRAPH, BLOCK, ALL } type = Type::LINE;
   vector<LineLayoutP> lines, clauses, paragraphs, blocks;
 
   LineLayout() {}

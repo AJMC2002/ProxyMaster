@@ -57,22 +57,22 @@ private:
   void initControls();
   
   // --------------------------------------------------- : Controls
-  wxSplitterWindow* splitter;
-  wxPanel*          panel;
-  wxSizer*          sp;
-  KeywordList*      list;
-  TextCtrl*         keyword;
-  TextCtrl*         match;
-  TextCtrl*         reminder;
-  TextCtrl*         rules;
+  wxSplitterWindow* splitter = nullptr;
+  wxPanel*          panel = nullptr;
+  wxSizer*          sp = nullptr;
+  KeywordList*      list = nullptr;
+  TextCtrl*         keyword = nullptr;
+  TextCtrl*         match = nullptr;
+  TextCtrl*         reminder = nullptr;
+  TextCtrl*         rules = nullptr;
   wxMenu*           menuKeyword;
-  wxStaticText*     fixedL;
-  wxSizer*          fixed;
-  wxStaticText*     errors;
-  wxChoice*         mode;
-  wxButton*         add_param;
-  wxButton*         ref_param;
-  FilterCtrl*       filter;
+  wxStaticText*     fixedL = nullptr;
+  wxSizer*          fixed = nullptr;
+  wxStaticText*     errors = nullptr;
+  wxChoice*         mode = nullptr;
+  wxButton*         add_param = nullptr;
+  wxButton*         ref_param = nullptr;
+  FilterCtrl*       filter = nullptr;
   String            filter_value;
   
   // --------------------------------------------------- : Events

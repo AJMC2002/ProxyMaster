@@ -72,14 +72,14 @@ public:
   ~PackagesWindow();
   
 private:
-  PackageUpdateList* package_list; ///< List of available packages
-  PackageInfoPanel*  package_info; ///< Description of the selected package
-  wxStaticText*      waiting_info; ///< Did we get the list of installers?
+  PackageUpdateList* package_list = nullptr; ///< List of available packages
+  PackageInfoPanel*  package_info = nullptr; ///< Description of the selected package
+  wxStaticText*      waiting_info = nullptr; ///< Did we get the list of installers?
   
   /// List of the packages shown in this window
   InstallablePackages installable_packages;
   InstallablePackageP package; ///< Selected package
-  PackageAction       where;   ///< Where to install? (PACKAGE_LOCAL or PACKAGE_GLOBAL)
+  PackageAction       where = PACKAGE_ACT_GLOBAL;   ///< Where to install? (PACKAGE_LOCAL or PACKAGE_GLOBAL)
   
   bool waiting_for_list; ///< waiting for the list of installers?
   

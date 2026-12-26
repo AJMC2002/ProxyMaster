@@ -22,12 +22,16 @@
       meta.description = proxymaster.meta.description;
     };
 
-    # Building the package also runs the test suite.
-    checks.${system}.default = proxymaster;
+    checks.${system} = {
+      # Building the package also runs the test suite.
+      default = proxymaster;
+      lint = pkgs.callPackage ./nix/lint.nix {inherit proxymaster;};
+    };
 
     devShells.${system}.default = pkgs.mkShell {
       inputsFrom = [proxymaster];
-      packages = [pkgs.ccache pkgs.gdb];
+      # clang-tools has clang-tidy and clang-format, for the lint and format targets
+      packages = [pkgs.ccache pkgs.gdb pkgs.clang-tools];
     };
 
     formatter.${system} = pkgs.alejandra;

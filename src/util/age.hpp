@@ -49,7 +49,7 @@ public:
   
 private:
   /// This age
-  age_t age;
+  age_t age = 0UL;
   /// Global age counter, value of the last age created
   static atomic<age_t> new_age;
 };

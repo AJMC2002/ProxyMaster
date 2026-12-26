@@ -131,7 +131,7 @@ void SymbolPartList::updatePart(const set<SymbolPartP>& parts, int& i, bool pare
 // ----------------------------------------------------------------------------- : Events
 
 void SymbolPartList::onLeftDown(wxMouseEvent& ev) {
-  int top; GetViewStart(0, &top);
+  int top; GetViewStart(nullptr, &top);
   // find item under cursor
   if (ev.GetX() < 0 || ev.GetX() >= GetClientSize().x) return;
   int pos = top + ev.GetY() / (ITEM_HEIGHT + 1);
@@ -176,7 +176,7 @@ void SymbolPartList::onLeftUp(wxMouseEvent& ev) {
   }
 }
 void SymbolPartList::onMotion(wxMouseEvent& ev) {
-  int top; GetViewStart(0, &top);
+  int top; GetViewStart(nullptr, &top);
   if (drag_parent) {
     int pos = top + (ev.GetY() + ITEM_HEIGHT/2) / (ITEM_HEIGHT + 1);
     if (pos < 0) pos = 0;
@@ -567,7 +567,7 @@ const Image& SymbolPartList::symbolPreview() {
 }
 
 void SymbolPartList::updateCaret(DC& dc, int x, int y, int h, const SymbolPartP& part) {
-  int top; GetViewStart(0, &top);
+  int top; GetViewStart(nullptr, &top);
   // make caret
   wxCaret* caret = GetCaret();
   if (!caret) {

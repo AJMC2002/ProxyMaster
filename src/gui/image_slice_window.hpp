@@ -66,8 +66,8 @@ public:
 /// Settings for a slice that are remembered between uses, for a given image+card
 struct PreviouslyUsedSliceSettings {
   wxRect selection;
-  int    sharpen_amount;
-  bool   aspect_fixed;
+  int    sharpen_amount = 0;
+  bool   aspect_fixed = false;
 };
 
 /// Dialog for selecting a slice of an image
@@ -152,7 +152,7 @@ private:
   const AlphaMask& mask;
   
   bool mouse_down;
-  int mouseX, mouseY;     ///< starting mouse position
+  int mouseX = 0, mouseY = 0;     ///< starting mouse position
   wxRect start_selection; ///< selection in slice at start of dragging
   
   // --------------------------------------------------- : Events
@@ -186,10 +186,10 @@ private:
   Bitmap bitmap, bitmap_no_sel;  ///< Bitmaps showing selection
   
   bool mouse_down;
-  int mouseX, mouseY;      ///< starting mouse position
-  int dragX,  dragY;      ///< corner that is being dragged
+  int mouseX = 0, mouseY = 0;      ///< starting mouse position
+  int dragX = 0,  dragY = 0;      ///< corner that is being dragged
   wxRect start_selection;    ///< selection in slice at start of dragging
-  double scaleX, scaleY;    ///< Amount the source image is scaled to fit in this control
+  double scaleX = 0.0, scaleY = 0.0;    ///< Amount the source image is scaled to fit in this control
   static const int border = 8;
   
   // --------------------------------------------------- : Events

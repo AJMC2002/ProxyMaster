@@ -7,7 +7,7 @@
 // ----------------------------------------------------------------------------- : Includes
 
 #include <util/prec.hpp>
-#include <script/functions/english_exceptions.cpp>
+#include <script/functions/english_exceptions.cpp> // NOLINT(bugprone-suspicious-include): list of words
 #include <script/functions/functions.hpp>
 #include <script/functions/util.hpp>
 #include <util/tagged_string.hpp>

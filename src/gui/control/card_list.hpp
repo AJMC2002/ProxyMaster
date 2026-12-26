@@ -87,6 +87,7 @@ public:
   // Try to perform a bulk operation, return success
   bool doAddCSV();
   bool doAddJSON();
+  bool doLookUp();
 
   bool doBulkModification();
 

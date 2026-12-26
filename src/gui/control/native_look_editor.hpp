@@ -37,7 +37,7 @@ private:
   static const int margin_left = 4;
   static const int vspace      = 10;
   static const int label_margin = 10;
-  int              label_width;
+  int              label_width = 0;
   
   int cached_thumb_pos = 0;
   int cached_scroll = 0;

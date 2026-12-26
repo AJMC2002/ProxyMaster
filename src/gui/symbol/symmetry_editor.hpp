@@ -51,7 +51,7 @@ public:
 private:
   SymbolSymmetryP& symmetry;
   // controls
-  wxSpinCtrl* copies;
+  wxSpinCtrl* copies = nullptr;
   // Actions
   SymmetryMoveAction* symmetryMoveAction;
   
@@ -60,7 +60,7 @@ private:
     SELECTION_NONE,
     SELECTION_HANDLE,  // dragging a handle
     SELECTION_CENTER,  // dragging the rotation center
-  } selection, hovered;
+  } selection = SELECTION_NONE, hovered = SELECTION_NONE;
   
   Selection findSelection(const Vector2D& pos);
   

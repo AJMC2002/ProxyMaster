@@ -47,12 +47,12 @@ public:
   void flushRaw();
   
 private:
-  bool have_console;
-  bool escapes;
-  FILE* stream; ///< Output stream
+  bool have_console = false;
+  bool escapes = false;
+  FILE* stream = nullptr; ///< Output stream
   String buffer; ///< Buffer when not writing to console
-  bool raw_mode;
-  int raw_mode_status;
+  bool raw_mode = false;
+  int raw_mode_status = 0;
   bool encountered_errors = false;
 };
 

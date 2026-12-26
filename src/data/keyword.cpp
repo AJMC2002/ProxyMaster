@@ -437,7 +437,7 @@ void keyword_matches(const String& untagged_str, const Keyword& keyword, vector<
   }
 }
 void keyword_matches(const String& untagged_str, unordered_set<Keyword const*> keywords, vector<KeywordMatch>& out) {
-  for (auto keyword : keywords) {
+  for (auto keyword : keywords) { // NOLINT(bugprone-nondeterministic-pointer-iteration-order): the matches are sorted later
     keyword_matches(untagged_str, *keyword, out);
   }
 }

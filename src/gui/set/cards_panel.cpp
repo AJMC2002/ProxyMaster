@@ -23,6 +23,7 @@
 #include <util/find_replace.hpp>
 #include <util/tagged_string.hpp>
 #include <util/window_id.hpp>
+#include <gui/card_lookup_window.hpp>
 #include <wx/splitter.h>
 #include <wx/gbsizer.h>
 #include <wx/scrolwin.h>
@@ -121,6 +122,7 @@ CardsPanel::CardsPanel(Window* parent, int id)
     add_menu_item_tr(menuCard, ID_CARD_ADD, "card_add", "add_card");
     add_menu_item_tr(menuCard, ID_CARD_ADD_DOUBLE, "card_add_double", "add_card_double");
     insertManyCardsMenu = add_menu_item_tr(menuCard, ID_CARD_ADD_MULT, "card_add_multiple", "add cards", wxITEM_NORMAL, new wxMenu());
+    add_menu_item(menuCard, ID_CARD_LOOK_UP, "card_add_multiple", _MENU_("look up cards") + _(" "), _HELP_("look up cards"));
     // NOTE: space after "Del" prevents wx from making del an accellerator
     // otherwise we delete a card when delete is pressed inside the editor
     // Adding a space never hurts, please keep it just to be safe.
@@ -260,6 +262,7 @@ void CardsPanel::onChangeSet() {
   card_list->setSet(set);
   updateLinkScrollerCap();
   
+  menuCard->Enable(ID_CARD_LOOK_UP, CardLookupWindow::supports(set));
   // change insertManyCardsMenu. it seems Remove()ing and re-Insert()ing a wxMenuItem into
   // menuCard mid-list is buggy, so instead empty the submenu and rebuild it
   {
@@ -303,6 +306,9 @@ wxMenu* CardsPanel::makeAddCardsSubmenu(bool add_single_card_option) {
     cards_scripts_menu = new wxMenu();
     add_menu_item_tr(cards_scripts_menu, ID_CARD_ADD, "card_add", "add_card");
     add_menu_item_tr(cards_scripts_menu, ID_CARD_ADD_DOUBLE, "card_add_double", "add_card_double");
+    if (CardLookupWindow::supports(set)) {
+      add_menu_item(cards_scripts_menu, ID_CARD_LOOK_UP, "card_add_multiple", _MENU_("look up cards"), _HELP_("look up cards"));
+    }
     cards_scripts_menu->AppendSeparator();
   }
   // create menu for add_cards_scripts
@@ -481,6 +487,9 @@ void CardsPanel::onCommand(int id) {
       set->actions.addAction(make_unique<AddCardAction>(ADD, *set, cards));
       break;
     }
+    case ID_CARD_LOOK_UP:
+      card_list->doLookUp();
+      break;
     case ID_CARD_ADD_CSV:
       card_list->doAddCSV();
       break;

@@ -29,9 +29,11 @@ struct Color {
     uint32_t packed;
   };
 
+  // NOLINTBEGIN(cppcoreguidelines-pro-type-member-init): packed is in a union with r,g,b,a
   inline Color() : r(0), g(0), b(0), a(0) {}
   inline Color(unsigned char r, unsigned char g, unsigned char b, unsigned char a = 255) : r(r), g(g), b(b), a(a) {}
   inline Color(wxColour color) : r(color.Red()), g(color.Green()), b(color.Blue()), a(color.Alpha()) {}
+  // NOLINTEND(cppcoreguidelines-pro-type-member-init)
 
   inline operator wxColour() const { return wxColour(r, g, b, a); }
   inline operator wxPen() const { return wxPen((wxColour)*this); }
@@ -70,7 +72,7 @@ struct Color {
 struct RGB {
   Byte r,g,b; 
   
-  RGB() {}
+  RGB() {} // NOLINT(cppcoreguidelines-pro-type-member-init): used for large arrays that are filled later
   RGB(Byte x) : r(x), g(x), b(x) {}
   RGB(Byte r, Byte g, Byte b) : r(r), g(g), b(b) {}
   RGB(Color x) : r(x.Red()), g(x.Green()), b(x.Blue()) {}

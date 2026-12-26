@@ -152,7 +152,7 @@ using ChoiceThumbnailLock = std::lock_guard<std::recursive_mutex>;
 class ChoiceThumbnails : public std::vector<ChoiceThumbnail> {
 public:
   ChoiceThumbnails() {}
-  ChoiceThumbnails(ChoiceThumbnails const&) {} // don't copy
+  ChoiceThumbnails(ChoiceThumbnails const&) {} // NOLINT(bugprone-copy-constructor-init): don't copy
   inline void resize(size_t n) {
     // rebuilds the vector in one go, doesn't require move or copy constructor
     std::vector<ChoiceThumbnail>::operator = (std::vector<ChoiceThumbnail>(n));

@@ -416,7 +416,7 @@ PrintJobP make_print_job(Window* parent, const SetP& set, const ExportCardSelect
   // Let the user choose cards and spacing
   // controls
   ExportWindowBase wnd(parent, _TITLE_("select cards print"), set, choices);
-  wxFloatingPointValidator<double> validator(2, NULL);
+  wxFloatingPointValidator<double> validator(2, nullptr);
   validator.SetRange(0.0, 10.0);
   wxTextCtrl* space = new wxTextCtrl(&wnd, wxID_ANY, wxString::Format(wxT("%.2f"), settings.print_spacing), wxDefaultPosition, wxDefaultSize, 0L, validator);
   wxTextCtrl* bleed = new wxTextCtrl(&wnd, wxID_ANY, wxString::Format(wxT("%.2f"), settings.print_bleed),   wxDefaultPosition, wxDefaultSize, 0L, validator);

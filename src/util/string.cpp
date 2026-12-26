@@ -228,9 +228,9 @@ Char remove_accents(Char c) {
       dec = latin_1[c - 0xC0];
     } else if (c <= 0x17E) { // Latin extended A
       dec = latin_A[c - 0x100];
-    } else if (c <= 0x180 && c <= 0x240) { // Latin extended B
+    } else if (c >= 0x180 && c <= 0x240) { // Latin extended B
       dec = latin_B[c - 0x180];
-    } else if (c <= 0x1E00 && c <= 0x1EFF) { // Latin additional
+    } else if (c >= 0x1E00 && c <= 0x1EFF) { // Latin additional
       dec = latin_E[c - 0x1E00];
     }
   }
@@ -265,7 +265,6 @@ int smart_compare(const String& sa, const String& sb) {
     bool da = isDigit(a), db = isDigit(b);
     if (da && db) {
       // compare numbers
-      in_num = true;
       if (eq && a != b) {
         eq = false;
         lt = a < b;

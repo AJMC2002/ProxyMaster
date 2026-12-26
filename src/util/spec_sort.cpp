@@ -25,8 +25,8 @@ public:
   {}
   
   wxUniChar value; ///< Current character
-  bool escaped; ///< Was the current character escaped?
-  bool preceded_by_space; ///< Was there a ' ' before this character?
+  bool escaped = false; ///< Was the current character escaped?
+  bool preceded_by_space = false; ///< Was there a ' ' before this character?
   
   /// Move to the next item in the specification.
   /** returns false if we are at the end or encounter close.

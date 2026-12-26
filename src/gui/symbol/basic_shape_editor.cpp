@@ -240,7 +240,7 @@ void SymbolBasicShapeEditor::makeCenteredShape(const Vector2D& c, Vector2D r, bo
       // angle between point touching side and point on top
       // floor((n+1)/4) == number of sides between these two points
       // beta = /_aOc
-      double beta = alpha * ((n+1)/4);
+      double beta = alpha * ((n+1)/4); // NOLINT(bugprone-integer-division): rounds down
       // define:
       //  width = 2 = |fc|
       //  lb = |ac|
