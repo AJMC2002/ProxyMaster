@@ -531,10 +531,11 @@ typedef void (*DependencyFun)(InstallablePackages& packages, Dep dep, PackageAct
 
 /// All dependencies of a package(version)
 void for_each_dependency(DependencyFun fun, InstallablePackages& packages, Dep pdep, PackageAction where) {
+  if (!pdep.new_version && !pdep.package->installed) return;
   vector<PackageDependencyP>& deps
     = pdep.new_version
-      ? pdep.package->installed->dependencies
-      : pdep.package->description->dependencies;
+      ? pdep.package->description->dependencies
+      : pdep.package->installed->dependencies;
   FOR_EACH(dep_,deps) {
     // NOTE: an old version will never depend on a new version
     Dep d = {find_package(packages, dep_->package), pdep.new_version};

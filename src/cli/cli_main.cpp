@@ -98,7 +98,7 @@ bool run_script_file(String const& filename) {
   String msg;
   while (get_queued_message(type, msg)) {
     ok = false;
-    std::cerr << msg.ToStdString(wxConvUTF8) << std::endl; // there might be no console, so don't use cli
+    std::cerr << msg.ToStdString(wxConvUTF8) << '\n'; // there might be no console, so don't use cli
   }
   return ok;
 }
