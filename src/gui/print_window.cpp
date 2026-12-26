@@ -251,7 +251,7 @@ void CardsPrintout::GetPageInfo(int* page_min, int* page_max, int* page_from, in
 }
 
 bool CardsPrintout::HasPage(int page) {
-  return page <= pageCount(); // page number is 1 based
+  return page >= 1 && page <= pageCount(); // page number is 1 based
 }
 
 void CardsPrintout::OnPreparePrinting() {
@@ -264,6 +264,7 @@ void CardsPrintout::OnPreparePrinting() {
 
 
 bool CardsPrintout::OnPrintPage(int page) {
+  if (!HasPage(page)) return false;
   DC& dc = *GetDC();
   // page size in millimeters
   int page_width_mm, page_height_mm;
@@ -460,13 +461,26 @@ PrintJobP make_print_job(Window* parent, const SetP& set, const ExportCardSelect
   }
 }
 
+/// Settings for the print dialog
+/** Page numbers have to be set explicitly, because they start at 0 by default with GTK.
+ *  Then there would be an extra page before the first one, and the last page would not be printed.
+ */
+wxPrintDialogData make_print_dialog_data() {
+  wxPrintDialogData data;
+  data.SetMinPage(1);
+  data.SetMaxPage(9999); // the actual number of pages is only known after the paper size has been chosen
+  return data;
+}
+
 void print_preview(Window* parent, const PrintJobP& job) {
   if (!job) return;
+  wxPrintDialogData data = make_print_dialog_data();
   // Show the print preview
   wxPreviewFrame* frame = new wxPreviewFrame(
     new wxPrintPreview(
       new CardsPrintout(job),
-      new CardsPrintout(job)
+      new CardsPrintout(job),
+      &data // this is copied
     ), parent, _TITLE_("print preview"));
   frame->Initialize();
   frame->Maximize(true);
@@ -476,7 +490,8 @@ void print_preview(Window* parent, const PrintJobP& job) {
 void print_set(Window* parent, const PrintJobP& job) {
   if (!job) return;
   // Print the cards
-  wxPrinter p;
+  wxPrintDialogData data = make_print_dialog_data();
+  wxPrinter p(&data);
   CardsPrintout pout(job);
   p.Print(parent, &pout, true);
 }
