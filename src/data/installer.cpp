@@ -293,9 +293,14 @@ DownloadableInstaller::DownloadableInstaller(const InstallerP& installer)
 {}
 
 DownloadableInstaller::~DownloadableInstaller() {
-  if (!installer_file.empty()) {
-    remove_file(installer_file);
-  }
+  unload();
+}
+
+void DownloadableInstaller::unload() {
+  if (installer_file.empty()) return; // not downloaded
+  installer = InstallerP();
+  remove_file(installer_file);
+  installer_file.clear();
 }
 
 // ----------------------------------------------------------------------------- : Installable package
@@ -733,6 +738,71 @@ bool set_package_action(InstallablePackages& packages, const InstallablePackageP
     p->automatic = p->old_automatic;
   }
   return false;
+}
+
+InstallablePackageP find_package(const InstallablePackages& packages, const String& name) {
+  auto it = lower_bound(packages.begin(), packages.end(), name,
+                        [](const InstallablePackageP& p, const String& name) { return p->description->name < name; });
+  return it != packages.end() && (*it)->description->name == name ? *it : InstallablePackageP();
+}
+
+// ----------------------------------------------------------------------------- : Installable package : choices
+
+/// Don't remove the things that a package depends on
+static void keep_dependencies(InstallablePackages& packages, const InstallablePackage& package) {
+  FOR_EACH_CONST(dep, package.description->dependencies) {
+    InstallablePackageP p = find_package(packages, dep->package);
+    if (p && p->has(PACKAGE_ACT_REMOVE)) {
+      p->action = PACKAGE_ACT_NOTHING;
+      keep_dependencies(packages, *p);
+    }
+  }
+}
+
+vector<String> PackageChoices::choose(InstallablePackages& packages, const InstallablePackages& which, PackageAction action) {
+  FOR_EACH_CONST(p, which) {
+    const String& name = p->description->name;
+    choices.erase(remove_if(choices.begin(), choices.end(), [&](const pair<String, PackageAction>& c) { return c.first == name; }), choices.end());
+    if (!(action & PACKAGE_ACT_NOTHING)) choices.push_back({name, action});
+  }
+  return apply(packages);
+}
+
+vector<String> PackageChoices::apply(InstallablePackages& packages) {
+  vector<String> impossible;
+  // Dropping a choice can change what is needed for the others, so repeat until all choices are possible together
+  for (size_t count = choices.size() + 1 ; choices.size() < count ; ) {
+    count = choices.size();
+    FOR_EACH(p, packages) {
+      p->action    = PACKAGE_ACT_NOTHING;
+      p->automatic = 0;
+    }
+    FOR_EACH_CONST(choice, choices) {
+      InstallablePackageP p = find_package(packages, choice.first);
+      if (!p || !p->can(choice.second | where) || p->has(choice.second)) continue;
+      if (!set_package_action(packages, p, choice.second | where)) impossible.push_back(choice.first);
+    }
+    FOR_EACH(p, packages) {
+      // things that are not installed also count as depending on a removed package
+      if (p->has(PACKAGE_ACT_REMOVE) && !p->can(PACKAGE_ACT_REMOVE | where)) p->action = PACKAGE_ACT_NOTHING;
+    }
+    FOR_EACH(p, packages) {
+      if (p->has(PACKAGE_ACT_INSTALL)) keep_dependencies(packages, *p);
+    }
+    set<String> chosen;
+    vector<pair<String, PackageAction>> possible;
+    FOR_EACH_CONST(choice, choices) {
+      InstallablePackageP p = find_package(packages, choice.first);
+      if (!p || !p->has(choice.second)) continue;
+      possible.push_back(choice);
+      chosen.insert(choice.first);
+    }
+    swap(choices, possible);
+    FOR_EACH(p, packages) {
+      p->automatic = !p->has(PACKAGE_ACT_NOTHING) && !chosen.count(p->description->name);
+    }
+  }
+  return impossible;
 }
 
 
