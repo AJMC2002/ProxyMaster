@@ -134,6 +134,13 @@ private:
   void selectViewer(wxMouseEvent& ev, bool (ValueEditor::* event)(const RealPoint&, wxMouseEvent&));
   /// Convert mouse coordinates to internal coordinates
   RealPoint mousePoint(const wxMouseEvent&, const ValueViewer& viewer) const;
+  RealPoint mousePoint(const wxPoint&, const ValueViewer& viewer) const;
+  /// Another field is selected
+  void onCurrentChange();
+  /// Describe the field under the mouse in the status bar, or otherwise the current field
+  void updateStatusText();
+  /// Describe the field under the mouse in a tooltip
+  void updateToolTip();
   /// Field under the mouse cursor, or nullptr if there is none
   ValueViewer* mousedOverViewer(const wxMouseEvent&, bool* over_label_out=nullptr) const;
   
