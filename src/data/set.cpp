@@ -19,6 +19,7 @@
 #include <data/field/image.hpp>
 #include <data/field/symbol.hpp>
 #include <data/action/value.hpp>
+#include <data/action/set.hpp>
 #include <util/order_cache.hpp>
 #include <util/delayed_index_maps.hpp>
 #include <util/uid.hpp>
@@ -174,12 +175,44 @@ IndexMap<FieldP, ValueP>& Set::stylingDataFor(const CardP& card) {
   else                           return stylingDataFor(stylesheetFor(card));
 }
 
+/// Reference the image and symbol files used by a card that might not be in the set anymore
+static void reference_card_files(Package& package, Card& card, const StyleSheet* stylesheet) {
+  auto reference = [&package](const IndexMap<FieldP, ValueP>& values) {
+    FOR_EACH_CONST(value, values) {
+      LocalFileName filename;
+      if      (auto image  = dynamic_cast<const ImageValue*> (value.get())) filename = image->filename;
+      else if (auto symbol = dynamic_cast<const SymbolValue*>(value.get())) filename = symbol->filename;
+      if (filename.empty()) continue;
+      try {
+        package.referenceFile(filename.toStringForWriting());
+      } catch (...) {} // the file was already gone
+    }
+  };
+  reference(card.data);
+  reference(card.styling_data);
+  if (stylesheet) reference(card.extraDataFor(*stylesheet));
+}
+
 void Set::referenceActionStackFiles() {
   referenceActionStackFiles(true);
   referenceActionStackFiles(false);
 }
 void Set::referenceActionStackFiles(bool undo) {
   for (auto&& action : undo ? actions.undo_actions : actions.redo_actions) {
+    // Added and removed cards, otherwise their images are lost when saving before undoing
+    auto reference_cards = [this](const AddCardAction& add) {
+      for (auto const& step : add.action.steps) {
+        reference_card_files(*this, *step.item, &stylesheetFor(step.item));
+      }
+    };
+    if (auto add = dynamic_cast<const AddCardAction*>(action.get())) {
+      reference_cards(*add);
+      continue;
+    } else if (auto update = dynamic_cast<const UpdateCardAction*>(action.get())) {
+      reference_cards(update->action_add);
+      reference_cards(update->action_remove);
+      continue;
+    }
     try {
       SimpleValueAction<ImageValue, false>& v = dynamic_cast<SimpleValueAction<ImageValue, false>&>(*action);
       if (ImageValue* v2 = dynamic_cast<ImageValue*>(v.valueP.get())) {
