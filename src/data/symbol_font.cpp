@@ -15,7 +15,6 @@
 #include <util/io/package_manager.hpp>
 #include <util/rotation.hpp>
 #include <util/error.hpp>
-#include <util/window_id.hpp>
 #include <render/text/element.hpp> // fot CharInfo
 #include <script/image.hpp>
 
@@ -29,12 +28,7 @@ SymbolFont::SymbolFont()
   : img_size(12)
   , spacing(1,1)
   , scale_text(false)
-  , processed_insert_symbol_menu(nullptr)
 {}
-
-SymbolFont::~SymbolFont() {
-  delete processed_insert_symbol_menu;
-}
 
 String SymbolFont::typeNameStatic() { return _("symbol-font"); }
 String SymbolFont::typeName() const { return _("symbol-font"); }
@@ -488,22 +482,26 @@ RealSize SymbolFont::spacingSize(double font_size) {
 
 // ----------------------------------------------------------------------------- : InsertSymbolMenu
 
-wxMenu* SymbolFont::insertSymbolMenu(Context& ctx) {
-  if (!processed_insert_symbol_menu && insert_symbol_menu) {
-    update(ctx);
-    // Make menu
-    processed_insert_symbol_menu = insert_symbol_menu->makeMenu(ID_INSERT_SYMBOL_MENU_MIN, *this);
-  }
-  return processed_insert_symbol_menu;
+bool SymbolFont::hasInsertSymbolMenu() const {
+  return insert_symbol_menu && !insert_symbol_menu->items.empty();
 }
 
-String SymbolFont::insertSymbolCode(int menu_id) const {
-  // find item
-  if (insert_symbol_menu) {
-    return insert_symbol_menu->getCode(menu_id - ID_INSERT_SYMBOL_MENU_MIN, *this);
-  } else {
-    return _("");
-  }
+vector<InsertableSymbolGroup> SymbolFont::insertableSymbols(Context& ctx, int image_size) {
+  vector<InsertableSymbolGroup> groups;
+  if (!hasInsertSymbolMenu()) return groups;
+  update(ctx);
+  insert_symbol_menu->addSymbols(*this, image_size, _(""), groups);
+  return groups;
+}
+
+Image SymbolFont::insertableSymbolImage(const String& code, int image_size) {
+  SplitSymbols symbols;
+  split(code, symbols);
+  if (symbols.size() != 1 || symbols[0].text != code || !symbols[0].symbol->preview_enabled()) return Image();
+  RealSize size = symbols[0].symbol->size(*this, 1);
+  double largest = max(size.width, size.height);
+  if (largest <= 0) return Image();
+  return getImage(image_size / largest, symbols[0]);
 }
 
 
@@ -511,100 +509,36 @@ InsertSymbolMenu::InsertSymbolMenu()
   : type(Type::CODE)
 {}
 
-int InsertSymbolMenu::size() const {
-  if (type == Type::CODE || type == Type::CUSTOM) {
-    return 1;
-  } else if (type == Type::SUBMENU) {
-    int count = 0;
-    FOR_EACH_CONST(i, items) {
-      count += i->size();
-    }
-    return count;
-  } else {
-    return 0;
-  }
-}
-String InsertSymbolMenu::getCode(int id, const SymbolFont& font) const {
-  if (type == Type::SUBMENU) {
-    FOR_EACH_CONST(i, items) {
-      int id2 = id - i->size();
-      if (id2 < 0) {
-        return i->getCode(id, font);
-      }
-      id = id2;
-    }
-  } else if (id == 0 && type == Type::CODE) {
-    return name;
-  } else if (id == 0 && type == Type::CUSTOM) {
-    String title = this->label.get();
-    title.Replace(_("&"), _("")); // remove underlines
-    return wxGetTextFromUser(prompt.get(), title);
-  }
-  return String();
-}
-
-wxMenu* InsertSymbolMenu::makeMenu(int id, SymbolFont& font) const {
-  if (type == Type::SUBMENU) {
-    wxMenu* menu = new wxMenu();
-    FOR_EACH_CONST(i, items) {
-      menu->Append(i->makeMenuItem(menu, id, font));
-      id += i->size();
-    }
-    return menu;
-  }
-  return nullptr;
-}
-
-wxMenuItem* InsertSymbolMenu::makeMenuItem(wxMenu* parent, int first_id, SymbolFont& font) const {
-  String label = this->label.get();
-  // ensure that we are not defining an accelerator...
-  // everything after a tab is considered to be an accelerator by wxMenuItem
-  int accel_pos = label.find_last_of('\t');
-  if (accel_pos != label.npos && accel_pos > 0) {
-    String accel = label.substr(accel_pos+1);
-#ifdef __WXMSW__
-    // if there is a + or - in the accelerator, replace the tab with spaces (simply adding a space does not work)
-    if (accel.Contains("+") || accel.Contains("-")) {
-      label = label.substr(0, accel_pos) + _("      ") + accel;
-    }
-    // otherwise simply add a space after the tab if there isn't one
-    else {
-      label.Replace(_("\t "), _("\t"));
-      label.Replace(_("\t"), _("\t "));
-    }
-#else
-    label = label.substr(0, accel_pos) + _("      ") + accel; // replace the tab with spaces
-#endif
-  }
-  if (type == Type::SUBMENU) {
-    wxMenuItem* item = new wxMenuItem(parent, wxID_ANY, label,
-                                      _(""), wxITEM_NORMAL,
-                                      makeMenu(first_id, font));
-    item->SetBitmap(wxNullBitmap);
-    return item;
-  } else if (type == Type::LINE) {
-    wxMenuItem* item = new wxMenuItem(parent, wxID_SEPARATOR);
-    return item;
-  } else {
-    wxMenuItem* item = new wxMenuItem(parent, first_id, label);
-    // Generate bitmap for use on this item
-    SymbolInFont* symbol = nullptr;
-    if (type == Type::CUSTOM) {
-      symbol = font.defaultSymbol();
+void InsertSymbolMenu::addSymbols(SymbolFont& font, int image_size, const String& group_label, vector<InsertableSymbolGroup>& out) const {
+  bool new_group = true;
+  FOR_EACH_CONST(item, items) {
+    // the labels are made for menus: "&Tap\t T", only use the name
+    String label = item->label.get().BeforeFirst(_('\t'));
+    label.Replace(_("&"), _(""));
+    if (item->type == Type::SUBMENU) {
+      item->addSymbols(font, image_size, label, out);
+      new_group = true;
+    } else if (item->type == Type::LINE) {
+      new_group = true;
     } else {
-      FOR_EACH(sym, font.symbols) {
-        if (!sym->code.empty() && sym->enabled && name == sym->code) { 
-          symbol = sym.get();
-          break;
+      if (new_group) {
+        out.push_back(InsertableSymbolGroup());
+        out.back().label = group_label;
+        new_group = false;
+      }
+      vector<InsertableSymbol>& symbols = out.back().symbols;
+      if (item->type == Type::CODE) {
+        symbols.push_back({item->name, label, _(""), font.insertableSymbolImage(item->name, image_size)});
+      } else {
+        // the user can enter anything, usually a number, so offer the common ones directly
+        for (int i = 0 ; i < 10 ; ++i) {
+          String code = String() << i;
+          Image image = font.insertableSymbolImage(code, image_size);
+          if (image.Ok()) symbols.push_back({code, _(""), _(""), image});
         }
+        symbols.push_back({_(""), label, item->prompt.get(), Image()});
       }
     }
-    if (symbol && symbol->preview_enabled()) {
-      item->SetBitmap(symbol->getBitmap(font, wxSize(16,16)));
-    } else {
-      item->SetBitmap(wxNullBitmap);
-    }
-    return item;
   }
 }
 

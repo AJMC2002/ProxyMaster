@@ -171,7 +171,7 @@ SetWindow::SetWindow(Window* parent, const SetP& set)
   } catch (...) {
     // clean up!
     // if we don't destroy the panel we could crash in ~CardsPanel, since it expected
-    // the insertSymbolMenu to be removed by destroyUI but not deleted.
+    // its menus to be removed by destroyUI but not deleted.
     current_panel->destroyUI(GetToolBar(), GetMenuBar());
     set_windows.erase(remove(set_windows.begin(), set_windows.end(), this), set_windows.end());
     throw;

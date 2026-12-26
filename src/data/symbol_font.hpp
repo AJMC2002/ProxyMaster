@@ -23,13 +23,28 @@ class RotatedDC;
 class SymbolFontRef;
 struct CharInfo;
 
+// ----------------------------------------------------------------------------- : InsertableSymbol
+
+/// A symbol the user can insert
+struct InsertableSymbol {
+  String code;   ///< Code to insert, if it is empty the user should be asked for it
+  String name;   ///< Can be empty
+  String prompt; ///< Question for the user if there is no code
+  Image  image;  ///< Can be invalid
+};
+
+/// Symbols that belong together
+struct InsertableSymbolGroup {
+  String label; ///< Can be empty, neighbouring groups can have the same label
+  vector<InsertableSymbol> symbols;
+};
+
 // ----------------------------------------------------------------------------- : SymbolFont
 
 /// A font that is drawn using images
 class SymbolFont : public Packaged {
 public:
   SymbolFont();
-  ~SymbolFont();
   
   /// Loads the symbol font with a given name, for example "magic-mana-large"
   static SymbolFontP byName(const String& name);
@@ -73,15 +88,10 @@ public:
   String typeName() const override;
   Version fileVersion() const override;
   
-  /// Generate a 'insert symbol' menu.
-  /** This class owns the menu!
-   *  All ids used will be in the range ID_INSERT_SYMBOL_MENU_MIN...ID_INSERT_SYMBOL_MENU_MAX.
-   *  If there is no insert symbol menu, returns nullptr.
-   */
-  wxMenu* insertSymbolMenu(Context& ctx);
-  /// Process a choice from the insert symbol menu
-  /** Return the code representing the symbol */
-  String insertSymbolCode(int menu_id) const;
+  /// Does this font list symbols the user can insert?
+  bool hasInsertSymbolMenu() const;
+  /// The symbols the user can insert, with images that fit in a square of the given size
+  vector<InsertableSymbolGroup> insertableSymbols(Context& ctx, int image_size);
     
 private:
   double img_size;  ///< Font size that the images use
@@ -89,12 +99,14 @@ private:
   // writing text
   bool scale_text;  ///< Should text be scaled down to fit in a symbol?
   InsertSymbolMenuP insert_symbol_menu;
-  wxMenu* processed_insert_symbol_menu;
   
   friend class SymbolInFont;
   friend class InsertSymbolMenu;
   vector<SymbolInFontP> symbols;  ///< The individual symbols
     
+  /// Image of the symbol with exactly this code, invalid if there is none
+  Image insertableSymbolImage(const String& code, int image_size);
+  
   /// Find the default symbol
   /** may return nullptr */
   SymbolInFont* defaultSymbol() const;
@@ -130,16 +142,9 @@ public:
   LocalizedString           prompt; // prompt for dialog box if type == CUSTOM
   vector<InsertSymbolMenuP> items;
   
-  /// Number of ids used (recursive)
-  int size() const;
-  /// Get the code for an item, id relative to the start of this menu
-  String getCode(int id, const SymbolFont& font) const;
-  /// Make an actual menu
-  wxMenu* makeMenu(int first_id, SymbolFont& font) const;
+  /// Add the symbols in this menu and its submenus to the list
+  void addSymbols(SymbolFont& font, int image_size, const String& group_label, vector<InsertableSymbolGroup>& out) const;
 private:
-  /// Make an actual menu item
-  wxMenuItem* makeMenuItem(wxMenu* parent, int first_id, SymbolFont& font) const;
-  
   DECLARE_REFLECTION();
 };
 

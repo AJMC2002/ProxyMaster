@@ -40,7 +40,6 @@ public:
   void destroyUI(wxToolBar* tb, wxMenuBar* mb) override;
   void onUpdateUI(wxUpdateUIEvent&) override;
   void onCommand(int id) override;
-  void onMenuOpen(wxMenuEvent&) override;
   
   // --------------------------------------------------- : Actions
   
@@ -140,7 +139,6 @@ private:
   // --------------------------------------------------- : Menus & tools
   wxMenu* menuCard, *menuFormat;
   wxToolBarToolBase* toolAddCard;
-  wxMenuItem* insertSymbolMenu;    // owned by menuFormat, but submenu owned by SymbolFont
   wxMenuItem* insertManyCardsMenu; // owned my menuCard, but submenu can be changed
   
   wxMenu* makeAddCardsSubmenu(bool add_single_card_option);

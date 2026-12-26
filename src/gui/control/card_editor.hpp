@@ -61,9 +61,7 @@ public:
   bool canFormat(int type) const;
   bool hasFormat(int type) const;
   void doFormat (int type);
-  /// Get a special menu, events should be sent to onCommand
-  wxMenu* getMenu(int type) const;
-  /// A menu item from getMenu was selected
+  /// Pass a menu command on to the current editor
   void onCommand(int id);
 
   // --------------------------------------------------- : Text selection

@@ -246,10 +246,6 @@ enum ChildMenuID {
   ID_EVALUATE,
   ID_CLEAR_CONSOLE,
   
-  // SymbolFont (Format menu)
-  ID_INSERT_SYMBOL_MENU_MIN =  9001,
-  ID_INSERT_SYMBOL_MENU_MAX = 10000,
-  
   // AddCardsScript (Card menu)
   ID_ADD_CARDS_MENU_MIN = 10001,
   ID_ADD_CARDS_MENU_MAX = 11000,

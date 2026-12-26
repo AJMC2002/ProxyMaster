@@ -263,13 +263,6 @@ void DataEditor::doSelectAll()             { if    (current_editor)   current_ed
 void DataEditor::doDefaultReset()          { if    (current_editor)   current_editor->doDefaultReset();  }
 
 
-wxMenu* DataEditor::getMenu(int type) const {
-  if (current_editor) {
-    return current_editor->getMenu(type);
-  } else {
-    return nullptr;
-  }
-}
 void DataEditor::onCommand(int id) {
   if (current_editor) {
     current_editor->onCommand(id);

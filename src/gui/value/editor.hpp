@@ -56,8 +56,6 @@ public:
   /// a context menu is requested, add extra items to the menu m
   /** return false to suppress menu */
   virtual bool onContextMenu(wxMenu& m, wxContextMenuEvent& ev) { return true; }
-  /// Get a special menu, events will be sent to onMenu
-  virtual wxMenu* getMenu(int type) const { return nullptr; }
   /// A menu item was selected, return true if the command was processed
   virtual bool onCommand(int id) { return false; }
   
@@ -123,6 +121,8 @@ public:
   
   /// The cursor type to use when the mouse is over this control
   virtual wxCursor cursor(const RealPoint& pos) const { return wxCursor(); }
+  /// How to use this editor, shown in the tooltip after the description of the field
+  virtual String hint() const { return String(); }
   /// Determines prefered size in the native look, update the style
   virtual void determineSize(bool force_fit = false) {}
   /// Should a label and control border be drawn in the native look?
