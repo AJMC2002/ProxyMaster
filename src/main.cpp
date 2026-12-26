@@ -100,7 +100,6 @@ int MSE::OnRun() {
     SetAppearance((Appearance)settings.dark_mode_type);
     the_locale = Locale::byName(settings.locale);
     nag_about_ascii_version();
-    downloadable_installers.check_updates();
 
     // interpret command line
     {
@@ -289,12 +288,15 @@ int MSE::OnRun() {
 }
 
 int MSE::runGUI() {
+  // only when there is a window to show the result, other commands can be done before the check is
+  downloadable_installers.check_updates();
   return wxApp::OnRun();
 }
 
 // ----------------------------------------------------------------------------- : Exit
 
 int MSE::OnExit() {
+  downloadable_installers.wait(3000);
   thumbnail_thread.abortAll();
   settings.write();
   package_manager.destroy();

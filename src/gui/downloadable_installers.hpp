@@ -96,6 +96,12 @@ public:
     return true;
   }
 
+  /// Wait until nothing is being downloaded, but not longer than the given time.
+  /** Exiting during a web request can crash, because the libraries it uses are cleaned up. */
+  inline void wait(int max_milliseconds) {
+    for (int time = 0; time < max_milliseconds && busy(); time += 30) wxMilliSleep(30);
+  }
+
   /// Show a dialog to inform the user that updates are available (if there are any)
   /// Call check_updates first. Call this function from an onIdle loop
   inline void show_update_dialog(Window* set_window) {
@@ -132,6 +138,12 @@ private:
   wxMutex lock;
   DownloadStatus size_status = NOT_DOWNLOADED; ///< Protected by the lock
   map<String, long long> sizes; ///< Sizes of the installers by filename. Protected by the lock
+
+  /// Is another thread downloading something?
+  inline bool busy() {
+    wxMutexLocker l(lock);
+    return download_status == DOWNLOADING || check_status == CHECKING || size_status == DOWNLOADING;
+  }
 
   /// List the outdated packages in the update dialog if there are at most this many
   static const size_t max_listed_updates = 5;

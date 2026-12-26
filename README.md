@@ -2,6 +2,11 @@
 
 # ProxyMaster
 
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-0A66C2?style=flat-square)](https://www.linkedin.com/in/le-moski)
+[![Donate](https://img.shields.io/badge/Donate-C2410C?style=flat-square)](https://github.com/AJMC2002/AJMC2002/blob/main/DONATE.md)
+[![More projects](https://img.shields.io/badge/More_projects-333?style=flat-square&logo=github)](https://github.com/AJMC2002?tab=repositories)
+[![License](https://img.shields.io/badge/License-GPL--2.0--or--later-555?style=flat-square)](COPYING)
+
 Design your own trading cards and proxies, and print them at the right size. ProxyMaster runs natively on Linux.
 
 It is a fork of [Magic Set Editor 2](https://github.com/G-e-n-e-v-e-n-s-i-S/MagicSetEditor2) (MSE), and opens and saves the same `.mse-set` files. Compared to MSE it adds:
