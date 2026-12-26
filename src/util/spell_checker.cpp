@@ -18,7 +18,8 @@
 map<String,SpellCheckerP> SpellChecker::spellers;
 
 /// Find the directory with the files for a language, returns false if there is none
-static bool find_dictionary(const String& language, String& aff_path, String& dic_path) {
+/** The .dic file is not needed for packages that have their own word list */
+static bool find_dictionary(const String& language, String& aff_path, String& dic_path, bool need_dic = true) {
   vector<String> dirs;
   dirs.push_back(package_manager.getDictionaryDir(true));
   dirs.push_back(package_manager.getDictionaryDir(false));
@@ -34,7 +35,7 @@ static bool find_dictionary(const String& language, String& aff_path, String& di
     // languages can be written as both en_US and en_us
     aff_path = find_ignoring_case(dir.substr(0, dir.size() - 1), language + _(".aff"));
     dic_path = find_ignoring_case(dir.substr(0, dir.size() - 1), language + _(".dic"));
-    if (wxFileExists(aff_path) && wxFileExists(dic_path)) return true; // only use files that belong together
+    if (wxFileExists(aff_path) && (!need_dic || wxFileExists(dic_path))) return true; // only use files that belong together
   }
   return false;
 }
@@ -63,7 +64,7 @@ SpellChecker* SpellChecker::get(const String& filename, const String& language) 
   String dic_path = find_ignoring_case(dir, name + _(".dic"));
   String aff_path = find_ignoring_case(dir, name + _(".aff"));
   String unused;
-  if (wxFileExists(dic_path) && (wxFileExists(aff_path) || find_dictionary(language, aff_path, unused))) {
+  if (wxFileExists(dic_path) && (wxFileExists(aff_path) || find_dictionary(language, aff_path, unused, false))) {
     speller = make_intrusive<SpellChecker>(aff_path.mb_str(), dic_path.mb_str());
   } else {
     queue_message(MESSAGE_WARNING, _("Dictionary '") + filename + _("' not found for language: ") + language);
