@@ -1,0 +1,441 @@
+//+----------------------------------------------------------------------------+
+//| Description:  Magic Set Editor - Program to make card games                |
+//| Copyright:    (C) Twan van Laarhoven and the other MSE developers          |
+//| License:      GNU General Public License 2 or later (see file COPYING)     |
+//+----------------------------------------------------------------------------+
+
+// ----------------------------------------------------------------------------- : Includes
+
+#include <util/prec.hpp>
+#include <data/scryfall.hpp>
+#include <util/download.hpp>
+#include <util/error.hpp>
+#include <util/tagged_string.hpp>
+#include <wx/tokenzr.h>
+#include <boost/json.hpp>
+#include <regex>
+
+namespace json = boost::json;
+
+// The rules for using this service are at https://scryfall.com/docs/api
+const char*  SCRYFALL_API             = "https://api.scryfall.com";
+const size_t MAX_CARDS_PER_REQUEST    = 75;
+const int    TIME_BETWEEN_REQUESTS    = 500; // milliseconds
+const int    MAX_COPIES               = 99;
+
+// ----------------------------------------------------------------------------- : Card lists
+
+static std::string to_utf8(const String& s) {
+  const wxScopedCharBuffer utf8 = s.utf8_str();
+  return std::string(utf8.data(), utf8.length());
+}
+
+static String from_utf8(const std::string& s) {
+  return String::FromUTF8(s.data(), s.size());
+}
+
+vector<CardListEntry> parse_card_list(const String& text) {
+  using std::regex;
+  static const auto icase = regex::ECMAScript | regex::icase;
+  static const regex header("(about|deck|main ?deck|main|sideboard|side|commanders?|companions?|maybeboard|considering|tokens?|"
+                            "creatures?|instants?|sorcer(y|ies)|artifacts?|enchantments?|planeswalkers?|battles?|lands?|spells|others?)"
+                            "\\s*(\\(\\d+\\)|\\[\\d+\\])?\\s*:?", icase);
+  static const regex sideboard_prefix("SB:\\s*", icase);
+  static const regex marks("\\s+(\\*[A-Za-z]+\\*|\\^[^^]*\\^|#.*$)");           // foil, color tag, tags
+  static const regex category("\\s+\\[[^\\]]*\\]$");                            // "[Ramp]"
+  static const regex bracket_set("(.*\\S)\\s+\\[([A-Z0-9]{3,6})\\](\\s+\\S+)?"); // "[M10] 146"
+  static const regex entry_format("(?:(\\d{1,3})\\s*[xX]?\\s+)?(.+?)(?:\\s+\\(([A-Za-z0-9]{2,6})\\)(?:\\s+(\\S+))?)?");
+  vector<CardListEntry> entries;
+  bool in_about = false;
+  wxStringTokenizer lines(text, _("\r\n"), wxTOKEN_RET_EMPTY_ALL);
+  while (lines.HasMoreTokens()) {
+    String original = trim(lines.GetNextToken());
+    std::string line = to_utf8(original);
+    if (line.empty()) {
+      in_about = false;
+      continue;
+    }
+    if (line[0] == '#' || line.compare(0, 2, "//") == 0) continue;
+    if (std::regex_match(line, header)) {
+      in_about = line[0] == 'A' && line[1] == 'b';
+      continue;
+    }
+    if (in_about) continue; // the name of the deck
+    line = std::regex_replace(line, sideboard_prefix, "", std::regex_constants::match_continuous | std::regex_constants::format_first_only);
+    line = std::regex_replace(line, marks, "");
+    std::smatch m;
+    if (std::regex_match(line, m, bracket_set) && m[1].str().find('(') == std::string::npos) {
+      line = m[1].str() + " (" + m[2].str() + ")" + m[3].str();
+    } else {
+      line = std::regex_replace(line, category, "");
+    }
+    if (!std::regex_match(line, m, entry_format)) continue;
+    CardListEntry entry;
+    if (m[1].matched) entry.count = min(MAX_COPIES, std::stoi(m[1].str()));
+    if (entry.count == 0) continue;
+    // Cards with two names can be found by the first one, sites write these in different ways
+    std::string name = m[2].str();
+    size_t slash = name.find('/');
+    if (slash != std::string::npos && slash > 0) name = name.substr(0, slash);
+    entry.name     = trim(from_utf8(name));
+    entry.set_code = from_utf8(m[3].str()).Lower();
+    entry.number   = from_utf8(m[4].str());
+    entry.line     = original;
+    if (!entry.name.empty()) entries.push_back(entry);
+  }
+  return entries;
+}
+
+// ----------------------------------------------------------------------------- : Converting cards
+
+/// Get a string, the result is empty if there is none
+static std::string get_string(const json::object& object, const char* key) {
+  const json::value* value = object.if_contains(key);
+  if (!value || !value->is_string()) return std::string();
+  return std::string(value->as_string().data(), value->as_string().size());
+}
+
+static bool array_contains(const json::object& object, const char* key, const char* item) {
+  const json::value* value = object.if_contains(key);
+  if (!value || !value->is_array()) return false;
+  for (auto const& v : value->as_array()) {
+    if (v.is_string() && v.as_string() == item) return true;
+  }
+  return false;
+}
+
+static bool has_text(const std::string& text, const char* part) {
+  return text.find(part) != std::string::npos;
+}
+
+/// Some symbols have a different name in the Magic templates
+static std::string convert_symbol_names(std::string text) {
+  static const std::regex phyrexian_hybrid("\\{(.)/(.)/P\\}"), phyrexian("\\{(.)/P\\}"), pawprint("\\{P\\}"), chaos("\\{CHAOS\\}");
+  text = std::regex_replace(text, phyrexian_hybrid, "{H/$1/$2}");
+  text = std::regex_replace(text, phyrexian,        "{H/$1}");
+  text = std::regex_replace(text, pawprint,         "{J}");
+  return std::regex_replace(text, chaos,            "{A}");
+}
+
+/// Convert the text of a card to a tagged string
+/** The text already has reminder texts, so the ones from the template are turned off with <kw-0> */
+static String convert_text(const std::string& text) {
+  static const std::regex symbol("\\{([A-Z0-9/]+)\\}"), level("\\blevel (\\d)");
+  // escape before adding tags
+  std::string out = to_utf8(escape(from_utf8(convert_symbol_names(text))));
+  out = std::regex_replace(out, symbol, "<sym>$1</sym>");
+  out = std::regex_replace(out, level,  "level <nosym>$1</nosym>"); // the template thinks this is a mana cost
+  String result = from_utf8(out);
+  result.Replace(_("</sym><sym>"), _(""));
+  return result.empty() ? result : _("<kw-0>") + result + _("</kw-0>");
+}
+
+static vector<std::string> split_lines(const std::string& text) {
+  vector<std::string> lines;
+  std::istringstream in(text);
+  std::string line;
+  while (std::getline(in, line)) {
+    if (!line.empty()) lines.push_back(line);
+  }
+  return lines;
+}
+
+static String numbered(const char* before, int number, const char* after = "") {
+  return String(before) << number << after;
+}
+
+/// The abilities of a planeswalker each have their own text box
+static void convert_planeswalker(const std::string& text, FoundCardFace& out) {
+  static const std::regex ability("(\\+|-|\xE2\x88\x92)?([0-9X]+): (.*)");
+  int i = 0;
+  for (auto const& line : split_lines(text)) {
+    ++i;
+    std::smatch m;
+    if (std::regex_match(line, m, ability)) {
+      String sign = m[1].str() == "+" ? _("+") : m[1].matched ? _("-") : _("");
+      out.fields[numbered("loyalty cost ", i)]     = sign + from_utf8(m[2].str());
+      out.fields[numbered("level ", i, " text")] = convert_text(m[3].str());
+    } else {
+      out.fields[numbered("level ", i, " text")] = convert_text(line);
+    }
+  }
+}
+
+static const char* const BOX_COUNTS[] = {"one", "two", "three", "four", "five", "six"};
+
+/// The chapters of a saga each have their own text box, but some chapters share one
+static void convert_saga(const std::string& text, FoundCardFace& out) {
+  static const std::regex chapter("([IVX]+(?:, [IVX]+)*) \xE2\x80\x94 (.*)");
+  int boxes = 0;
+  String chapter_boxes, other;
+  for (auto const& line : split_lines(text)) {
+    std::smatch m;
+    if (std::regex_match(line, m, chapter)) {
+      ++boxes;
+      out.fields[numbered("level ", boxes, " text")] = convert_text(m[2].str());
+      std::string chapters = m[1].str();
+      for (auto count = std::count(chapters.begin(), chapters.end(), ',') + 1 ; count > 0 ; --count) {
+        chapter_boxes << boxes << _(",");
+      }
+    } else if (line[0] == '(') {
+      // the template adds this reminder text
+    } else if (boxes > 0 && other.empty() && line.compare(0, 3, "\xE2\x80\xA2") == 0) {
+      // options of the previous chapter
+      out.fields[numbered("level ", boxes, " text")] += _("\n") + convert_text(line);
+    } else {
+      if (!other.empty()) other += _("\n");
+      other += convert_text(line);
+    }
+  }
+  if (!other.empty()) out.fields[_("rule text 2")] = other;
+  if (boxes > 0) out.styling[_("chapter textboxes")] = BOX_COUNTS[min(boxes, 6) - 1];
+  out.styling[_("snap chapter to box")] = chapter_boxes;
+}
+
+/// The levels of a class are separated by the cost to get the next one
+static void convert_class(const std::string& text, FoundCardFace& out) {
+  static const std::regex next_level("(\\{.*\\}): Level \\d+");
+  int level = 1;
+  for (auto const& line : split_lines(text)) {
+    std::smatch m;
+    if (std::regex_match(line, m, next_level)) {
+      ++level;
+      out.fields[numbered("level ", level + 7, " text")] = convert_text(m[1].str() + ":");
+    } else if (line[0] != '(') {
+      String& value = out.fields[numbered("level ", level, " text")];
+      if (!value.empty()) value += _("\n");
+      value += convert_text(line);
+    }
+  }
+  out.styling[_("other options")] = _("class");
+}
+
+/// A case has an ability, a way to solve it, and an ability after that
+static void convert_case(const std::string& text, FoundCardFace& out) {
+  int part = 1;
+  for (auto const& line : split_lines(text)) {
+    if (has_text(line, "To solve \xE2\x80\x94")) part = 2;
+    if (has_text(line, "Solved \xE2\x80\x94"))   part = 3;
+    String& value = out.fields[numbered("level ", part, " text")];
+    if (!value.empty()) value += _("\n");
+    value += convert_text(line);
+  }
+  out.styling[_("other options")] = _("case");
+}
+
+/// The value of the card color field for a card that has these colors, but no mana cost
+static String convert_colors(const json::object& object, const char* key) {
+  static const char* const COLORS[][2] = {{"W","white"}, {"U","blue"}, {"B","black"}, {"R","red"}, {"G","green"}};
+  String out;
+  int count = 0;
+  for (auto const& color : COLORS) {
+    if (!array_contains(object, key, color[0])) continue;
+    if (count++) out += _(", ");
+    out += color[1];
+  }
+  if (count > 1) out += _(", multicolor");
+  return out;
+}
+
+/// Add the values for a face to a card
+/** @param source  The face, or the whole card if there is only one
+ *  @param suffix  What to add to the names of the fields, for example " 2"
+ */
+static void convert_face(const json::object& card, const json::object& source, const String& suffix, bool special_boxes, FoundCardFace& out) {
+  std::string type = get_string(source, "type_line");
+  std::string text = get_string(source, "oracle_text");
+  std::string cost = get_string(source, "mana_cost");
+  auto set = [&](const char* field, const String& value) {
+    if (!value.empty()) out.fields[String(field) + suffix] = value;
+  };
+  set("name", escape(from_utf8(get_string(source, "name"))));
+  set("casting cost", from_utf8(convert_symbol_names(cost)));
+  static const std::string dash = " \xE2\x80\x94 ";
+  size_t pos = type.find(dash);
+  set("super type", escape(from_utf8(type.substr(0, pos))));
+  if (pos != std::string::npos) set("sub type", escape(from_utf8(type.substr(pos + dash.size()))));
+  set("power",     from_utf8(get_string(source, "power")));
+  set("toughness", from_utf8(get_string(source, "toughness")));
+  set("loyalty",   from_utf8(get_string(source, "loyalty")));
+  set("loyalty",   from_utf8(get_string(source, "defense")));
+  // Stars are used for words that are not in italics
+  std::string flavor = get_string(source, "flavor_text");
+  flavor.erase(std::remove(flavor.begin(), flavor.end(), '*'), flavor.end());
+  std::string artist = get_string(source, "artist");
+  set("illustrator", escape(from_utf8(artist.empty() ? get_string(card, "artist") : artist)));
+  // Rarity
+  std::string rarity = get_string(card, "rarity");
+  bool basic = has_text(type, "Basic ") && has_text(type, "Land");
+  if      (basic)             rarity = "basic land";
+  else if (rarity == "mythic") rarity = "mythic rare";
+  else if (rarity == "bonus")  rarity = "special";
+  set("rarity", from_utf8(rarity));
+  if (!basic) set("flavor text", escape(from_utf8(flavor))); // on basic lands it would be on top of the mana symbol
+  // Color, the template only knows it for cards with a mana cost
+  if (cost.empty() && !has_text(type, "Land")) {
+    String colors = convert_colors(source, "color_indicator");
+    if (colors.empty()) colors = convert_colors(source, "colors");
+    if (!colors.empty() && has_text(type, "Artifact")) colors += _(", artifact");
+    set("card color", colors);
+  }
+  // Text
+  std::string name = get_string(source, "name");
+  if (special_boxes && has_text(type, "Planeswalker")) {
+    convert_planeswalker(text, out);
+  } else if (special_boxes && has_text(type, "Saga")) {
+    convert_saga(text, out);
+  } else if (special_boxes && has_text(type, "Class") && has_text(type, "Enchantment")) {
+    convert_class(text, out);
+  } else if (special_boxes && has_text(type, "Case") && has_text(type, "Enchantment")) {
+    convert_case(text, out);
+  } else if (basic && text.size() > 2 && text[0] == '(') {
+    // These have a large mana symbol instead of text
+    static const char* const SYMBOLS[][2] = {{"{W}","white"}, {"{U}","blue"}, {"{B}","black"}, {"{R}","red"}, {"{G}","green"}, {"{C}","colorless"}};
+    for (auto const& symbol : SYMBOLS) {
+      if (has_text(text, symbol[0])) set("watermark", String("mana symbol ") + symbol[1]);
+    }
+  } else {
+    set("rule text", convert_text(text));
+  }
+}
+
+/// Which frame does this card need?
+static String find_stylesheet(const std::string& layout, const std::string& type, bool aftermath) {
+  if (layout == "adventure" || layout == "omen" || layout == "prepare") return _("magic-m15-adventure.mse-style");
+  if (layout == "split") return aftermath ? _("magic-m15-aftermath.mse-style") : _("magic-m15-split-fusable.mse-style");
+  if (layout == "flip")  return _("magic-m15-flip.mse-style");
+  if (has_text(type, "Planeswalker"))   return _("magic-m15-mainframe-planeswalker.mse-style");
+  if (has_text(type, "Battle"))         return _("magic-m15-mainframe-battles.mse-style");
+  if (has_text(type, "Enchantment") && (has_text(type, "Saga") || has_text(type, "Class") || has_text(type, "Case"))) {
+    return _("magic-m15-saga.mse-style");
+  }
+  if (has_text(type, "Emblem"))         return _("magic-m15-emblem.mse-style");
+  if (has_text(type, "Token"))          return _("magic-m15-mainframe-tokens.mse-style");
+  return String();
+}
+
+static String find_image(const json::object& object) {
+  const json::value* images = object.if_contains("image_uris");
+  return images && images->is_object() ? from_utf8(get_string(images->as_object(), "art_crop")) : String();
+}
+
+static FoundCard convert_card(const json::object& card) {
+  FoundCard out;
+  out.found = true;
+  std::string layout = get_string(card, "layout");
+  bool aftermath = array_contains(card, "keywords", "Aftermath");
+  const json::value* faces = card.if_contains("card_faces");
+  if (!faces || !faces->is_array() || faces->as_array().empty()) {
+    FoundCardFace face;
+    face.stylesheet = find_stylesheet(layout, get_string(card, "type_line"), aftermath);
+    face.image_url  = find_image(card);
+    convert_face(card, card, String(), true, face);
+    out.faces.push_back(face);
+  } else if (find_image(card).empty()) {
+    // Each face has its own image, so this card has two sides
+    for (auto const& f : faces->as_array()) {
+      const json::object& source = f.as_object();
+      FoundCardFace face;
+      face.stylesheet = find_stylesheet(std::string(), get_string(source, "type_line"), false);
+      face.image_url  = find_image(source);
+      convert_face(card, source, String(), true, face);
+      out.faces.push_back(face);
+    }
+  } else {
+    // Multiple cards on the same side
+    FoundCardFace face;
+    face.stylesheet = find_stylesheet(layout, get_string(card, "type_line"), aftermath);
+    face.image_url  = find_image(card);
+    // The art of both halves is next to each other in one image
+    if (layout == "split") face.second_image = aftermath ? 0.613 : 0.5;
+    int i = 0;
+    for (auto const& f : faces->as_array()) {
+      if (++i > 4) break;
+      convert_face(card, f.as_object(), i == 1 ? String() : numbered(" ", i), false, face);
+    }
+    out.faces.push_back(face);
+  }
+  return out;
+}
+
+// ----------------------------------------------------------------------------- : Looking up cards
+
+/// Wait before the next request, returns false if the user cancelled
+static bool wait_for_next_request(const DownloadProgressCallback& progress) {
+  for (int waited = 0 ; waited < TIME_BETWEEN_REQUESTS ; waited += 50) {
+    if (progress && !progress(0, -1)) return false;
+    wxMilliSleep(50);
+  }
+  return true;
+}
+
+/// To compare names, ignoring things that are often left out or written in a different way
+static std::string simplify_name(const std::string& name) {
+  std::string out;
+  for (unsigned char c : name) {
+    if (c < 128 && isalnum(c)) out += (char)tolower(c);
+  }
+  return out;
+}
+
+static bool is_name_of(const json::object& card, const String& name) {
+  return has_text(simplify_name(get_string(card, "name")), simplify_name(to_utf8(name)).c_str());
+}
+
+bool find_magic_cards(const vector<CardListEntry>& entries, vector<FoundCard>& out, const DownloadProgressCallback& progress) {
+  out.assign(entries.size(), FoundCard());
+  DownloadDirectory temp;
+  const String filename = temp.path + _("/cards.json");
+  bool first = true;
+  // Look for exact names, many at the same time
+  for (size_t start = 0 ; start < entries.size() ; start += MAX_CARDS_PER_REQUEST) {
+    size_t end = min(entries.size(), start + MAX_CARDS_PER_REQUEST);
+    json::array identifiers;
+    for (size_t i = start ; i < end ; ++i) {
+      json::object identifier;
+      if (!entries[i].set_code.empty() && !entries[i].number.empty()) {
+        identifier["collector_number"] = to_utf8(entries[i].number);
+      } else {
+        identifier["name"] = to_utf8(entries[i].name);
+      }
+      if (!entries[i].set_code.empty()) identifier["set"] = to_utf8(entries[i].set_code);
+      identifiers.push_back(identifier);
+    }
+    if (!first && !wait_for_next_request(progress)) return false;
+    first = false;
+    json::object request;
+    request["identifiers"] = identifiers;
+    String url = String(SCRYFALL_API) + _("/cards/collection");
+    if (!download_files({{url, filename, -1, from_utf8(json::serialize(request))}}, progress)) return false;
+    try {
+      json::value answer = json::parse(read_whole_file(filename));
+      const json::array& missing = answer.at("not_found").as_array();
+      const json::array& cards   = answer.at("data").as_array();
+      // The cards are in the same order as we asked for them
+      size_t next = 0;
+      for (size_t i = start ; i < end ; ++i) {
+        if (std::find(missing.begin(), missing.end(), identifiers[i - start]) != missing.end()) continue;
+        const json::object& card = cards.at(next++).as_object();
+        if (is_name_of(card, entries[i].name)) out[i] = convert_card(card);
+      }
+    } catch (const std::exception&) {
+      throw Error(_("Unexpected answer from ") + url);
+    }
+  }
+  // Look for the rest one by one, this also finds names with small mistakes
+  for (size_t i = 0 ; i < entries.size() ; ++i) {
+    if (out[i].found) continue;
+    if (!wait_for_next_request(progress)) return false;
+    if (wxFileExists(filename)) wxRemoveFile(filename);
+    String url = String(SCRYFALL_API) + _("/cards/named?fuzzy=") + percent_encode(entries[i].name);
+    if (!download_files({{url, filename, -1, String(), true}}, progress)) return false;
+    if (!wxFileExists(filename)) continue;
+    try {
+      out[i] = convert_card(json::parse(read_whole_file(filename)).as_object());
+      out[i].other_printing = !entries[i].set_code.empty();
+    } catch (const std::exception&) {
+      throw Error(_("Unexpected answer from ") + url);
+    }
+  }
+  return true;
+}

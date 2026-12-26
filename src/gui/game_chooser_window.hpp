@@ -22,6 +22,10 @@ bool any_games_installed();
 /** Returns whether a game was installed */
 bool choose_and_install_game(Window* parent);
 
+/// Install packages from the list of installers, together with the packages they depend on.
+/** Throws an Error on failure, returns false if the user cancelled */
+bool install_packages(Window* parent, const vector<String>& names);
+
 /// A window with a button for each game that can be downloaded
 class GameChooserWindow : public wxDialog {
 public:

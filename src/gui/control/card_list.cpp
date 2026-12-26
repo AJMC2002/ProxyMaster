@@ -13,6 +13,7 @@
 #include <gui/set/window.hpp> // for sorting all cardlists in a window
 #include <gui/card_link_window.hpp>
 #include <gui/web_request_window.hpp>
+#include <gui/card_lookup_window.hpp>
 #include <gui/util.hpp>
 #include <gui/add_csv_window.hpp>
 #include <gui/add_json_window.hpp>
@@ -261,6 +262,12 @@ bool CardListBase::doAddJSON() {
     return true;
   }
   return false;
+}
+
+bool CardListBase::doLookUp() {
+  if (!CardLookupWindow::supports(set)) return false;
+  CardLookupWindow wnd(this, set);
+  return wnd.ShowModal() == wxID_OK; // The window adds the cards
 }
 
 bool CardListBase::doBulkModification() {
