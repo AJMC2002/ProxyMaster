@@ -33,6 +33,13 @@ void PackageManager::init() {
     throw Error(_("The MSE data files can not be found, there should be a directory called 'data' with these files. ")
                 _("The expected place to find it in was either ") + wxStandardPaths::Get().GetDataDir() + _(" or ") +
                 wxStandardPaths::Get().GetUserDataDir());
+#ifndef __WXMSW__
+  // Packages are installed for the current user by default, so there has to be a directory to put them in.
+  if (!local.valid()) {
+    wxFileName::Mkdir(wxStandardPaths::Get().GetUserDataDir() + _("/data"), wxS_DIR_DEFAULT, wxPATH_MKDIR_FULL);
+    local.init(true);
+  }
+#endif
   local.deleteEmptyFolders();
   global.deleteEmptyFolders();
 }
@@ -53,6 +60,8 @@ void PackageManager::evictFromCache(const String& name_) {
 
 String PackageManager::cleanFilename(const String& name_) {
   String name = trim(name_);
+  // An absolute path on Linux and macOS also starts with a slash, do not turn that into a relative one.
+  if (starts_with(name,_("/")) && (wxFileExists(name) || wxDirExists(name))) return name;
   while (starts_with(name,_("/"))) name = name.substr(1);
   while (starts_with(name,_(":NO-WARN-DEP:"))) name = name.substr(13);
   return name;
@@ -116,7 +125,8 @@ void PackageManager::findMatching(const String& pattern, vector<PackagedP>& out)
   while (!file.empty()) {
     if (global.checkForPackageFile(file)) {
       PackagedP p = openAny(file, true);
-      if (find(out.begin(), out.end(), p) == out.end()) {
+      // a local package hides the global one with the same name
+      if (find_if(out.begin(), out.end(), [&](const PackagedP& q) { return q->relativeFilename() == p->relativeFilename(); }) == out.end()) {
         out.push_back(p);
       }
     }

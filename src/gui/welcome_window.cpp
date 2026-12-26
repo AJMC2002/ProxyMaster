@@ -9,6 +9,7 @@
 #include <util/prec.hpp>
 #include <gui/welcome_window.hpp>
 #include <gui/util.hpp>
+#include <gui/packages_window.hpp>
 #include <gui/new_window.hpp>
 #include <gui/set/window.hpp>
 #include <util/window_id.hpp>
@@ -38,6 +39,7 @@ WelcomeWindow::WelcomeWindow()
   // init controls
   wxControl* new_set   = new HoverButtonExt(this, ID_FILE_NEW,           load_resource_image(_("welcome_new")),     _BUTTON_("new set"),       _HELP_("new set"));
   wxControl* open_set  = new HoverButtonExt(this, ID_FILE_OPEN,          load_resource_image(_("welcome_open")),    _BUTTON_("open set"),      _HELP_("open set"));
+  wxControl* updates   = new HoverButtonExt(this, ID_FILE_CHECK_UPDATES, load_resource_image(_("welcome_updates")), _BUTTON_("check updates"), _HELP_("check updates"));
   wxControl* open_last = nullptr;
   if (!settings.recent_sets.empty()) {
     const String& filename = settings.recent_sets.front();
@@ -54,6 +56,7 @@ WelcomeWindow::WelcomeWindow()
     s2->Add(new_set,   0, wxALL, 2);
     s2->Add(open_set,  0, wxALL, 2);
     if (open_last) s2->Add(open_last, 0, wxALL, 2);
+    s2->Add(updates,   0, wxALL, 2);
     s2->AddStretchSpacer();
 
     //
@@ -77,6 +80,11 @@ WelcomeWindow::WelcomeWindow()
     s2->Add(s3);
   s1->Add(s2);
   SetSizer(s1);
+#ifdef __WXGTK__
+  // GTK ignores the size given to a window that can't be resized, and makes it as small as possible
+  s1->SetMinSize(520, 380);
+  s1->SetSizeHints(this);
+#endif
 }
 
 void WelcomeWindow::onPaint(wxPaintEvent&) {
@@ -135,6 +143,12 @@ void WelcomeWindow::onNewSet(wxCommandEvent&) {
   close(new_set_window(this));
 }
 
+void WelcomeWindow::onCheckUpdates(wxCommandEvent&) {
+  // Without any games it is not possible to make a set, so it must be possible to install them from here.
+  PackagesWindow wnd(this);
+  wnd.ShowModal();
+}
+
 void WelcomeWindow::onOpenLast(wxCommandEvent&) {
   wxBusyCursor wait;
   assert(!settings.recent_sets.empty());
@@ -159,6 +173,7 @@ BEGIN_EVENT_TABLE(WelcomeWindow, wxFrame)
   EVT_BUTTON         (ID_FILE_NEW,           WelcomeWindow::onNewSet)
   EVT_BUTTON         (ID_FILE_OPEN,          WelcomeWindow::onOpenSet)
   EVT_BUTTON         (ID_FILE_RECENT,        WelcomeWindow::onOpenLast)
+  EVT_BUTTON         (ID_FILE_CHECK_UPDATES, WelcomeWindow::onCheckUpdates)
   EVT_COMBOBOX       (ID_SELECT_LANGUAGE,     WelcomeWindow::onSelectLanguage)
   EVT_PAINT          (                       WelcomeWindow::onPaint)
 //  EVT_IDLE           (                     WelcomeWindow::onIdle)

@@ -141,6 +141,13 @@ private:
         Reader reader(*is, nullptr, _("installers"), true);
         vector<DownloadableInstallerP> installers;
         reader.handle(_("installers"),installers);
+#ifndef __WXMSW__
+        // The application itself is only available for Windows, elsewhere it is updated by other means.
+        for (auto& installer : installers) {
+          auto& packages = installer->packages;
+          packages.erase(remove_if(packages.begin(), packages.end(), [](const PackageDescriptionP& p) { return p->name == mse_package; }), packages.end());
+        }
+#endif
         // done
         wxMutexLocker l(downloadable_installers.lock);
         swap(installers, downloadable_installers.installers);
