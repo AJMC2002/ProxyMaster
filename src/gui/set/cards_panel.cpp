@@ -446,6 +446,7 @@ void CardsPanel::onCommand(int id) {
       break;
     case ID_CARD_ADD:
       set->actions.addAction(make_unique<AddCardAction>(*set));
+      editName();
       break;
     case ID_CARD_ADD_DOUBLE: {
       vector<CardP> cards;
@@ -456,6 +457,7 @@ void CardsPanel::onCommand(int id) {
       cards[0]->linked_relation_1 = "Back Face";
       cards[1]->linked_relation_1 = "Front Face";
       set->actions.addAction(make_unique<AddCardAction>(ADD, *set, cards));
+      editName();
       break;
     }
     case ID_CARD_LOOK_UP:
@@ -545,6 +547,11 @@ void CardsPanel::onCommand(int id) {
       }
     }
   }
+}
+
+void CardsPanel::editName() {
+  editor->updateStyles(false); // to know which fields are visible
+  if (editor->selectIdentifying()) editor->SetFocus();
 }
 
 void CardsPanel::onUnlink(int index) {

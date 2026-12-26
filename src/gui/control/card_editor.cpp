@@ -198,6 +198,16 @@ bool DataEditor::selectPrevious() {
     CompareTabOrder()).base());
 }
 
+bool DataEditor::selectIdentifying() {
+  FOR_EACH(v, viewers) {
+    if (v->getField()->identifying && is_enabled(v)) {
+      select(v.get());
+      return true;
+    }
+  }
+  return false;
+}
+
 void DataEditor::onInit() {
   current_viewer = nullptr;
   current_editor = nullptr;

@@ -130,6 +130,8 @@ private:
   void updateLinkScrollerCap();
   /// Size editor_scroller to fit the editor, but no taller than this panel; adds room for a scroll bar when needed
   void updateEditorScrollerSize();
+  /// Let the user type the name of the selected card
+  void editName();
   /// Unlink the card shown in link slot `index` from the currently selected card
   void onUnlink(int index);
   // before Layout, call updateNotesPosition.

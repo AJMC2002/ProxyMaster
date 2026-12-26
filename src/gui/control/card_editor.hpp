@@ -42,6 +42,9 @@ public:
   /// Select the previous editable editor, returns false if the current editor is the first one
   bool selectPrevious();
   
+  /// Select the field that identifies the card, usually its name. Returns false if there is none
+  bool selectIdentifying();
+  
   bool AcceptsFocus() const override;
   
   /// The next window in the tab order (optional)
