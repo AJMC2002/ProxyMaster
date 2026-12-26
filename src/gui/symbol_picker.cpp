@@ -164,6 +164,8 @@ wxPoint SymbolPicker::findPosition(const wxSize& size, const wxRect& next_to) co
     return wxPoint(avoid.x + avoid.width, min(avoid.y, max_y)); // to the right
   } else if (avoid.y + avoid.height <= max_y) {
     return wxPoint(min(avoid.x, max_x), avoid.y + avoid.height); // below
+  } else if (avoid.x - size.x >= area.x) {
+    return wxPoint(avoid.x - size.x, min(avoid.y, max_y)); // to the left
   } else {
     return wxPoint(min(avoid.x, max_x), max(area.y, avoid.y - size.y)); // above
   }
