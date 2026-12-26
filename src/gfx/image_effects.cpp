@@ -173,6 +173,56 @@ bool mirror_bleed_edge(Image& img, int bleed_x, int bleed_y) {
   return true;
 }
 
+// ----------------------------------------------------------------------------- : Rounded corners
+
+void color_rounded_corners(DC& dc, const wxRect& card, const Color* color) {
+  // The corners are often drawn by the stylesheet, so look at the pixels that were actually drawn
+  const int max_size = min(card.width, card.height) / 12; // corners of real cards are about 1/20 of the width
+  if (max_size < 3) return;
+  const int white = 3 * 255;
+  for (int corner = 0; corner < 4; ++corner) {
+    const bool right = corner & 1, bottom = corner & 2;
+    wxRect rect(right ? card.GetRight() + 1 - max_size : card.x, bottom ? card.GetBottom() + 1 - max_size : card.y, max_size, max_size);
+    Image img = dc.GetAsBitmap(&rect).ConvertToImage();
+    // pixels, counted from the corner of the card
+    auto pixel = [&](int x, int y) {
+      return img.GetData() + 3 * ((bottom ? max_size - 1 - y : y) * max_size + (right ? max_size - 1 - x : x));
+    };
+    auto brightness = [&](int x, int y) { const Byte* p = pixel(x, y); return p[0] + p[1] + p[2]; };
+    // a rounded corner is white, and becomes darker along both edges. This is not the case for cards with a white border
+    // the outline of a field can be on the edge itself, then look a bit further inside
+    int e = 0;
+    while (e < 2 && brightness(e, e) < white - 10) ++e;
+    if (brightness(e, e) < white - 10) continue;
+    int size_x = e, size_y = e;
+    while (size_x < max_size && brightness(size_x, e) > white / 4) ++size_x;
+    while (size_y < max_size && brightness(e, size_y) > white / 4) ++size_y;
+    if (size_x == max_size || size_y == max_size) continue;
+    // the edge is anti aliased, continue a bit to get to the actual color of the border
+    const int end_x = min(max_size - 1, size_x + size_x / 4 + 1), end_y = min(max_size - 1, size_y + size_y / 4 + 1);
+    while (size_x < end_x && brightness(size_x + 1, e) <= brightness(size_x, e)) ++size_x;
+    while (size_y < end_y && brightness(e, size_y + 1) <= brightness(e, size_y)) ++size_y;
+    // inside the corner there must be a border as well, otherwise this is just a white part of a picture
+    if (brightness(size_x / 2 + 1, size_y / 2 + 1) > white / 4) continue;
+    const bool x_darkest = brightness(size_x, e) < brightness(e, size_y);
+    const Byte* b = x_darkest ? pixel(size_x, e) : pixel(e, size_y);
+    const int border = b[0] + b[1] + b[2];
+    const Color target = color ? *color : Color(b[0], b[1], b[2]);
+    // replace the white part of each pixel
+    for (int y = 0; y <= size_y; ++y) {
+      // the area outside a rounded corner is always inside this triangle
+      for (int x = 0; x <= size_x && x * size_y + y * size_x <= size_x * size_y; ++x) {
+        double amount = max(0.0, double(brightness(x, y) - border) / (white - border));
+        Byte* p = pixel(x, y);
+        p[0] = Byte(max(0.0, p[0] - amount * (255 - target.Red())));
+        p[1] = Byte(max(0.0, p[1] - amount * (255 - target.Green())));
+        p[2] = Byte(max(0.0, p[2] - amount * (255 - target.Blue())));
+      }
+    }
+    dc.DrawBitmap(Bitmap(img), rect.x, rect.y);
+  }
+}
+
 // ----------------------------------------------------------------------------- : Blurring
 
 Byte blur_pixel_alpha(Byte* in, int x, int y, int width, int height, int center_weight) {

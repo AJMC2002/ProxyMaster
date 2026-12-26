@@ -60,8 +60,6 @@ private:
   DECLARE_EVENT_TABLE();
 
   void onPaint(wxPaintEvent&);
-  /// Make the white area outside the rounded corners of the card look like the window behind it
-  void blendCorners(DC& dc);
 
   void onClick(wxMouseEvent&);
 

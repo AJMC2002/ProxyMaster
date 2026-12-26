@@ -14,6 +14,7 @@
 #include <data/card.hpp>
 #include <data/stylesheet.hpp>
 #include <render/card/viewer.hpp>
+#include <gfx/gfx.hpp>
 #include <wx/display.h>
 #include <wx/paper.h>
 #include <wx/print.h>
@@ -324,6 +325,8 @@ void CardsPrintout::drawCard(DC& dc, PrintJob::CardLayout& card_layout) {
   bufferDC.SetDeviceOrigin(0,0);
   /// add print bleed edge
   if (bleed > 0) {
+    // otherwise the white corners would still be visible after cutting
+    color_rounded_corners(bufferDC, wxRect(bleed, bleed, width - 2 * bleed - 1, height - 2 * bleed - 1));
     auto left_rect = wxRect(bleed + 1, bleed, bleed, height - 2 * bleed);
     Image left_border = bufferDC.GetAsBitmap(&left_rect).ConvertToImage();
     bufferDC.DrawBitmap(left_border.Mirror(true), 0, bleed);
