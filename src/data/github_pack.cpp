@@ -13,8 +13,10 @@
 #include <util/error.hpp>
 #include <util/file_utils.hpp>
 #include <util/io/package_manager.hpp>
+#include <util/version.hpp>
 #include <wx/filename.h>
 #include <wx/stdpaths.h>
+#include <wx/webrequest.h>
 #include <boost/json.hpp>
 #include <regex>
 
@@ -31,6 +33,33 @@ static bool is_safe_path(const String& path) {
     if (end == String::npos) return true;
     start = end + 1;
   }
+}
+
+// ----------------------------------------------------------------------------- : File sizes
+
+map<String, long long> github_file_sizes(const String& raw_url) {
+  map<String, long long> sizes;
+  // https://raw.githubusercontent.com/OWNER/REPOSITORY/refs/heads/BRANCH/FILE
+  static const std::regex pattern("https://raw\\.githubusercontent\\.com/([^/]+/[^/]+)/refs/heads/([^/]+)/[^/]+");
+  std::smatch match;
+  std::string url = raw_url.utf8_string();
+  if (!std::regex_match(url, match, pattern)) return sizes;
+  try {
+    String api_url = String::FromUTF8("https://api.github.com/repos/" + match[1].str() + "/git/trees/" + match[2].str());
+    wxWebRequestSync request = wxWebSessionSync::GetDefault().CreateRequest(api_url);
+    if (!request.IsOk()) return sizes;
+    request.SetHeader(_("User-Agent"), _("ProxyMaster/") + app_version.toString());
+    if (!request.Execute() || request.GetResponse().GetStatus() != 200) return sizes;
+    boost::json::value list = boost::json::parse(request.GetResponse().AsString().utf8_string());
+    for (auto const& item : list.at("tree").as_array()) {
+      if (item.at("type").as_string() != "blob") continue;
+      auto const& path = item.at("path").as_string();
+      sizes[String::FromUTF8(path.data(), path.size())] = item.at("size").to_number<long long>();
+    }
+  } catch (const std::exception&) {
+    sizes.clear(); // they are only shown to the user, everything works without them
+  }
+  return sizes;
 }
 
 // ----------------------------------------------------------------------------- : GitHubPack
