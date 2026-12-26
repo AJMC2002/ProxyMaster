@@ -87,41 +87,28 @@ private:
   FilterCtrl*   stylesheet_filter;
   String        stylesheet_filter_value;
 
-  wxButton*     ok_button, *cancel_button;
-
-  wxButton*     find_online_button;
-  wxStaticText* find_online_status_text;
-  bool          searching_online = false;
-  bool          auto_installing  = false;
+  wxButton*     download_button;
+  wxStaticText* download_status;          ///< Can the missing package be downloaded?
+  bool          waiting_for_list = false; ///< Waiting for the list of things that can be downloaded?
   String        failed_name;
   String        failed_dep; // non-empty if failed_name was found but this dependency of it wasn't
-
-  // --------------------------------------------------- : background install
-  
-  // Download+install on a background thread
-  class InstallThread;
-
-  enum InstallState { INSTALL_DOWNLOADING, INSTALL_INSTALLING, INSTALL_SUCCESS, INSTALL_FAILURE };
-
-  wxMutex           install_mutex;
-  InstallState      install_state = INSTALL_DOWNLOADING; // guarded by install_mutex
-  unique_ptr<Error> install_error;                       // guarded by install_mutex
+  wxTimer       timer;
 
   // --------------------------------------------------- : events
   
   void onStyleSheetSelect  (wxCommandEvent&);
   void onStyleSheetActivate(wxCommandEvent&);
   void onStylesheetFilterUpdate(wxCommandEvent&);
-  void onFindOnline(wxCommandEvent&);
+  void onDownload(wxCommandEvent&);
   virtual void OnOK(wxCommandEvent&);
   
   void onUpdateUI(wxUpdateUIEvent&);
-  void onIdle(wxIdleEvent&);
-  void onClose(wxCloseEvent&);
-  void onCharHook(wxKeyEvent&);
+  void onTimer(wxTimerEvent&);
 
-  void tryAutoInstall();
-  void pollAutoInstall();
+  /// The package that must be downloaded to be able to open the set
+  const String& missingPackage() const { return failed_dep.empty() ? failed_name : failed_dep; }
+  /// Tell the user whether the missing package can be downloaded
+  void updateDownloadStatus();
 
   void done();
 };

@@ -22,7 +22,7 @@ menu:
 	export images:						All Card I&mages...
 	export apprentice:					&Apprentice...
 	export mws:							Magic &Workstation...
-	check updates:						&Games and Card Frames...
+	check updates:						&Manage Downloads...
 	print preview:						Print Pre&view...
 	print:								&Print...	Ctrl+P
 	reload data:						Reload Data	Ctrl+F5
@@ -171,7 +171,7 @@ help:
 	look up cards:						Add existing Magic cards by name, or from a decklist
 	add card csv:						Add cards from a Comma Separated Values or Tab Separated Values file
 	add card json:						Add cards from a JSON file
-	check updates:						Add, update or remove games and card frames.
+	check updates:						Add, update or remove card frames, symbols and games
 	print preview:						Shows cards as they will be printed
 	print:								Print cards from this set
 	reload data:						Reload all template files (game and style) as well as the set.
@@ -595,18 +595,14 @@ label:
 
 	# stylesheet not found dialog
 	stylesheet not found:
-		The set you are trying to open uses the stylesheet "%s".
-		This stylesheet is not found on your system.
-		Please select an alternative, or look for it online.
+		This set uses the card frame "%s", which is not installed.
+		You can download it, or choose another card frame below.
 	stylesheet dep not found:
-		The set you are trying to open uses the stylesheet "%s".
-		This stylesheet was found, but one of its dependencies "%s"
-		was not. Please select an alternative, or look for it online.
-	searching online:					Searching online...
-	searching online fail:				Not found online
-	found online downloading:			Found online! Downloading...
-	found online installing:			Found online! Installing...
-	found online fail:					Installation failed
+		This set uses the card frame "%s".
+		It is installed, but it also needs "%s", which is not.
+		You can download that, or choose another card frame below.
+	missing can be downloaded:			%s can be downloaded, together with everything it needs.
+	missing can't be downloaded:		It is not in the list of downloads, so please choose another card frame.
 
 	# preferences dialog
 	language:							Language
@@ -729,10 +725,74 @@ label:
 	auto replace:						Replace
 
 	# packages dialog
-	package name:						Package
+	packages explanation:				Check what you want to have and uncheck what you don't need. Nothing changes until you press Apply.
+	install from file explanation:		These things are in the file. Uncheck what you don't need, and press Install.
+	search packages:					Search
+	show packages:						Show:
+	show all packages:					Everything
+	show installed packages:			Installed
+	show package updates:				Updates
+	show package changes:				Selected changes
+	package name:						Name
+	package size:						Download
 	package status:						Status
-	package action:						Action
-	awaiting package list:				(Waiting for package list from internet)
+	awaiting package list:				Getting the list of downloads from the internet...
+	no package list:					The list of downloads could not be loaded, so only what is installed is shown. Is there an internet connection?
+	no package updates:					Everything that is installed is up to date.
+	one package update:					There is an update for something that is installed.
+	package updates available:			There are updates for %s things that are installed.
+	no packages found:					Nothing found
+	frames installed:					%s of %s card frames installed
+	all frames installed:				%s card frames installed
+	packages installed:					%s of %s installed
+	all packages installed:				%s installed
+	one update:							1 update
+	updates:							%s updates
+	packages selected:					%s selected
+
+	# groups in the packages dialog
+	other games:						Other
+	card frames:						Card frames
+	outdated card frames:				Outdated card frames
+	symbols:							Symbols
+	overlays:							Foils and overlays
+	export formats:						Export formats
+	shared parts:						Shared parts
+	languages:							Languages
+	game description:					Everything to make cards for %s.
+	card frames description:			The looks you can choose for a card. Download only the ones you want to use. The symbols and shared parts that a frame needs are added automatically.
+	outdated card frames description:	Card frames that have been replaced by better ones. You only need them to open old sets.
+	symbols description:				Mana costs and other symbols in different styles. Card frames bring their own symbols, more are only needed to use another style.
+	overlays description:				Foil effects and decorations to put on top of a card.
+	export formats description:			Ways to save a set for other programs and websites.
+	shared parts description:			Technical parts that card frames have in common. They are added automatically when a card frame needs them.
+	languages description:				Languages for the menus and windows. They come with ProxyMaster.
+	program description:				The program itself.
+	card frame for:						Card frame for %s
+	outdated card frame for:			Card frame for %s, replaced by a better one
+	symbols for:						Symbols for %s
+	overlay for:						Foil or overlay for %s
+	export format for:					Export format for %s
+	shared part for:					Shared part for %s, added automatically when a card frame needs it
+
+	# selected package in the packages dialog
+	package version:					Installed version: %s
+	package versions:					Installed version: %s, newest version: %s
+	package download size:				Download: %s
+	group download size:				Download size of everything that is not installed: %s
+	package also needs:					Also needs: %s
+	package needed by:					Will be installed because it is needed by: %s
+	package removed with:				Will be removed because it needs something that will be removed.
+
+	# what will happen in the packages dialog
+	no package changes:					No changes selected.
+	packages to install:				%s to install
+	packages to update:					%s to update
+	packages needed:					%s more needed for those
+	packages to remove:					%s to remove
+	to download:						%s to download.
+	at least to download:				At least %s to download.
+	package changes done:				Done. Installed or updated: %s, removed: %s.
 	downloading package list:			Looking up what to download
 	downloading game:					Downloading %s
 	downloading dictionary:				Downloading a dictionary to check the spelling
@@ -743,18 +803,18 @@ label:
 		They are made by the Magic Set Editor community, and are downloaded from GitHub.
 	game size:							%s MB to download, %s MB on disk
 
-	package conflicts:					conflicting modifications
-	package modified:					local modifications
-	package updates:					updates available
-	package installed:					installed
-	package installable:				not installed
-	install package:					install
-	reinstall package:					reinstall
-	upgrade package:					update
-	remove package:						remove
+	package conflicts:					Conflicting modifications
+	package modified:					Local modifications
+	package updates:					Update available
+	package installed:					Installed
+	package will be installed:			Will be installed
+	package is needed:					Needed, will be installed
+	package will be updated:			Will be updated
+	package will be reinstalled:		Will be reinstalled
+	package will be removed:			Will be removed
 	updates found:
-		Updates have been found.
-		Would you like to open the package manager?
+		There are updates for things that you have installed.
+		Do you want to see them?
 
 	downloading updates:				Downloading packages (%s of %s)
 	downloaded updates:					Downloaded %s of %s (%s%%)
@@ -766,12 +826,7 @@ label:
 	updating cards:						Updating Cards...
 	current package:					Current package: %s
 
-	installed version:					Installed version:
-	installable version:				Latest version:
-	installer size:						Size:
-	installer status:					Status:
-	folder name:						Folder name:
-	no version:							-
+	no version:							none
 
 	load image:							Double click to load image
 	edit symbol:						Double click to edit symbol
@@ -822,7 +877,7 @@ button:
 	# welcome
 	new set:							New set
 	open set:							Open set
-	check updates:						Get card frames
+	check updates:						Manage downloads
 	last opened set:					Last opened set
 
 	# preferences
@@ -903,23 +958,25 @@ button:
 	close:								&Close
 
 	# packages window
-	keep package:						Keep As Is
-	don't install package:				&Don't Install
 	install package:					&Install
 	upgrade package:					&Update
 	reinstall package:					Re&install
 	remove package:						&Remove
-	keep group:							Keep Group As Is
-	install group:						&Install/Update Group
-	upgrade group:						&Update Group
-	remove group:						&Remove Group
-	uninstall anyway:					Uninstall anyway
-	abort:								Abort
+	install group:						&Install All
+	upgrade group:						&Update All
+	remove group:						&Remove All
+	undo package change:				U&ndo
+	select all updates:					&Select All Updates
+	try again:							&Try Again
+	apply package changes:				&Apply
+	install packages:					&Install
+	uninstall anyway:					Remove Anyway
+	abort:								Remove Nothing
 
 	# stylesheet not found dialog
-	find package online:				Search Online
+	download missing:					&Download It
 	add game:							Add Another Game...
-	choose frames:						Choose Card Frames Myself...
+	choose frames:						Manage Downloads...
 	download fonts:						Also download the fonts used on the cards
 	look up cards:						&Add Cards
 	look up images:						Also download the art
@@ -943,7 +1000,7 @@ title:
 	save image:							Save Image
 	updates available:					Updates Available
 	save changes:						Save Changes?
-	select stylesheet:					Select Stylesheet
+	select stylesheet:					Card Frame Not Installed
 	link cards:							Link Cards To Selected Card
 	bulk modify:						Bulk Card Modification
 	web request:						Emitting Web Request
@@ -994,7 +1051,8 @@ title:
 	auto replaces:						Auto Replace
 
 	# package update
-	packages window:					Games and Card Frames
+	packages window:					Manage Downloads
+	install from file:					Install From File
 	installing updates:					Installing
 	choose game:						Choose a Game
 	cannot create file:					Cannot create file
@@ -1098,7 +1156,7 @@ error:
 		
 		%s
 	can't download fonts:
-		The game is ready to use, but its fonts could not be downloaded. Another font is used on the cards instead.
+		Everything is installed, but the fonts for the cards could not be downloaded. Another font is used on the cards instead.
 		
 		%s
 	package out of date:				The package '%s' (version %s) is out of date, version %s is required.
@@ -1111,11 +1169,9 @@ error:
 		  Card: %s
 	write to read only:					Trying to write to file that has been declared read only: '%s'
 	uninstall read only:
-		The package '%s' contains the following read only files:
+		%s has files that are meant for your own changes:
 		%s
-		These files usually hold custom addons written by users.
-		If you have modified these files, you may want to
-		back them up before uninstalling this package.
+		They are removed as well. If you have changed them, make a copy first.
 	unable to open output file:			Error while saving, unable to open output file
 	unable to store file:				Error while saving, unable to store file
 	nested folder:
@@ -1282,9 +1338,8 @@ error:
 		Removing them can not be undone.
 		
 		Do you want to continue?
-	install packages successful:		%s package(s) were successfully installed.
-	remove packages successful:			%s package(s) were successfully removed.
-	change packages successful:			%s package(s) were successfully changed.
+	some packages not changed:			%s packages could not be changed.
+	missing dependencies:				These can't be installed, because they need something that is not in the list:%s
 	updating cards:						Updating Cards.
 
 	cannot create file:					Can not create file '%s', continue installation?

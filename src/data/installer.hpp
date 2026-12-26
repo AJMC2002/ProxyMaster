@@ -95,10 +95,14 @@ public:
   DownloadableInstaller(const InstallerP& installer);
   ~DownloadableInstaller();
   
+  /// Forget a downloaded installer and remove its temporary file, it can be downloaded again
+  void unload();
+  
   InstallerP installer;      ///< The installer, if it is loaded
   String     installer_url;  ///< The URL where the installer can be found
   String     installer_file; ///< The temp file where the installer can be found (after downloading)
   bool       downloadable;   ///< Is the installer downloadable (in)directly from that url?
+  long long  size = -1;      ///< Size of the download in bytes, or -1 if it is not known
   vector<PackageDescriptionP> packages; ///< Packages provided by this installer
   
   DECLARE_REFLECTION();
@@ -195,6 +199,31 @@ void merge(InstallablePackages& installed, const DownloadableInstallerP& install
  *  action may be PACKAGE_NOTHING to clear the action
  */
 bool set_package_action(InstallablePackages& packages, const InstallablePackageP& package, PackageAction action);
+
+/// Find a package by name in a sorted list, returns null if it is not in there
+InstallablePackageP find_package(const InstallablePackages& packages, const String& name);
+
+/// The things the user wants to install and remove.
+/** The actions of all packages are determined from these choices, also those of the packages that are
+ *  needed by the chosen ones. The packages that were not chosen have a nonzero 'automatic'.
+ */
+class PackageChoices {
+public:
+  PackageChoices(PackageAction where) : where(where) {}
+  
+  /// Choose to install or remove some packages, or use PACKAGE_ACT_NOTHING to leave them as they are.
+  /** If there is a conflict with earlier choices, the new ones win.
+   *  Returns the names of packages for which it is not possible, because they need something that can't be found.
+   */
+  vector<String> choose(InstallablePackages& packages, const InstallablePackages& which, PackageAction action);
+  /// Set the actions of the packages, for when the list of packages has changed
+  vector<String> apply(InstallablePackages& packages);
+  void clear() { choices.clear(); }
+  
+private:
+  PackageAction where; ///< Where to install?
+  vector<pair<String, PackageAction>> choices; ///< In the order in which they were made
+};
 
 // ----------------------------------------------------------------------------- : Program package
 
