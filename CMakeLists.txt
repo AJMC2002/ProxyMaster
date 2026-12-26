@@ -179,6 +179,9 @@ if(UNIX AND NOT APPLE)
   install(FILES COPYING DESTINATION "${CMAKE_INSTALL_DOCDIR}")
 endif()
 
+# Code checks
+include(cmake/Lint.cmake)
+
 # Test suite
 include(test/tests.cmake)
 

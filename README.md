@@ -158,6 +158,20 @@ To make the portable release with Docker:
 docker build --platform=linux/amd64 -f packaging/linux/portable/Dockerfile --output type=local,dest=dist .
 ```
 
+### Checking the code
+
+`nix develop` also has clang-tidy and clang-format. Use them through the build folder:
+
+```
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+ninja -C build lint
+ninja -C build format
+```
+
+ * `lint` checks all code with clang-tidy, which takes a few minutes. The checks are in `.clang-tidy`. Set `-DLINT_JOBS=` to use more or fewer processes, each needs up to 1 GB of memory.
+ * `format` formats the lines you changed since the last commit with clang-format, and `format-check` only shows what it would change. To compare with a branch instead, use `-DFORMAT_BASE=main`. Don't format whole files, that makes it hard to merge changes from upstream.
+ * `nix flake check` builds the program, runs the tests and runs the lint.
+
 ## Building on Mac OS
 
  * Install the dependencies; for example, using Homebrew: (Note: Tested with boost 1.92.0, wxmac (wxwidgets) 3.3.3, hunspell 1.7.3, cmake 4.4.2, dylibbundler 1.0.5.)

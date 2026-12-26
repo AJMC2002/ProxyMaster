@@ -1,0 +1,44 @@
+# Close to the style the code already has. Use it for new and changed code only: "ninja format" does that.
+# Don't format whole files, that removes hand made alignment and makes it hard to merge changes from upstream.
+BasedOnStyle: LLVM
+Standard: c++17
+LineEnding: DeriveLF
+IndentWidth: 2
+ColumnLimit: 0
+AccessModifierOffset: -2
+PointerAlignment: Left
+SortIncludes: Never
+ReflowComments: Never
+FixNamespaceComments: false
+MaxEmptyLinesToKeep: 2
+KeepEmptyLines: {AtStartOfBlock: true, AtStartOfFile: true, AtEndOfFile: false}
+AllowShortFunctionsOnASingleLine: All
+AllowShortIfStatementsOnASingleLine: AllIfsAndElse
+AllowShortLoopsOnASingleLine: true
+AllowShortBlocksOnASingleLine: Always
+AllowShortCaseLabelsOnASingleLine: true
+AllowShortEnumsOnASingleLine: true
+BreakConstructorInitializers: BeforeComma
+ConstructorInitializerIndentWidth: 2
+PackConstructorInitializers: Never
+BreakInheritanceList: BeforeColon
+BreakTemplateDeclarations: Leave
+ContinuationIndentWidth: 2
+AlignAfterOpenBracket: DontAlign
+AlignOperands: DontAlign
+AlignEscapedNewlines: DontAlign
+AlignTrailingComments: {Kind: Leave}
+IndentPPDirectives: Leave
+IndentCaseLabels: true
+Cpp11BracedListStyle: true
+SpacesBeforeTrailingComments: 1
+SeparateDefinitionBlocks: Leave
+EmptyLineBeforeAccessModifier: Leave
+EmptyLineAfterAccessModifier: Leave
+BreakStringLiterals: false
+BreakBeforeBinaryOperators: None
+SpaceAfterTemplateKeyword: true
+ForEachMacros: [FOR_EACH, FOR_EACH_CONST, FOR_EACH_REVERSE, FOR_EACH_CONST_REVERSE, FOR_EACH_2, FOR_EACH_2_CONST]
+IfMacros: [TYPE_CASE, TYPE_CASE_]
+SpaceBeforeParens: ControlStatementsExceptControlMacros
+AlignConsecutiveShortCaseStatements: {Enabled: true}
