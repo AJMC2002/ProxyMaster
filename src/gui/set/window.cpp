@@ -38,6 +38,7 @@
 #include <data/format/formats.hpp>
 #include <data/action/value.hpp>
 #include <data/action/set.hpp>
+#include <wx/display.h>
 
 // ----------------------------------------------------------------------------- : Constructor
 
@@ -178,7 +179,8 @@ SetWindow::SetWindow(Window* parent, const SetP& set)
   }
   current_panel->Layout();
 
-  SetSize(settings.set_window_width, settings.set_window_height);
+  wxSize screen = wxDisplay(this).GetClientArea().GetSize();
+  SetSize(min((int)settings.set_window_width, screen.x), min((int)settings.set_window_height, screen.y));
   if (settings.set_window_maximized) {
     Maximize();
   }
