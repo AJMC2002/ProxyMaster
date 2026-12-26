@@ -11,7 +11,7 @@ cp -R share/. "$prefix/share/"
 # A desktop session doesn't always have ~/.local/bin in its PATH, so use the full path.
 # Paths with characters that need escaping in a desktop file keep the plain command.
 case $prefix in
-  *[!A-Za-z0-9/._\ +@:,=-]*) echo "Add $prefix/bin to your PATH to use the application menu" ;;
+  *[!A-Za-z0-9/._\ +@:,=\(\)-]*) echo "Add $prefix/bin to your PATH to use the application menu" ;;
   *) sed "s|^Exec=proxymaster|Exec=\"$prefix/bin/proxymaster\"|" share/applications/proxymaster.desktop \
        > "$prefix/share/applications/proxymaster.desktop" ;;
 esac
