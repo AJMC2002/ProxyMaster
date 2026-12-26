@@ -294,7 +294,7 @@ void PackageDirectory::deleteEmptyFolders() {
 }
 
 String PackageDirectory::name(const String& name) const {
-  return directory + _("/") + name;
+  return find_ignoring_case(directory, name);
 }
 
 bool PackageDirectory::exists(const String& filename) const {

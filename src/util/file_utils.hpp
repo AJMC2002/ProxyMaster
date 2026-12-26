@@ -20,6 +20,11 @@ String normalize_filename(const String& filename);
 /// Normalize a filename as much as possible, for files in packages.
 String normalize_internal_filename(const String& filename);
 
+/// Find a file or directory inside a directory, ignoring differences in upper/lower case.
+/** Many packages are made on Windows, where a different case is not a problem.
+ *  Returns dir + "/" + name with the case that is used on disk, or unchanged if there is no such file. */
+String find_ignoring_case(const String& dir, const String& name);
+
 /// Should a file with the given name be ignored in packages?
 /** true for hidden OS and version control files */
 bool ignore_file(const String& name);

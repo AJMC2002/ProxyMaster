@@ -203,9 +203,9 @@ bool Package::contains(const String& file) {
     // written to this file, open the temp file
     retry_io([&]{ stream = make_unique<wxFileInputStream>(it->second.tempName); return stream->IsOk(); });
   }
-  else if (wxFileExists(filename + _("/") + file)) {
+  else if (wxFileExists(find_ignoring_case(filename, file))) {
     // a file in directory package
-    retry_io([&]{ stream = make_unique<wxFileInputStream>(filename + _("/") + file); return stream->IsOk(); });
+    retry_io([&]{ stream = make_unique<wxFileInputStream>(find_ignoring_case(filename, file)); return stream->IsOk(); });
   }
   else if (wxFileExists(filename) && it != files.end() && it->second.zipEntry) {
     // a file in a zip archive
@@ -244,9 +244,9 @@ unique_ptr<wxInputStream> Package::openIn(const String& file) {
   if (it != files.end() && it->second.wasWritten()) {
     // written to this file, open the temp file
     retry_io([&]{ stream = make_unique<wxFileInputStream>(it->second.tempName); return stream->IsOk(); });
-  } else if (wxFileExists(filename+_("/")+file)) {
+  } else if (wxFileExists(find_ignoring_case(filename, file))) {
     // a file in directory package
-    retry_io([&]{ stream = make_unique<wxFileInputStream>(filename+_("/")+file); return stream->IsOk(); });
+    retry_io([&]{ stream = make_unique<wxFileInputStream>(find_ignoring_case(filename, file)); return stream->IsOk(); });
   } else if (wxFileExists(filename) && it != files.end() && it->second.zipEntry) {
     // a file in a zip archive
     retry_io([&]{ stream = make_unique<ZipFileInputStream>(filename, it->second.zipEntry); return stream->IsOk(); });
@@ -328,9 +328,9 @@ String Package::absoluteName(const LocalFileName& file) {
   if (it->second.wasWritten()) {
     // written to this file, return the temp file
     return it->second.tempName;
-  } else if (wxFileExists(filename + _("/") + file.fn)) {
+  } else if (wxFileExists(find_ignoring_case(filename, file.fn))) {
     // dir package
-    return filename + _("/") + file.fn;
+    return find_ignoring_case(filename, file.fn);
   } else {
     // assume zip package
     return filename + _("\1") + file.fn;

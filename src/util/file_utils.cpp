@@ -30,6 +30,36 @@ String normalize_internal_filename(const String& name) {
   return ret;
 }
 
+String find_ignoring_case(const String& dir, const String& name) {
+  String full = dir + _("/") + name;
+#ifndef __WXMSW__
+  if (name.empty() || wxFileExists(full) || wxDirExists(full)) return full;
+  // Look for each part of the path
+  String path = dir;
+  size_t start = 0;
+  while (start < name.size()) {
+    size_t end = min(name.find_first_of(_("/\\"), start), name.size());
+    String part = name.substr(start, end - start);
+    start = end + 1;
+    if (part.empty()) continue;
+    String found = path + _("/") + part;
+    if (!wxFileExists(found) && !wxDirExists(found)) {
+      if (!wxDirExists(path)) return full;
+      wxDir d(path);
+      String f;
+      bool ok = d.IsOpened() && d.GetFirst(&f, _(""), wxDIR_FILES | wxDIR_DIRS | wxDIR_HIDDEN);
+      while (ok && f.CmpNoCase(part) != 0) ok = d.GetNext(&f);
+      if (!ok) return full;
+      found = path + _("/") + f;
+    }
+    path = found;
+  }
+  return path;
+#else
+  return full;
+#endif
+}
+
 bool ignore_file(const String& name) {
   // Files that are never part of a package,
   // i.e. random stuff the OS file manager dumps without being asked
