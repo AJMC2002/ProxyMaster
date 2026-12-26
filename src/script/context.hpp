@@ -95,7 +95,7 @@ public:// public for FOR_EACH
   };
   /// Record of a variable binding that is being shadowed (overwritten) by another binding
   struct Binding {
-    Variable      variable; ///< Name of the overwritten variable.
+    Variable      variable = (Variable)0; ///< Name of the overwritten variable.
     VariableValue value;    ///< Old value of that variable.
   };
 private:

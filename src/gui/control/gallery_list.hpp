@@ -80,8 +80,8 @@ protected:
   struct SubColumn {
     wxPoint offset;
     wxSize  size;
-    bool    can_select;
-    size_t  selection;
+    bool    can_select = false;
+    size_t  selection = 0UL;
   };
   vector<SubColumn> subcolumns;
   

@@ -91,7 +91,7 @@ DropDownList::DropDownList(Window* parent, bool is_submenu, ValueViewer* viewer)
   wxClientDC dc(this);
   dc.SetFont(*wxNORMAL_FONT);
   int h;
-  dc.GetTextExtent(_("X"), 0, &h);
+  dc.GetTextExtent(_("X"), nullptr, &h);
   item_size.height = h + 2.0;
 }
 

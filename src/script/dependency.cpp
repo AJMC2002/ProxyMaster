@@ -93,7 +93,7 @@ private:
 
 // Utility class: a jump that has been postponed
 struct Context::Jump {
-  const Instruction*   target;      ///< Target of the jump
+  const Instruction*   target = nullptr;      ///< Target of the jump
   vector<ScriptValueP> stack_top;   ///< The top part of the stack, everything local to the current call
   vector<Binding>      bindings;    ///< The bindings made up to this point in the current scope
 };

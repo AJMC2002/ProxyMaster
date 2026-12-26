@@ -497,7 +497,7 @@ boost::json::object mse_to_json(const PackTypeP& pack) {
   write(packv, "select",     pack->select);
   write(packv, "filter",     pack->filter);
   boost::json::array itemsv;
-  for (auto item : pack->items) {
+  for (auto const& item : pack->items) {
     itemsv.emplace_back(mse_to_json(item));
   }
   packv.emplace("items", itemsv);

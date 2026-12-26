@@ -114,7 +114,7 @@ public:
   
   vector<GraphAxisP>        axes;    ///< The axes in the data
   vector<GraphDataElement*> values;  ///< All elements, with the group number for each axis, or -1
-  UInt                      size;    ///< Total number of elements
+  UInt                      size = 0U;    ///< Total number of elements
   
   /// Create a cross table for two axes
   void crossAxis(size_t axis1, size_t axis2, vector<UInt>& out) const;
@@ -216,8 +216,8 @@ public:
   bool findItem(const RealPoint& pos, const RealRect& screen_rect, bool tight, vector<int>& out) const override;
   void setData(const GraphDataP& d) override;
 protected:
-  UInt max_value;
-  double max_value_x, max_value_y; ///< highest sum of two adjacent scaled values (radii)
+  UInt max_value = 0U;
+  double max_value_x = 0.0, max_value_y = 0.0; ///< highest sum of two adjacent scaled values (radii)
   static double scale(double x); ///< nonlinear scaling
 };
 
@@ -265,7 +265,7 @@ public:
   void setData(const GraphDataP& d) override;
 private:
   mutable RealSize size, item_size;
-  mutable double label_width;
+  mutable double label_width = 0.0;
   Alignment alignment;
   vector<pair<String,String>> values;
 };
@@ -289,7 +289,7 @@ public:
   int findItem(const RealPoint& pos, const RealRect& screen_rect, bool tight) const override;
 private:
   Direction direction;
-  int levels;
+  int levels = 0;
   bool rotate;
   DrawLines draw_lines;
   bool label;

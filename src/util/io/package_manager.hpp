@@ -98,7 +98,7 @@ public:
   void loadDatabase();
   void saveDatabase();
 private:
-  bool   is_local;
+  bool   is_local = false;
   String directory;
   vector<PackageVersionP> packages; // sorted by name
   
@@ -245,7 +245,7 @@ public:
     {}
     String     file;
     DateTime   time;
-    FileStatus status;
+    FileStatus status = FILE_UNCHANGED;
     inline bool operator < (const FileInfo& f) const { return file < f.file; }
   };
 private:

@@ -279,7 +279,6 @@ static void convert_face(const json::object& card, const json::object& source, c
     set("card color", colors);
   }
   // Text
-  std::string name = get_string(source, "name");
   if (special_boxes && has_text(type, "Planeswalker")) {
     convert_planeswalker(text, out);
   } else if (special_boxes && has_text(type, "Saga")) {

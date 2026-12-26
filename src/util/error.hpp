@@ -38,7 +38,7 @@ class InternalError : public Error {
 public:
   InternalError(const String& str);
   // not all internal errors are fatal, but we had still better warn the user about them.
-  virtual bool is_fatal() const { return true; }
+  bool is_fatal() const override { return true; }
 };
 
 // ----------------------------------------------------------------------------- : File errors
@@ -94,7 +94,7 @@ public:
   /// Filename the error was in, or an empty string
   String filename;
   /// Return the error message
-  virtual String what() const; 
+  String what() const override; 
 };
 
 /// Multiple parse errors in a script

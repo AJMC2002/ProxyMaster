@@ -21,9 +21,9 @@ struct TextViewer::Line {
   LineBreak      break_after;               ///< Is there a saparator after this line?
   optional<Alignment> alignment;            ///< Alignment of this line
   bool           justifying;                ///< Is the text justified? Only true when *really* justifying.
-  double         margin_left_after_bullet;  ///< Left margin including the margin tag and bullet point
-  double         margin_left_before_bullet; ///< Left margin including the margin tag but just before the bullet point
-  double         margin_right;              ///< Right margin
+  double         margin_left_after_bullet = 0.0;  ///< Left margin including the margin tag and bullet point
+  double         margin_left_before_bullet = 0.0; ///< Left margin including the margin tag but just before the bullet point
+  double         margin_right = 0.0;              ///< Right margin
   bool           bullet;                    ///< Does this line start with a bullet point?
   double         mask_left;                 ///< Leftmost x the mask allows on this line's row (before margins)
   double         mask_right;                ///< Rightmost x the mask allows on this line's row (before margins)
@@ -628,7 +628,7 @@ void TextViewer::prepareLinesTryScales(RotatedDC& dc, const String& text, const 
     scale = min_scale;
     chars.clear();
     elements.getCharInfo(dc, scale, chars);
-    fits = prepareLinesAtScale(dc, chars, style, false, lines);
+    prepareLinesAtScale(dc, chars, style, false, lines);
   }
   scale = min_scale;
 }
@@ -1011,7 +1011,10 @@ void TextViewer::Line::alignHorizontal(const vector<CharInfo>& chars, const Text
     int i = 0; size_t j = start;
     for (auto& c : positions) {
       c += s.x + hdelta * i / count;
-      if (j < end_or_soft && chars[j++].break_after == LineBreak::SPACE) i++;
+      if (j < end_or_soft) {
+        if (chars[j].break_after == LineBreak::SPACE) i++;
+        j++;
+      }
     }
   } else if ((alignment & ALIGN_STRETCH) && should_fill) {
     // stretching, don't center or align right

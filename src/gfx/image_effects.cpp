@@ -439,14 +439,14 @@ void downsample_to_alpha(Bitmap& bmp_in, Image& img_out) {
         int tot = 0;
         while (out_rem >= in_rem) {
           // eat a whole input pixel
-          tot += *in * in_rem;
+          tot += *in * in_rem; // NOLINT(clang-analyzer-core.UndefinedBinaryOperatorResult): all of in was filled above
           out_rem -= in_rem;
           in_rem = out_fact;
           in += line_size_in;
         }
         if (out_rem > 0) {
           // eat a partial input pixel
-          tot += *in * out_rem;
+          tot += *in * out_rem; // NOLINT(clang-analyzer-core.UndefinedBinaryOperatorResult): all of in was filled above
           in_rem -= out_rem;
         }
         // store

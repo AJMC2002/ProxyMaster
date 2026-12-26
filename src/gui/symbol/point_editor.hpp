@@ -84,9 +84,9 @@ private:
   
   // Actions in progress
   // All are owned by the action stack, or they are 0
-  HandleMoveAction*       handleMoveAction;
-  ControlPointMoveAction* controlPointMoveAction;
-  CurveDragAction*        curveDragAction;
+  HandleMoveAction*       handleMoveAction = nullptr;
+  ControlPointMoveAction* controlPointMoveAction = nullptr;
+  CurveDragAction*        curveDragAction = nullptr;
   
   // Selection
   enum Selection {
@@ -103,7 +103,7 @@ private:
   SelectedHandle     selected_handle;
   //   line
   ControlPointP      selected_line1, selected_line2; // selected the line between these points
-  double             selected_line_t;                // time on the line of the selection
+  double             selected_line_t = 0.0;                // time on the line of the selection
   
   // Mouse feedback
   Selection      hovering;
@@ -113,8 +113,8 @@ private:
   Vector2D       new_point;
   //   line
   ControlPointP  hover_line_1, hover_line_2; // hovering on the line between these points
-  double         hover_line_t;
-  int            hover_line_1_idx; // index of hover_line_1 in the list of points
+  double         hover_line_t = 0.0;
+  int            hover_line_1_idx = 0; // index of hover_line_1 in the list of points
   
   // Gui stock
   wxBitmap background;

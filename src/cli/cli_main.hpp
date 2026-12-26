@@ -25,7 +25,7 @@ protected:
   void onBeforeChangeSet() override;
 private:
   bool quiet;    ///< Supress prompts and other non-vital stuff
-  bool running;  ///< Still running?
+  bool running = false;  ///< Still running?
   
   void run();
   void showWelcome();
@@ -38,7 +38,7 @@ private:
   /// our own context, when no set is loaded
   Context& getContext();
   unique_ptr<Context> our_context;
-  size_t scope;
+  size_t scope = 0UL;
   
   // export info, so we can write files
   ExportInfo ei;

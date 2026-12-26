@@ -69,7 +69,7 @@ void Package::open(const String& n, bool fast) {
   fn.Normalize();
   filename = fn.GetFullPath();
   // get modified time
-  if (!fn.FileExists() || !fn.GetTimes(0, &modified, 0)) {
+  if (!fn.FileExists() || !fn.GetTimes(nullptr, &modified, nullptr)) {
     modified = wxDateTime(time_t(0)); // long time ago
   }
   // type of package
@@ -135,7 +135,7 @@ void Package::removeTempFiles(bool remove_unused) {
       it->second.keep = false;
       it->second.tempName.clear();
       delete it->second.zipEntry; 
-      it->second.zipEntry = 0;
+      it->second.zipEntry = nullptr;
       ++it;
     }
   }
@@ -533,7 +533,7 @@ void Package::saveToZipfile(const String& saveAs, bool remove_unused, bool is_co
             _("then try saving again. Your changes have not been lost.")
           );
         }
-        f.second.zipEntry = 0;
+        f.second.zipEntry = nullptr;
       } else {
         // changed file, or the old package was not a zipfile
         newZip->PutNextEntry(f.first);

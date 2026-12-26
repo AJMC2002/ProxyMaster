@@ -109,7 +109,7 @@ public:
   double center_x, center_y;
   double end_x,    end_y;
 private:
-  mutable double len;
+  mutable double len = 0.0;
   DECLARE_REFLECTION_OVERRIDE();
 };
 

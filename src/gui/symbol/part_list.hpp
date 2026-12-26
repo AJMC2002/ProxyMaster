@@ -44,15 +44,15 @@ protected:
   wxSize DoGetBestSize() const override;
 private:
   SymbolPartsSelection& selection; ///< Store selection here
-  int number_of_items;
+  int number_of_items = 0;
   
   SymbolPartP drag;
   SymbolGroupP drag_parent, drop_parent;
-  size_t drag_position, drop_position;
-  bool drop_inside; // drop inside the drop parent, not at a specific position
+  size_t drag_position = 0UL, drop_position = 0UL;
+  bool drop_inside = false; // drop inside the drop parent, not at a specific position
   
   SymbolPartP typing_in;
-  size_t cursor;
+  size_t cursor = 0UL;
   
   wxImageList state_icons;
   struct Preview {

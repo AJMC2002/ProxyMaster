@@ -74,7 +74,7 @@ struct RegexReplacer {
   ScriptRegexP context;        ///< Match only in a given context, optional
   String       replacement_string;  ///< Replacement
   ScriptValueP replacement_function;  ///< Replacement function instead of a simple string, optional
-  bool         recursive;        ///< Recurse into the replacement
+  bool         recursive = false;        ///< Recurse into the replacement
   
   String apply(Context& ctx, const String& input, int level = 0) const {
     String ret;

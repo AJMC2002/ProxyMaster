@@ -26,7 +26,7 @@ protected:
 	wxTextCtrl*     file_path;
 	wxButton*       file_browse;
 	SetP            set;
-	char            separator;
+	char            separator = 0;
 
 	bool readCSV(std::ifstream& in, std::vector<String>& headers_out, std::vector<std::vector<ScriptValueP>>& table_out);
 	std::vector<std::string> readCSVRow(const std::string& row);

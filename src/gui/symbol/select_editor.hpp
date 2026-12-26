@@ -65,10 +65,10 @@ private:
   SymbolPartP highlightPart;
   // Actions
   // All are either owned by the symbol's action stack or equal 0
-  SymbolPartMoveAction*   moveAction;
-  SymbolPartScaleAction*  scaleAction;
-  SymbolPartRotateAction* rotateAction;
-  SymbolPartShearAction*  shearAction;
+  SymbolPartMoveAction*   moveAction = nullptr;
+  SymbolPartScaleAction*  scaleAction = nullptr;
+  SymbolPartRotateAction* rotateAction = nullptr;
+  SymbolPartShearAction*  shearAction = nullptr;
   // Bounding box of selection
   Bounds bounds;
   // Where is the rotation center?
@@ -83,11 +83,11 @@ private:
     CLICK_TOGGLE,  // same selection, not moved -> switch to rotate mode
   } click_mode;
   // At what angle is the handle we started draging for rotation
-  Radians startAngle;
+  Radians startAngle = 0.0;
   // what side are we dragging/rotating on?
-  int scaleX, scaleY;
+  int scaleX = 0, scaleY = 0;
   // have we dragged?
-  bool have_dragged;
+  bool have_dragged = false;
   // Do we want to rotate?
   bool rotate;
   // selection rectangle

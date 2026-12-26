@@ -91,7 +91,7 @@ int MSE::OnRun() {
     FontRef::PreloadResourceFonts(true);
     wxInitAllImageHandlers();
     wxFileSystem::AddHandler(new wxInternetFSHandler); // needed for update checker
-    wxSocketBase::Initialize();
+    wxSocketBase::Initialize(); // NOLINT(clang-analyzer-cplusplus.NewDeleteLeaks): wxFileSystem deletes the handler
     init_script_variables();
     init_file_formats();
     cli.init();

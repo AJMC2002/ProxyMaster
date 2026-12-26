@@ -52,8 +52,8 @@ private:
   Vector2D end;
   bool drawing;
   // controls
-  wxSpinCtrl*   sides;
-  wxStaticText* sidesL;
+  wxSpinCtrl*   sides = nullptr;
+  wxStaticText* sidesL = nullptr;
   
   /// Cancel the drawing
   void stopActions();

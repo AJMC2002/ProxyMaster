@@ -28,8 +28,8 @@ public:
 private:
   Bitmap bitmap; ///< Cached bitmap
   RealSize size; ///< Size of cached bitmap
-  Radians angle;  ///< Angle of cached bitmap
-  bool    is_default; ///< Is the default placeholder image used?
+  Radians angle = 0.0;  ///< Angle of cached bitmap
+  bool    is_default = false; ///< Is the default placeholder image used?
   
   /// Generate a placeholder image
   static Bitmap imagePlaceholder(const Rotation& rot, UInt w, UInt h, const Image& default_image, bool editing);

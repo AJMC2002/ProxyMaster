@@ -124,7 +124,7 @@ private:
   
   // the messages
   vector<ConsoleMessageP> messages;
-  size_t selection;
+  size_t selection = 0UL;
   wxBitmap icons[MESSAGE_TYPE_MAX];
   wxColour colors[MESSAGE_TYPE_MAX];
   
@@ -332,7 +332,6 @@ private:
     // draw bitmap
     if (msg.bitmap.Ok()) {
       dc.DrawBitmap(msg.bitmap, text_left, text_top);
-      text_top += msg.bitmap.GetHeight();
     }
 
     // draw line below item

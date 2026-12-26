@@ -51,12 +51,12 @@ public:
 private:
   DECLARE_EVENT_TABLE();
   
-  CardViewer*    preview;    ///< Card preview
-  PackageList*   list;    ///< List of stylesheets
-  StylingEditor* editor;    ///< Editor for styling information
-  wxButton*      use_for_all;
-  wxCheckBox*    use_custom_options;
-  FilterCtrl* stylesheet_filter;
+  CardViewer*    preview = nullptr;    ///< Card preview
+  PackageList*   list = nullptr;    ///< List of stylesheets
+  StylingEditor* editor = nullptr;    ///< Editor for styling information
+  wxButton*      use_for_all = nullptr;
+  wxCheckBox*    use_custom_options = nullptr;
+  FilterCtrl* stylesheet_filter = nullptr;
   String stylesheet_filter_value;
   CardP          card;    ///< Card we are working on
   bool list_size_already_initialized = false;

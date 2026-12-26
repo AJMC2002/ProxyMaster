@@ -69,7 +69,7 @@ public:
   PackTotalsPanel(Window* parent, int id, PackGenerator& generator, bool show_all = false)
     : wxPanel(parent,id), generator(generator), show_all(show_all) {}
   void setGame(const GameP& game);
-  virtual wxSize DoGetBestSize() const override;
+  wxSize DoGetBestSize() const override;
 private:
   DECLARE_EVENT_TABLE();
   GameP game;

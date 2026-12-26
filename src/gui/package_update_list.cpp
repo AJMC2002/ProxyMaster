@@ -158,7 +158,7 @@ protected:
   }
 private:
   size_t buffer_size, buffer_pos;
-  Byte buffer[1024];
+  Byte buffer[1024]{};
 };
 
 /// Retrieve the icon for a package

@@ -134,7 +134,7 @@ private:
           wxMutexLocker l(downloadable_installers.lock);
           downloadable_installers.download_status = DONE;
           downloadable_installers.check_status = FAILED;
-          return 0;
+          return nullptr;
         }
         wxInputStream* is = request.GetResponse().GetStream();
         // Read installer list
@@ -152,12 +152,12 @@ private:
         wxMutexLocker l(downloadable_installers.lock);
         swap(installers, downloadable_installers.installers);
         downloadable_installers.download_status = DONE;
-        return 0;
+        return nullptr;
       } catch (...) {
         // ignore all errors, we don't want problems if update checking fails
         downloadable_installers.download_status = DONE;
         downloadable_installers.check_status = FAILED;
-        return 0;
+        return nullptr;
       }
     }
   };
@@ -168,7 +168,7 @@ private:
 #ifndef __APPLE__
       Work();
 #endif
-      return 0;
+      return nullptr;
     }
 
     /// Is there an update for this package that the user wants to hear about?

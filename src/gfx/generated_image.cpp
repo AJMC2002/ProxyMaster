@@ -574,7 +574,7 @@ UInt gaussian_blur(Byte* in, UInt* out, int w, int h, double radius) {
         int y_start = max(0, -d), y_end = min(h, h-d);
         for (int y = y_start ; y < y_end ; ++y) {
           for (int x = 0 ; x < w ; ++x) {
-            out[x + y*w] += blur_x[x + (d + y)*w] * factor;
+            out[x + y*w] += blur_x[x + (d + y)*w] * factor; // NOLINT(clang-analyzer-security.ArrayBound): 0 <= d+y < h
           }
         }
       }

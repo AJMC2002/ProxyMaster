@@ -294,7 +294,7 @@ void SymbolPointEditor::onMouseDrag(const Vector2D& from, const Vector2D& to, wx
     control.Refresh(false);
   } else if (selection == SELECTED_POINTS || selection == SELECTED_LINE) {
     // Move all selected points
-    if (curveDragAction)  curveDragAction = 0;
+    if (curveDragAction)  curveDragAction = nullptr;
     if (!controlPointMoveAction) {
       // create action we can add this movement to
       auto action = make_unique<ControlPointMoveAction>(selected_points);

@@ -380,8 +380,8 @@ class ApprCardRecord : public IntrusivePtrBase<ApprCardRecord> {
 public:
   String name, sets;
   String type, cc, pt, text, flavor;
-  UInt data_pos;
-  Byte color; // bitmask:
+  UInt data_pos = 0U;
+  Byte color = 0U; // bitmask:
   enum Color {
     white = 0x01,
     blue  = 0x02,
@@ -595,7 +595,7 @@ private:
   // In what step of the export process are we?
   String step;
   float step_begin, step_end;
-  ExportProgressDialog* progress_target;
+  ExportProgressDialog* progress_target = nullptr;
   
   void onApprenticeBrowse(wxCommandEvent& ev);
   void onOk(wxCommandEvent& ev);

@@ -78,8 +78,8 @@ bool download_files(const vector<Download>& files, const DownloadProgressCallbac
   if (progress && !progress(0, total)) return false;
 
   struct Active {
-    size_t       file;
-    int          attempt;
+    size_t       file = 0UL;
+    int          attempt = 0;
     wxWebRequest request;
   };
   wxEvtHandler     handler;

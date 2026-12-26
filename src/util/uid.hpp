@@ -28,7 +28,7 @@ static String generate_uid() {
   std::mt19937_64& gen = get_generator();
   static std::uniform_int_distribution<int> dis(0, 9);
 
-  std::array<char, 32> buf;
+  std::array<char, 32> buf{};
   for (auto& c : buf) {
     c = '0' + dis(gen);
   }

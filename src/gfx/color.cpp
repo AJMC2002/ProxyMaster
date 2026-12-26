@@ -127,7 +127,7 @@ Color darken(Color c) {
 }
 
 Color saturate(Color c, double amount) {
-  double l = (c.r + c.g + c.b) / 3;
+  double l = (c.r + c.g + c.b) / 3; // NOLINT(bugprone-integer-division): changing this would change existing cards
   return Color(
     col(static_cast<int>( (c.r - amount * l) / (1 - amount) )),
     col(static_cast<int>( (c.g - amount * l) / (1 - amount) )),

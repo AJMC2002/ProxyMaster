@@ -83,7 +83,7 @@ void SpellChecker::destroyAll() {
 
 // ----------------------------------------------------------------------------- : Spell checker : use
 
-bool SpellChecker::convert_encoding(const String& word, CharBuffer& out) {
+CharBuffer SpellChecker::convert_encoding(const String& word) {
   // fix curly quotes, especially apstrophes
   String fixed;
   FOR_EACH_CONST(c,word) {
@@ -107,26 +107,21 @@ bool SpellChecker::convert_encoding(const String& word, CharBuffer& out) {
     }
   }
   // convert encoding
-  out = fixed.mb_str(encoding);
-  if (!out || *out == '\0') {
-    // If encoding fails we get an empty string, since the word was not empty this can never happen
-    // words that can't be encoded are not in the dictionary, so they are wrong.
-    return false;
-  } else {
-    return true;
-  }
+  // If encoding fails we get an empty string, since the word was not empty this can never happen
+  // words that can't be encoded are not in the dictionary, so they are wrong.
+  return fixed.mb_str(encoding);
 }
 
 bool SpellChecker::spell(const String& word) {
   if (word.empty()) return true; // empty word is okay
-  CharBuffer str;
-  if (!convert_encoding(word,str)) return false;
+  CharBuffer str = convert_encoding(word);
+  if (!str || *str == '\0') return false;
   return Hunspell::spell(str);
 }
 
 void SpellChecker::suggest(const String& word, vector<String>& suggestions_out) {
-  CharBuffer str;
-  if (!convert_encoding(word,str)) return;
+  CharBuffer str = convert_encoding(word);
+  if (!str || *str == '\0') return;
   // call Hunspell
   char** suggestions;
   int num_suggestions = Hunspell::suggest(&suggestions, str);
@@ -135,5 +130,5 @@ void SpellChecker::suggest(const String& word, vector<String>& suggestions_out) 
     suggestions_out.push_back(String(suggestions[i],encoding));
     free(suggestions[i]);
   }
-  free(suggestions);
+  free((void*)suggestions);
 }

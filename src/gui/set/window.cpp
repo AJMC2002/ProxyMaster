@@ -173,7 +173,7 @@ SetWindow::SetWindow(Window* parent, const SetP& set)
     // if we don't destroy the panel we could crash in ~CardsPanel, since it expected
     // the insertSymbolMenu to be removed by destroyUI but not deleted.
     current_panel->destroyUI(GetToolBar(), GetMenuBar());
-    set_windows.erase(remove(set_windows.begin(), set_windows.end(), this));
+    set_windows.erase(remove(set_windows.begin(), set_windows.end(), this), set_windows.end());
     throw;
   }
   current_panel->Layout();
@@ -207,7 +207,7 @@ SetWindow::~SetWindow() {
   // cleanup (see find stuff)
   delete export_menu;
   // remove from list of set windows
-  set_windows.erase(remove(set_windows.begin(), set_windows.end(), this));
+  set_windows.erase(remove(set_windows.begin(), set_windows.end(), this), set_windows.end());
 }
 
 // ----------------------------------------------------------------------------- : Panel managment
@@ -353,6 +353,7 @@ void SetWindow::updateTitle() {
 }
 
 void SetWindow::fixMinWindowSize() {
+  if (!current_panel) return;
   current_panel->SetMinSize(current_panel->GetSizer()->GetMinSize());
   Layout();
   current_panel->Layout();
@@ -652,7 +653,6 @@ void SetWindow::onFileExportMenu(wxCommandEvent& ev) {
   #else
     // TODO: This is probably not correct!
     wxSize tool_size = tb->GetToolSize();
-    wxSize tool_margin = tb->GetToolMargins();
     tool_rect.SetSize(tool_size);
     tool_rect.y = 0;
     tool_rect.x = tool_size.x * pos;

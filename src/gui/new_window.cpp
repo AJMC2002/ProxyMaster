@@ -307,7 +307,7 @@ protected:
     } catch (...) {
       setState(INSTALL_FAILURE, nullptr);
     }
-    return 0;
+    return nullptr;
   }
 
 private:

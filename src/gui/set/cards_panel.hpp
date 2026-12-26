@@ -113,7 +113,7 @@ private:
   HoverButton*           collapse_notes;
   FilterCtrl*            filter;
   String                 filter_value;     ///< value of filter, need separate variable because the control is destroyed
-  wxStaticText*          counts;
+  wxStaticText*          counts = nullptr;
   bool                   notes_below_editor;
   bool                   updating_card = false;
 

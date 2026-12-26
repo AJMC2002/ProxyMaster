@@ -53,12 +53,12 @@ protected:
   DECLARE_EVENT_TABLE();
   
   SetP                 set;     ///< Set to export
-  const vector<CardP>* cards;   ///< Cards to export
+  const vector<CardP>* cards = nullptr;   ///< Cards to export
   
 private:
   ExportCardSelectionChoices cards_choices; ///< Ways to select cards
   size_t active_choice;
-  wxStaticText* card_count;
+  wxStaticText* card_count = nullptr;
   wxButton*     select_cards;
   
   void onChangeSelectionChoice(wxCommandEvent&);

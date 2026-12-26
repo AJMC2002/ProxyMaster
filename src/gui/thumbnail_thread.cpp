@@ -64,7 +64,7 @@ wxThread::ExitCode ThumbnailThreadWorker::Entry() {
       wxMutexLocker lock(parent->mutex);
       if (parent->open_requests.empty()) {
         parent->worker = nullptr;
-        return 0; // No more requests
+        return nullptr; // No more requests
       }
       current = parent->open_requests.front();
       parent->open_requests.pop_front();
@@ -83,7 +83,7 @@ wxThread::ExitCode ThumbnailThreadWorker::Entry() {
       img.SaveFile(filename, wxBITMAP_TYPE_PNG);
       // set modification time
       wxFileName fn(filename);
-      fn.SetTimes(0, &current->modified, 0);
+      fn.SetTimes(nullptr, &current->modified, nullptr);
     }
     // store result in closed request list
     {
@@ -121,7 +121,7 @@ void ThumbnailThread::request(const ThumbnailRequestP& request) {
   wxFileName fn(filename);
   if (fn.FileExists()) {
     wxDateTime modified;
-    if (fn.GetTimes(0, &modified, 0) && modified >= request->modified) {
+    if (fn.GetTimes(nullptr, &modified, nullptr) && modified >= request->modified) {
       // yes it is
       Image img(filename);
       request->store(img);
@@ -155,7 +155,7 @@ void ThumbnailThread::request(const ThumbnailRequestP& request) {
       img.SaveFile(filename, wxBITMAP_TYPE_PNG);
       // set modification time
       wxFileName fn(filename);
-      fn.SetTimes(0, &request->modified, 0);
+      fn.SetTimes(nullptr, &request->modified, nullptr);
     }
     {
       wxMutexLocker lock(mutex);

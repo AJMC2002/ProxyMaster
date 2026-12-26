@@ -333,7 +333,7 @@ template <> void Reader::handle(bool& b) {
   }
 }
 template <> void Reader::handle(tribool& tb) {
-  bool b;
+  bool b = false; // not changed if the value is invalid
   handle(b);
   tb = b;
 }

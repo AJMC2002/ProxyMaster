@@ -150,10 +150,10 @@ public:
   PackageStatus          status;      ///< Status of installation
   PackageAction          action;      ///< What to do with this package?
   
-  int automatic; ///< Install/upgrade/remove automaticly to satisfy this many packages
+  int automatic = 0; ///< Install/upgrade/remove automaticly to satisfy this many packages
   
-  PackageAction old_action;
-  int           old_automatic;
+  PackageAction old_action = PACKAGE_ACT_NOTHING;
+  int           old_automatic = 0;
   
   void determineStatus();
 

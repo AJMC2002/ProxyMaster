@@ -386,7 +386,7 @@ double RotatedDC::GetCharHeight() const {
   #ifdef __WXGTK__
     // See above HACK
     int extent;
-    dc.GetTextExtent(_("H"), 0, &extent);
+    dc.GetTextExtent(_("H"), nullptr, &extent);
     if (h != extent)
       h = 2 * extent - h;
   #endif
