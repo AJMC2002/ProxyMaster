@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-mse-set">
+    <comment>Magic Set Editor card set</comment>
+    <glob pattern="*.mse-set"/>
+  </mime-type>
+  <mime-type type="application/x-mse-symbol">
+    <comment>Magic Set Editor symbol</comment>
+    <glob pattern="*.mse-symbol"/>
+  </mime-type>
+</mime-info>

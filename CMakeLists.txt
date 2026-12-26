@@ -122,10 +122,13 @@ if(WIN32)
 endif()
 
 # Magic Set Editor Updater executable
+# This replaces the program with a downloaded Windows build, so it is of no use on Linux
 
-add_executable(magicseteditor-updater WIN32)
-target_link_libraries(magicseteditor-updater PRIVATE wxWidgets::wxWidgets)
-target_sources(magicseteditor-updater PRIVATE src_updater/main.cpp src_updater/win32_res.rc src_updater/updater.ico)
+if(WIN32 OR APPLE)
+  add_executable(magicseteditor-updater WIN32)
+  target_link_libraries(magicseteditor-updater PRIVATE wxWidgets::wxWidgets)
+  target_sources(magicseteditor-updater PRIVATE src_updater/main.cpp src_updater/win32_res.rc src_updater/updater.ico)
+endif()
 
 # warnings
 if(CMAKE_COMPILER_IS_GNUCC OR CMAKE_COMPILER_IS_GNUCXX)
@@ -149,6 +152,22 @@ if (${VCPKG_TARGET_TRIPLET} MATCHES ".*-static")
   # Defines
   add_definitions(-DSTATIC)
   add_definitions(-DHUNSPELL_STATIC)
+endif()
+
+# Installation (Linux and other freedesktop.org systems)
+# wxStandardPaths looks for the data in <prefix>/share/magicseteditor, based on the location of the executable.
+if(UNIX AND NOT APPLE)
+  include(GNUInstallDirs)
+  set(MSE_DATA_DIR "${CMAKE_INSTALL_DATADIR}/magicseteditor")
+  install(TARGETS magicseteditor RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+  install(DIRECTORY resource data DESTINATION "${MSE_DATA_DIR}"
+    PATTERN "readme" EXCLUDE
+    PATTERN "*.rc" EXCLUDE
+    PATTERN "expected_locale_keys" EXCLUDE)
+  install(FILES packaging/linux/magicseteditor.desktop DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
+  install(FILES packaging/linux/magicseteditor.xml DESTINATION "${CMAKE_INSTALL_DATADIR}/mime/packages")
+  install(DIRECTORY packaging/linux/icons/ DESTINATION "${CMAKE_INSTALL_DATADIR}/icons")
+  install(FILES COPYING DESTINATION "${CMAKE_INSTALL_DOCDIR}")
 endif()
 
 # Test suite

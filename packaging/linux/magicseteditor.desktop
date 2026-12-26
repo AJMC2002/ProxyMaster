@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Magic Set Editor
+GenericName=Card Designer
+Comment=Design your own trading cards
+Exec=magicseteditor %f
+Icon=magicseteditor
+Terminal=false
+Categories=Graphics;2DGraphics;Publishing;
+Keywords=card;cards;mtg;proxy;tcg;mse;
+MimeType=application/x-mse-set;application/x-mse-symbol;
+StartupNotify=true
