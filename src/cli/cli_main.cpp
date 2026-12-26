@@ -14,6 +14,7 @@
 #include <script/profiler.hpp>
 #include <data/format/formats.hpp>
 #include <wx/process.h>
+#include <iostream>
 #include <wx/wfstream.h>
 
 String read_utf8_line(wxInputStream& input, bool until_eof = false);
@@ -87,11 +88,19 @@ bool run_script_file(String const& filename) {
     return false;
   }
   // run
+  cli.print_pending_errors();
   Context ctx;
   init_script_functions(ctx);
   ScriptValueP result = ctx.eval(*script, false);
-  // ignore result
-  return true;
+  // ignore result, but not the messages: a failed assert is a warning
+  bool ok = true;
+  MessageType type;
+  String msg;
+  while (get_queued_message(type, msg)) {
+    ok = false;
+    std::cerr << msg.ToStdString(wxConvUTF8) << std::endl; // there might be no console, so don't use cli
+  }
+  return ok;
 }
 
 void CLISetInterface::run() {
@@ -196,7 +205,7 @@ void CLISetInterface::handleCommand(const String& command) {
               _wsystem(arg.c_str()); // TODO: is this function available on other platforms?
             #else
               wxCharBuffer buf = arg.fn_str();
-              system(buf);
+              system(buf); // NOLINT(bugprone-command-processor): this is what the user asked for
             #endif
           #else
             system(arg.c_str());
