@@ -8,6 +8,7 @@
 
 #include <util/prec.hpp>
 #include <util/download.hpp>
+#include <mutex>
 #include <util/error.hpp>
 #include <util/file_utils.hpp>
 #include <util/version.hpp>
@@ -16,6 +17,14 @@
 #include <wx/stdpaths.h>
 #include <wx/webrequest.h>
 #include <wx/wfstream.h>
+
+// ----------------------------------------------------------------------------- : Web sessions
+
+wxWebSessionSync new_web_session() {
+  static std::mutex mutex; // wxWidgets initializes itself the first time
+  std::lock_guard<std::mutex> lock(mutex);
+  return wxWebSessionSync::New();
+}
 
 // ----------------------------------------------------------------------------- : Utility
 

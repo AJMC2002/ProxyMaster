@@ -8,15 +8,14 @@
 
 #include <util/prec.hpp>
 #include <gui/package_update_list.hpp>
-#include <gui/game_chooser_window.hpp>
-#include <gui/thumbnail_thread.hpp>
+#include <gui/web_image.hpp>
+#include <data/game_catalog.hpp>
 #include <gui/util.hpp>
 #include <data/settings.hpp>
 #include <gfx/gfx.hpp>
 #include <util/io/package.hpp>
 #include <wx/filename.h>
 #include <wx/renderer.h>
-#include <wx/webrequest.h>
 
 // ----------------------------------------------------------------------------- : Grouping packages
 
@@ -124,64 +123,29 @@ String PackageUpdateList::summary(const TreeItem& item) {
   return text;
 }
 
-// ----------------------------------------------------------------------------- : PackageIconRequest
+// ----------------------------------------------------------------------------- : Previews
 
-const int PREVIEW_SIZE = 140;
+const wxSize PREVIEW_SIZE(140, 140);
 
 static String preview_url(const PackageDescription& desc) {
   return settings.darkMode() && !desc.dark_icon_url.empty() ? desc.dark_icon_url : desc.icon_url;
 }
-
-/// Make an image small enough to use as preview
-static Image shrink_preview(const Image& image) {
-  double scale = min((double)PREVIEW_SIZE / image.GetWidth(), (double)PREVIEW_SIZE / image.GetHeight());
-  if (scale >= 1) return image;
-  return resample(image, max(1, (int)(image.GetWidth() * scale)), max(1, (int)(image.GetHeight() * scale)));
-}
-
-/// Retrieve the icon for a package
-class PackageIconRequest : public ThumbnailRequest {
-public:
-  PackageIconRequest(PackageUpdateList* list, const PackageDescriptionP& description)
-    : ThumbnailRequest(
-      list,
-      _("package_") + preview_url(*description) + _("_") + description->version.toString(),
-      wxDateTime(1,wxDateTime::Jan,2000))
-    , list(list), description(description), url(preview_url(*description))
-  {}
-  
-  Image generate() override {
-    wxWebRequestSync request = wxWebSessionSync::GetDefault().CreateRequest(url);
-    auto const result = request.Execute();
-    if (!result) return Image();
-    wxInputStream* is(request.GetResponse().GetStream());
-    if (!is) return Image();
-    wxLogNull no_log;
-    Image img(*is);
-    return img.IsOk() ? shrink_preview(img) : Image();
-  }
-  void store(const Image& image) override {
-    if (!image.Ok()) return;
-    description->icon = image;
-    list->no_preview.erase(description->name);
-    list->icons.erase(description->name);
-    list->Refresh(false);
-  }
-private:
-  PackageUpdateList*  list;
-  PackageDescriptionP description;
-  String              url;
-};
 
 Image PackageUpdateList::getPreview(const InstallablePackageP& package) const {
   PackageDescription& desc = *package->description;
   if (!desc.icon.Ok() && !no_preview.count(desc.name)) {
     no_preview.insert(desc.name);
     if (starts_with(preview_url(desc), _("http"))) {
-      thumbnail_thread.request(make_intrusive<PackageIconRequest>(const_cast<PackageUpdateList*>(this), package->description));
+      PackageDescriptionP description = package->description;
+      thumbnail_thread.request(make_intrusive<WebImageRequest>(const_cast<PackageUpdateList*>(this), preview_url(desc), desc.version.toString(), PREVIEW_SIZE, [this, description](const Image& image) {
+        description->icon = image;
+        no_preview.erase(description->name);
+        icons.erase(description->name);
+        const_cast<PackageUpdateList*>(this)->Refresh(false);
+      }));
     }
   }
-  return desc.icon.Ok() ? shrink_preview(desc.icon) : Image();
+  return desc.icon.Ok() ? shrink_to_fit(desc.icon, PREVIEW_SIZE) : Image();
 }
 
 bool PackageUpdateList::checkPreviews() {
@@ -210,14 +174,12 @@ const PackageUpdateList::Icons& PackageUpdateList::getIcons(const TreeItem& item
 
 // ----------------------------------------------------------------------------- : PackageUpdateList : items
 
-PackageUpdateList::PackageUpdateList(Window* parent, const InstallablePackages& packages, bool show_only_installable, int id)
+PackageUpdateList::PackageUpdateList(Window* parent, const InstallablePackages& packages, int id)
   : TreeList(parent, id)
   , packages(packages)
-  , show_only_installable(show_only_installable)
-  , group_icons   (makeIcons(load_resource_image(_("installer_group"))))
+  , group_icons(makeIcons(load_resource_image(_("installer_group"))))
   , language_icons(makeIcons(load_resource_image(_("installer_locales"))))
-  , package_icons (makeIcons(load_resource_image(_("installer_package"))))
-{
+  , package_icons(makeIcons(load_resource_image(_("installer_package")))) {
   item_height = max(item_height, 22);
   rebuild();
 }
@@ -225,37 +187,16 @@ PackageUpdateList::~PackageUpdateList() {
   thumbnail_thread.abort(this);
 }
 
-void PackageUpdateList::setFilter(const String& new_query, PackageShow new_show) {
-  if (query == new_query && show == new_show) return;
-  query = new_query;
-  show  = new_show;
-  rebuild();
-}
-
-bool PackageUpdateList::shouldShow(const InstallablePackage& package, const String& game, const vector<QuickFilterPart>& query) const {
-  if (show_only_installable && !package.installer) return false;
-  if (show == SHOW_INSTALLED && !package.has(PACKAGE_INSTALLED))   return false;
-  if (show == SHOW_UPDATES   && !package.has(PACKAGE_UPDATES))     return false;
-  if (show == SHOW_CHANGES   &&  package.has(PACKAGE_ACT_NOTHING)) return false;
-  if (query.empty()) return true;
-  const PackageDescription& desc = *package.description;
-  String text = game + _(" ") + desc.short_name + _(" ") + desc.full_name + _(" ") + desc.name + _(" ") + desc.installer_group;
-  return all_of(query.begin(), query.end(), [&](const QuickFilterPart& part) { return part.match(_("name"), text) == part.need_match; });
-}
-
 void PackageUpdateList::initItems() {
   // remember what is selected and expanded
   TreeItem* selected = getSelectedItem();
   String selected_key = selected ? selected->key : String();
   bool selected_language = selected && selected->group == GROUP_LANGUAGES;
-  if (!was_filtered) {
-    FOR_EACH(i, items) {
-      const TreeItem& item = static_cast<const TreeItem&>(*i);
-      if (item.expanded) expanded_groups.insert(item.key);
-      else               expanded_groups.erase(item.key);
-    }
+  FOR_EACH(i, items) {
+    const TreeItem& item = static_cast<const TreeItem&>(*i);
+    if (item.expanded) expanded_groups.insert(item.key);
+    else expanded_groups.erase(item.key);
   }
-  was_filtered = isFiltered();
   // The name of each game. Use the name in the game chooser, so it is the same everywhere
   map<String, String> games;
   for (int only_games = 1 ; only_games >= 0 ; --only_games) {
@@ -264,7 +205,7 @@ void PackageUpdateList::initItems() {
       if (only_games && !desc.name.EndsWith(_(".mse-game"))) continue;
       String& name = games[game_part(desc.name)];
       if (!name.empty()) continue;
-      name = starter_game_name(game_part(desc.name) + _(".mse-game"));
+      name = catalog_game_name(game_package_for(desc.name));
       if (!name.empty()) continue;
       vector<String> groups = installer_groups(desc);
       if      (!groups.empty()) name = capitalize_sentence(groups.front());
@@ -272,17 +213,15 @@ void PackageUpdateList::initItems() {
     }
   }
   // Add packages to the tree
-  vector<QuickFilterPart> parsed_query = parse_quicksearch_query(query);
   TreeItem root;
   set<TreeItem*> has_installed;
   FOR_EACH_CONST(p, packages) {
     const PackageDescription& desc = *p->description;
     PackageGroup group = package_group(desc);
-    if (group == GROUP_PROGRAM && !p->installer) continue; // there is nothing the user can do with it
+    if (!p->installer) continue; // it is not in the file
     String game = games[game_part(desc.name)];
     if (game.empty()) game = _LABEL_("other games");
     if (group == GROUP_LANGUAGES || group == GROUP_PROGRAM) game = group_name(group);
-    if (!shouldShow(*p, game, parsed_query)) continue;
     vector<TreeItemP> path;
     if (group == GROUP_LANGUAGES || group == GROUP_PROGRAM) {
       path.push_back(root.subGroup(game, group));
@@ -335,7 +274,7 @@ void PackageUpdateList::initItems() {
   selection = items.empty() ? NOTHING : 0;
   for (size_t i = 0 ; i < items.size() ; ++i) {
     TreeItem& item = static_cast<TreeItem&>(*items[i]);
-    item.expanded = !item.package && (was_filtered || expanded_groups.count(item.key));
+    item.expanded = !item.package && expanded_groups.count(item.key);
     if (!selected_key.empty() && item.key == selected_key) selection = i;
   }
 }

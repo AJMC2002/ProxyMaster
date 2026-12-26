@@ -9,9 +9,9 @@
 #include <util/prec.hpp>
 #include <gui/welcome_window.hpp>
 #include <gui/util.hpp>
-#include <gui/packages_window.hpp>
+#include <gui/downloads_window.hpp>
 #include <gui/new_window.hpp>
-#include <gui/game_chooser_window.hpp>
+#include <gui/package_install.hpp>
 #include <gui/set/window.hpp>
 #include <util/window_id.hpp>
 #include <data/settings.hpp>
@@ -145,12 +145,12 @@ void WelcomeWindow::onOpenSet(wxCommandEvent&) {
 
 void WelcomeWindow::onNewSet(wxCommandEvent&) {
   // Without any games it is not possible to make a set
-  if (!any_games_installed() && !choose_and_install_game(this)) return;
+  if (!any_games_installed() && !choose_first_game(this)) return;
   close(new_set_window(this));
 }
 
 void WelcomeWindow::onCheckUpdates(wxCommandEvent&) {
-  PackagesWindow wnd(this);
+  DownloadsWindow wnd(this);
   wnd.ShowModal();
 }
 

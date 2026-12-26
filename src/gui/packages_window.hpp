@@ -12,9 +12,7 @@
 #include <data/installer.hpp>
 
 class PackageUpdateList;
-class FilterCtrl;
 class PackageInfoPanel;
-class SetWindow;
 
 // ----------------------------------------------------------------------------- : Progress
 
@@ -62,28 +60,23 @@ private:
 };
 
 
+// ----------------------------------------------------------------------------- : Set windows
+
+/// Call this after installing or removing packages, to update the windows of the sets that are open
+void package_list_changed();
+
 // ----------------------------------------------------------------------------- : Packages window
 
-/// A window to download, update and remove card frames and other packages.
-/** The user first selects what to change, nothing happens until the apply button is pressed. */
+/// A window to install the packages from a file.
+/** The user first selects what to change, nothing happens until the install button is pressed. */
 class PackagesWindow : public wxDialog {
 public:
-  /// Show everything that is installed or that can be downloaded
-  PackagesWindow(Window* parent);
   /// Show the packages in an installer
   PackagesWindow(Window* parent, const InstallerP& installer);
-  ~PackagesWindow();
-  
-  /// Show only the packages for which there are updates
-  void showUpdates();
   
 private:
   PackageUpdateList* package_list = nullptr; ///< List of available packages
   PackageInfoPanel*  package_info = nullptr; ///< Description of the selected package
-  FilterCtrl*        filter       = nullptr;
-  wxChoice*          show         = nullptr; ///< What packages to show, see PackageShow
-  wxStaticText*      list_status  = nullptr; ///< Did we get the list of installers? Are there updates?
-  wxButton*          list_button  = nullptr; ///< Try to download the list again, or select all updates
   wxButton*          install_button = nullptr, *update_button = nullptr, *remove_button = nullptr, *undo_button = nullptr;
   wxStaticText*      summary      = nullptr; ///< What will happen when pressing the apply button?
   wxButton*          apply_button = nullptr;
@@ -92,33 +85,25 @@ private:
   InstallablePackages installable_packages;
   PackageAction       where; ///< Where to install? (PACKAGE_LOCAL or PACKAGE_GLOBAL)
   PackageChoices      choices; ///< What does the user want to change?
-  
-  InstallerP installer;         ///< Show only the packages from this installer
-  bool waiting_for_list;        ///< waiting for the list of installers?
-  bool waiting_for_sizes = false;
+
+  InstallerP installer;         ///< The installer to show
   bool busy = false;            ///< Installing or showing another dialog
-  wxTimer timer;
-  
+  wxTimer timer;               ///< To show images when they have been downloaded
+
   DECLARE_EVENT_TABLE();
   
   void onApply(wxCommandEvent&);
   void onCancel(wxCommandEvent&);
   void onClose(wxCloseEvent&);
-  void onCharHook(wxKeyEvent&);
   void onAction(wxCommandEvent&);
   void onCheck(wxCommandEvent&);
   void onPackageSelect(wxCommandEvent&);
-  void onFilter(wxCommandEvent&);
-  void onListButton(wxCommandEvent&);
-  void onAddGame(wxCommandEvent&);
   void onTimer(wxTimerEvent&);
   
   bool checkReadOnlyFilesBeforeRemoving();
   /// Install and remove the packages. Returns whether something was changed, or could have been changed
   bool applyChanges(String& result);
   
-  /// Window initialization
-  void init(Window* parent);
   /// Find the installed and downloadable packages
   void loadPackages();
   /// Set the action for some packages, and update the window
@@ -127,11 +112,4 @@ private:
   /// Update the texts and buttons below the list
   void updateSelection();
   void updateSummary();
-  /// Update the text and button above the list
-  void updateListStatus();
-  
-  /// The set window from which this window was opened, if any
-  SetWindow* findSetWindow() const;
-  /// Notify that the package list has changed
-  void sendEvent();
 };

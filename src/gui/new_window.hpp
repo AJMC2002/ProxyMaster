@@ -42,6 +42,9 @@ private:
   FilterCtrl* stylesheet_filter;
   String stylesheet_filter_value;
     
+  /// Select the game that was used last, or another one if that is not installed
+  void selectDefaultGame();
+
   // --------------------------------------------------- : events
   
   void onGameSelect  (wxCommandEvent&);

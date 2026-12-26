@@ -46,7 +46,8 @@ map<String, long long> github_file_sizes(const String& raw_url) {
   if (!std::regex_match(url, match, pattern)) return sizes;
   try {
     String api_url = String::FromUTF8("https://api.github.com/repos/" + match[1].str() + "/git/trees/" + match[2].str());
-    wxWebRequestSync request = wxWebSessionSync::GetDefault().CreateRequest(api_url);
+    wxWebSessionSync session = new_web_session();
+    wxWebRequestSync request = session.CreateRequest(api_url);
     if (!request.IsOk()) return sizes;
     request.SetHeader(_("User-Agent"), _("ProxyMaster/") + app_version.toString());
     if (!request.Execute() || request.GetResponse().GetStatus() != 200) return sizes;
@@ -60,6 +61,25 @@ map<String, long long> github_file_sizes(const String& raw_url) {
     sizes.clear(); // they are only shown to the user, everything works without them
   }
   return sizes;
+}
+
+// ----------------------------------------------------------------------------- : References
+
+void find_package_references(const std::string& contents, set<String>& references) {
+  static const std::regex reference("(?:^[ \\t]*(?:package|depends on):[ \\t]*|/)([A-Za-z0-9_-]+\\.mse-[a-z-]+)");
+  static const std::regex game("game:[ \\t]*([A-Za-z0-9_-]+)[ \\t\\r]*");
+  std::istringstream stream(contents);
+  std::string line;
+  while (std::getline(stream, line)) {
+    std::smatch match;
+    if (line.compare(0, 5, "game:") == 0 && std::regex_match(line, match, game)) {
+      references.insert(String::FromUTF8(match[1].str()) + _(".mse-game"));
+    }
+    if (line.find(".mse-") == std::string::npos) continue; // regular expressions are slow
+    for (std::sregex_iterator it(line.begin(), line.end(), reference), end; it != end; ++it) {
+      references.insert(String::FromUTF8((*it)[1].str()));
+    }
+  }
 }
 
 // ----------------------------------------------------------------------------- : GitHubPack
@@ -95,11 +115,10 @@ bool GitHubPack::loadFileList(const DownloadProgressCallback& progress) {
   return true;
 }
 
-bool GitHubPack::installPackages(const vector<String>& names, const DownloadProgressCallback& progress) {
+bool GitHubPack::installPackages(const vector<String>& names, const DownloadProgressCallback& progress, bool replace) {
   String data_dir = wxStandardPaths::Get().GetUserDataDir() + _("/data");
   DownloadDirectory temp;
   // Find out what is needed, by looking at the main file of the packages
-  static const std::regex reference("(?:^[ \\t]*(?:package|depends on):[ \\t]*|/)([A-Za-z0-9_-]+\\.mse-[a-z-]+)");
   set<String> seen;
   vector<String> todo = names, needed;
   while (!todo.empty()) {
@@ -107,7 +126,7 @@ bool GitHubPack::installPackages(const vector<String>& names, const DownloadProg
     FOR_EACH(name, todo) {
       if (!seen.insert(name).second) continue;
       Version version;
-      if (package_manager.installedVersion(name, version)) continue;
+      if (!replace && package_manager.installedVersion(name, version)) continue;
       if (directories.find(_("data/") + name) == directories.end()) {
         throw PackageNotFoundError(_ERROR_1_("package not found", name), name);
       }
@@ -118,14 +137,11 @@ bool GitHubPack::installPackages(const vector<String>& names, const DownloadProg
     todo.clear();
     if (!download_files(main_files, [&](long long, long long) { return !progress || progress(0, -1); })) return false;
     for (auto const& file : main_files) {
-      std::istringstream contents(read_whole_file(file.target));
-      std::string line;
-      while (std::getline(contents, line)) {
-        for (std::sregex_iterator it(line.begin(), line.end(), reference), end ; it != end ; ++it) {
-          String name = String::FromUTF8((*it)[1].str());
-          // Old packages sometimes refer to things that no longer exist, they work without those
-          if (directories.find(_("data/") + name) != directories.end()) todo.push_back(name);
-        }
+      set<String> references;
+      find_package_references(read_whole_file(file.target), references);
+      FOR_EACH_CONST(name, references) {
+        // Old packages sometimes refer to things that no longer exist, they work without those
+        if (directories.find(_("data/") + name) != directories.end()) todo.push_back(name);
       }
     }
   }
@@ -139,15 +155,32 @@ bool GitHubPack::installPackages(const vector<String>& names, const DownloadProg
   if (!download_files(files, progress)) return false;
   // Everything is complete, now move it into place
   if (!wxDirExists(data_dir)) wxFileName::Mkdir(data_dir, wxS_DIR_DEFAULT, wxPATH_MKDIR_FULL);
+  String old_dir = temp.path + _("/old");
+  if (replace) wxFileName::Mkdir(old_dir, wxS_DIR_DEFAULT, wxPATH_MKDIR_FULL);
   vector<String> installed;
   FOR_EACH(name, needed) {
-    String target = data_dir + _("/") + name;
-    if (!rename_file_or_dir(temp.path + _("/data/") + name, target)) {
-      // Don't leave packages behind without the packages they depend on
-      FOR_EACH(dir, installed) remove_file_or_dir(dir);
+    String target = data_dir + _("/") + name, old = old_dir + _("/") + name;
+    bool ok = !(wxDirExists(target) || wxFileExists(target)) || rename_file_or_dir(target, old);
+    if (ok) {
+      installed.push_back(name);
+      ok = rename_file_or_dir(temp.path + _("/data/") + name, target);
+    }
+    if (!ok) {
+      // Don't leave packages behind without the packages they depend on, and put the old ones back
+      FOR_EACH(n, installed) {
+        remove_file_or_dir(data_dir + _("/") + n);
+        if (wxDirExists(old_dir + _("/") + n) || wxFileExists(old_dir + _("/") + n)) rename_file_or_dir(old_dir + _("/") + n, data_dir + _("/") + n);
+        package_manager.evictFromCache(n);
+      }
       throw Error(_ERROR_1_("cannot create file", target));
     }
-    installed.push_back(target);
+    package_manager.evictFromCache(name);
+  }
+  // Keep the files that are meant for changes by the user
+  FOR_EACH(name, installed) {
+    if (!wxDirExists(old_dir + _("/") + name)) continue;
+    PackagedP package = package_manager.openAny(name, true);
+    move_ignored_files(old_dir + _("/") + name, data_dir + _("/") + name, package->read_only_files);
     package_manager.evictFromCache(name);
   }
   return true;

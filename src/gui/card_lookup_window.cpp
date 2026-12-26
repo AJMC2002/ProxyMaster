@@ -8,7 +8,7 @@
 
 #include <util/prec.hpp>
 #include <gui/card_lookup_window.hpp>
-#include <gui/game_chooser_window.hpp>
+#include <gui/package_install.hpp>
 #include <gui/packages_window.hpp>
 #include <data/action/set.hpp>
 #include <data/card.hpp>

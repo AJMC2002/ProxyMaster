@@ -7,10 +7,12 @@
 // ----------------------------------------------------------------------------- : Includes
 
 #include <util/prec.hpp>
+#include <data/game_catalog.hpp>
 #include <data/github_pack.hpp>
 #include <data/installer.hpp>
+#include <util/download.hpp>
 #include <util/io/package_manager.hpp>
-#include <gui/packages_window.hpp>
+#include <gui/downloads_window.hpp>
 #include <wx/wfstream.h>
 #include <wx/webrequest.h>
 #include <wx/dialup.h>
@@ -121,7 +123,7 @@ public:
       }
     }
     if (dial.ShowModal() == wxID_YES) {
-      PackagesWindow* wnd = new PackagesWindow(set_window);
+      DownloadsWindow* wnd = new DownloadsWindow(set_window);
       wnd->showUpdates();
       wnd->Show();
     }
@@ -173,6 +175,9 @@ private:
     // The translations in the list are those of Magic Set Editor, they don't have the texts that are new in ProxyMaster.
     // The right ones are always installed together with the program.
     if (name.EndsWith(_(".mse-locale"))) return false;
+    // Other games are downloaded from somewhere else, where the versions are not comparable
+    const CatalogGame* game = find_catalog_game(game_package_for(name));
+    if (game && game->repository) return false;
 #ifndef __WXMSW__
     // The application itself is only available for Windows, elsewhere it is updated by other means.
     if (name == mse_package || name.EndsWith(_(".mse-updater"))) return false;
@@ -194,7 +199,8 @@ private:
     inline ExitCode Entry() override {
       try {
         // fetch list
-        wxWebRequestSync request = wxWebSessionSync::GetDefault().CreateRequest(settings.installer_list_url);
+        wxWebSessionSync session = new_web_session();
+        wxWebRequestSync request = session.CreateRequest(settings.installer_list_url);
         auto const result = request.Execute();
         if (!result) {
           wxMutexLocker l(downloadable_installers.lock);

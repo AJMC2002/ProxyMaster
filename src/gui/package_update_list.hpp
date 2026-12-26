@@ -10,7 +10,6 @@
 
 #include <util/prec.hpp>
 #include <gui/control/tree_list.hpp>
-#include <data/filter.hpp>
 #include <data/installer.hpp>
 
 // ----------------------------------------------------------------------------- : PackageUpdateList
@@ -28,15 +27,7 @@ enum PackageGroup
 ,  GROUP_PROGRAM
 };
 
-/// What packages to show?
-enum PackageShow
-{  SHOW_EVERYTHING
-,  SHOW_INSTALLED
-,  SHOW_UPDATES
-,  SHOW_CHANGES ///< Packages that are going to be installed or removed
-};
-
-/// A list of installed and downloadable packages, grouped by game and kind.
+/// The packages in an installer, grouped by game and kind.
 /** Sends a wxEVT_CHECKLISTBOX event when the user clicks the check box of the selected item */
 class PackageUpdateList : public TreeList {
 private:
@@ -44,13 +35,8 @@ private:
 public:
   typedef intrusive_ptr<TreeItem> TreeItemP;
 
-  PackageUpdateList(Window* parent, const InstallablePackages& packages, bool show_only_installable, int id = wxID_ANY);
+  PackageUpdateList(Window* parent, const InstallablePackages& packages, int id = wxID_ANY);
   ~PackageUpdateList();
-
-  /// Show only packages that match a search query
-  void setFilter(const String& query, PackageShow show);
-  /// Does the list show only some of the packages?
-  bool isFiltered() const { return show != SHOW_EVERYTHING || !query.empty(); }
 
   /// The selected package, or null if a group is selected
   InstallablePackageP getSelectedPackage() const;
@@ -84,14 +70,8 @@ protected:
 private:
   /// The list of packages we are displaying
   const InstallablePackages& packages;
-  /// Show only packages with an installer?
-  bool show_only_installable;
 
-  String      query;
-  PackageShow show = SHOW_EVERYTHING;
-
-  bool        was_filtered = false; ///< Is the current list filtered?
-  bool        first_time   = true;
+  bool first_time = true;
   set<String> expanded_groups;      ///< Keys of the groups that the user has expanded
 
   struct Icons { Bitmap normal, grey; };
@@ -119,11 +99,8 @@ private:
   }
   static bool compareItems(const TreeItemP& a, const TreeItemP& b);
 
-  bool shouldShow(const InstallablePackage& package, const String& game, const vector<QuickFilterPart>& query) const;
   const Icons& getIcons(const TreeItem& item) const;
   static Icons makeIcons(const Image& image);
   /// "12 of 140 installed, 3 updates"
   static String summary(const TreeItem& item);
-
-  friend class PackageIconRequest;
 };
