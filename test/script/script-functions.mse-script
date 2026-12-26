@@ -140,6 +140,8 @@ assert( replace(match: " ", replace: "x", "a b c d", in_context: "<match>[cd]") 
 # sort_list
 assert( sort_list([5,2,3,1,4])          ==  [1,2,3,4,5] )
 assert( sort_list(["aaa","cccc","bb"])  ==  ["aaa","bb","cccc"] )
+assert( sort_list(["az","ạn","am"])  ==  ["am","ạn","az"] ) # ignores accents
+assert( sort_list(["я","а","z"])  ==  ["z","а","я"] )
 assert( sort_list(["aaa","cccc","bb"], order_by: length) ==  ["bb","aaa","cccc"] )
 assert( sort_list([1,2,1,2,2,3], remove_duplicates:true)  ==  [1,2,3] )
 
