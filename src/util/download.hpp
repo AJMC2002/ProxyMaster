@@ -11,6 +11,15 @@
 #include <util/prec.hpp>
 #include <util/string.hpp>
 #include <data/installer.hpp> // for DownloadProgressCallback
+#include <wx/webrequest.h>
+
+// ----------------------------------------------------------------------------- : Web sessions
+
+/// A session for a request in a thread.
+/** The default synchronous session has a single connection, the program crashes if two threads use it at the same time.
+ *  The session must exist for as long as the request.
+ */
+wxWebSessionSync new_web_session();
 
 // ----------------------------------------------------------------------------- : Downloading files
 

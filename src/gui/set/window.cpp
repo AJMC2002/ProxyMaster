@@ -20,7 +20,7 @@
 #include <gui/control/card_viewer.hpp>
 #include <gui/control/gallery_list.hpp>
 #include <gui/about_window.hpp>
-#include <gui/packages_window.hpp>
+#include <gui/downloads_window.hpp>
 #include <gui/downloadable_installers.hpp>
 #include <gui/new_window.hpp>
 #include <gui/preferences_window.hpp>
@@ -719,7 +719,7 @@ void SetWindow::onFileExportMWS(wxCommandEvent&) {
 
 void SetWindow::onFileCheckUpdates(wxCommandEvent&) {
   if (!askSaveAndContinue()) return;
-  (new PackagesWindow(this))->Show();
+  (new DownloadsWindow(this))->Show();
   //Destroy();
 }
 

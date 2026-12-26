@@ -171,7 +171,7 @@ help:
 	look up cards:						Add existing Magic cards by name, or from a decklist
 	add card csv:						Add cards from a Comma Separated Values or Tab Separated Values file
 	add card json:						Add cards from a JSON file
-	check updates:						Add, update or remove card frames, symbols and games
+	check updates:						Download, update or uninstall games and card frames
 	print preview:						Shows cards as they will be printed
 	print:								Print cards from this set
 	reload data:						Reload all template files (game and style) as well as the set.
@@ -728,23 +728,51 @@ label:
 	auto replace:						Replace
 
 	# packages dialog
-	packages explanation:				Check what you want to have and uncheck what you don't need. Nothing changes until you press Apply.
+	packages explanation:				Download the games that you want to make cards for, and more card frames for them.
 	install from file explanation:		These things are in the file. Uncheck what you don't need, and press Install.
 	search packages:					Search
-	show packages:						Show:
-	show all packages:					Everything
-	show installed packages:			Installed
-	show package updates:				Updates
-	show package changes:				Selected changes
 	package name:						Name
 	package size:						Download
 	package status:						Status
+
+	# groups of card frames in the downloads window
+	starter frames:						Starter frames
+	starter frames description:			A few card frames to start with. They are downloaded together with the game.
+	showcase frames:					Showcase and special sets
+	showcase frames description:		The special looks from recent sets, such as showcase and borderless cards.
+	modern frames:						More modern frames
+	modern frames description:			Other card frames in the current style, and for special kinds of cards.
+	basic land frames:					Basic lands
+	basic land frames description:		Full art and other special basic lands.
+	8th edition frames:					8th edition frames
+	8th edition frames description:		The style that was used from 2003 until 2014.
+	old frames:							Old frames
+	old frames description:				The original style, that was used until 2003.
+	future frames:						Future frames
+	future frames description:			The unusual style of the Future Sight set.
+	fan made frames:					Fan-made frames
+	fan made frames description:		Designs by fans, that were never used on real cards.
+	other card kinds:					Planechase, Archenemy and more
+	other card kinds description:		Large and special cards: Planechase, Archenemy, Vanguard and Hero's Path.
+	accessories:						Counters, checklists and deck boxes
+	accessories description:			Things that are not cards, but that you can print as well.
+	more frames:						More frames
+	more frames description:			Other card frames for this game.
+	outdated frames:					Outdated frames
+	outdated frames description:		Card frames that have been replaced by better ones. You only need them for old sets.
+	other frames:						Other frames
+	other frames description:			Card frames that are not in the list of downloads, for example your own.
 	awaiting package list:				Getting the list of downloads from the internet...
-	no package list:					The list of downloads could not be loaded, so only what is installed is shown. Is there an internet connection?
-	no package updates:					Everything that is installed is up to date.
+	no package list:					The list of card frames could not be loaded. Is there an internet connection?
 	one package update:					There is an update for something that is installed.
 	package updates available:			There are updates for %s things that are installed.
 	no packages found:					Nothing found
+	installed frames:					Card frames installed: %s
+	part of group:						Part of: %s
+	package folder:						Folder: %s
+	package not installed:				Not installed
+	game contents:						Comes with: %s
+	game has more frames:				Open it in the list to see its card frames.
 	frames installed:					%s of %s card frames installed
 	all frames installed:				%s card frames installed
 	packages installed:					%s of %s installed
@@ -785,26 +813,24 @@ label:
 	group download size:				Download size of everything that is not installed: %s
 	package also needs:					Also needs: %s
 	package needed by:					Will be installed because it is needed by: %s
-	package removed with:				Will be removed because it needs something that will be removed.
+	package removed with:				Will be uninstalled because it needs something that will be uninstalled.
 
 	# what will happen in the packages dialog
 	no package changes:					No changes selected.
 	packages to install:				%s to install
 	packages to update:					%s to update
 	packages needed:					%s more needed for those
-	packages to remove:					%s to remove
+	packages to remove:					%s to uninstall
 	to download:						%s to download.
 	at least to download:				At least %s to download.
-	package changes done:				Done. Installed or updated: %s, removed: %s.
+	package changes done:				Done. Installed or updated: %s, uninstalled: %s.
 	downloading package list:			Looking up what to download
 	downloading game:					Downloading %s
 	downloading dictionary:				Downloading a dictionary to check the spelling
 	downloading fonts:					Downloading the fonts for the cards
-	choose game:						Which game do you want to make cards for?
 	choose game explanation:
-		Click a game to download it with a few card frames, so you can start right away.
-		They are made by the Magic Set Editor community, and are downloaded from GitHub.
-	game size:							%s MB to download, %s MB on disk
+		Which game do you want to make cards for? Select one, and press Download.
+		The games are made by the Magic Set Editor community, and are downloaded from GitHub.
 
 	package conflicts:					Conflicting modifications
 	package modified:					Local modifications
@@ -814,7 +840,7 @@ label:
 	package is needed:					Needed, will be installed
 	package will be updated:			Will be updated
 	package will be reinstalled:		Will be reinstalled
-	package will be removed:			Will be removed
+	package will be removed:			Will be uninstalled
 	updates found:
 		There are updates for things that you have installed.
 		Do you want to see them?
@@ -985,23 +1011,26 @@ button:
 	install package:					&Install
 	upgrade package:					&Update
 	reinstall package:					Re&install
-	remove package:						&Remove
+	remove package:						&Uninstall
 	install group:						&Install All
 	upgrade group:						&Update All
-	remove group:						&Remove All
+	remove group:						&Uninstall All
 	undo package change:				U&ndo
-	select all updates:					&Select All Updates
+	download package:					&Download
+	download package again:				Download &Again
+	uninstall package:					&Uninstall
+	keep package:						&Keep
+	open package folder:				&Open Folder
+	update everything:					Update &Everything
+	continue:							&Continue
 	try again:							&Try Again
-	apply package changes:				&Apply
 	install packages:					&Install
-	uninstall anyway:					Remove Anyway
-	abort:								Remove Nothing
+	uninstall anyway:					Uninstall Anyway
+	abort:								Uninstall Nothing
 
 	# stylesheet not found dialog
 	download missing:					&Download It
 	add game:							Add Another Game...
-	choose frames:						Manage Downloads...
-	download fonts:						Also download the fonts used on the cards
 	look up cards:						&Add Cards
 	look up images:						Also download the art
 	look up copies:						Add a separate card for each copy
@@ -1357,13 +1386,38 @@ error:
 		Nothing has been installed.
 
 	remove packages:
-		This will remove %s packages, do you want to continue?
+		This will uninstall %s packages, do you want to continue?
 	remove packages modified:
-		This will remove %s packages, %s of those have been modified after installing.
-		Removing them can not be undone.
+		This will uninstall %s packages, %s of those have been modified after installing.
+		Uninstalling them can not be undone.
 		
 		Do you want to continue?
 	some packages not changed:			%s packages could not be changed.
+	replace packages:
+		This downloads the files again, and replaces the ones that you have.
+		If you made any changes to them, those are lost.
+
+		Do you want to continue?
+	uninstall game:
+		Uninstall %s and its %s card frames?
+
+		Your saved sets are kept, but you can't open them until you download the game again.
+	uninstall frames:
+		Uninstall '%s'? There are %s card frames installed.
+
+		Your saved sets are kept, but you need these card frames to open sets that use them.
+	uninstall frame:
+		Uninstall '%s'?
+
+		Your saved sets are kept, but you need this card frame to open sets that use it.
+	uninstall keeps:					These stay installed, because something else needs them: %s
+	uninstall unknown:					These are not in the list of downloads, so you can't download them again: %s
+	uninstall own files:
+		You have changed these files, and they are removed as well. Make a copy first if you want to keep them:%s
+	uninstall in use:					An open set uses this: %s. Close that set first.
+	uninstall still needed:				This can't be uninstalled, because something else needs it: %s
+	can't uninstall:					These could not be uninstalled: %s
+	can't open folder:					The folder '%s' could not be opened.
 	missing dependencies:				These can't be installed, because they need something that is not in the list:%s
 	updating cards:						Updating Cards.
 

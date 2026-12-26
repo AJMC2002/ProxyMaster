@@ -19,6 +19,7 @@
 #include <cli/cli_main.hpp>
 #include <cli/text_io_handler.hpp>
 #include <gui/welcome_window.hpp>
+#include <gui/packages_window.hpp>
 #include <gui/downloadable_installers.hpp>
 #include <gui/set/window.hpp>
 #include <gui/symbol/window.hpp>

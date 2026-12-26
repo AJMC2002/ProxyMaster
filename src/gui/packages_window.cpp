@@ -10,8 +10,8 @@
 #include <gui/packages_window.hpp>
 #include <gui/package_update_list.hpp>
 #include <gui/downloadable_installers.hpp>
-#include <gui/game_chooser_window.hpp>
-#include <gui/control/filter_ctrl.hpp>
+#include <gui/package_info_panel.hpp>
+#include <gui/package_install.hpp>
 #include <gui/util.hpp>
 #include <gui/set/window.hpp>
 #include <util/io/package_manager.hpp>
@@ -22,108 +22,15 @@
 #include <data/settings.hpp>
 #include <gfx/gfx.hpp>
 #include <wx/wfstream.h>
-#include <wx/dcbuffer.h>
 #include <wx/progdlg.h>
 #include <wx/stopwatch.h>
 #include <wx/gauge.h>
 #include <wx/utils.h>
-#include <wx/tokenzr.h>
 #include <wx/stdpaths.h>
 
 DECLARE_POINTER_TYPE(Installer);
 
 DownloadableInstallerList downloadable_installers;
-
-// ----------------------------------------------------------------------------- : PackageInfoPanel
-
-/// Information on a package or a group of packages
-class PackageInfoPanel : public wxPanel {
-public:
-  PackageInfoPanel(Window* parent);
-  
-  void setInfo(const Image& image, const String& title, const vector<String>& lines);
-  
-  wxSize DoGetBestSize() const override;
-private:
-  Bitmap         image;
-  String         title;
-  vector<String> lines;
-  
-  DECLARE_EVENT_TABLE();
-  
-  void onPaint(wxPaintEvent&);
-  void onSize(wxSizeEvent&);
-  void draw(DC&);
-};
-
-PackageInfoPanel::PackageInfoPanel(Window* parent)
-  : wxPanel(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_THEME)
-{}
-
-void PackageInfoPanel::setInfo(const Image& image, const String& title, const vector<String>& lines) {
-  this->image = image.Ok() ? Bitmap(image) : Bitmap();
-  this->title = title;
-  this->lines = lines;
-  Refresh(false);
-}
-
-void PackageInfoPanel::onPaint(wxPaintEvent&) {
-  wxBufferedPaintDC dc(this);
-  try {
-    draw(dc);
-  } CATCH_ALL_ERRORS(false); // don't show message boxes in onPaint!
-}
-void PackageInfoPanel::onSize(wxSizeEvent& ev) {
-  Refresh(false);
-  ev.Skip();
-}
-void PackageInfoPanel::draw(DC& dc) {
-  wxSize cs = GetClientSize();
-  dc.SetPen(*wxTRANSPARENT_PEN);
-  dc.SetBrush(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW));
-  dc.SetTextForeground(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT));
-  dc.DrawRectangle(0,0,cs.x,cs.y);
-  const int border = 8;
-  int x = border, y = border;
-  if (image.Ok()) {
-    dc.DrawBitmap(image, x, max(y, (cs.y - image.GetHeight()) / 2));
-    x += image.GetWidth() + 2 * border;
-  }
-  const int width = cs.x - x - border;
-  if (width <= 0) return;
-  dc.SetFont(GetFont().Scaled(1.3f).Bold());
-  dc.DrawText(wxControl::Ellipsize(title, dc, wxELLIPSIZE_END, width), x, y);
-  y += dc.GetCharHeight() + 6;
-  dc.SetFont(GetFont());
-  // the other lines are wrapped between words
-  FOR_EACH_CONST(text, lines) {
-    String line;
-    wxStringTokenizer words(text, _(" "));
-    while (words.HasMoreTokens()) {
-      String word = words.GetNextToken();
-      String longer = line.empty() ? word : line + _(" ") + word;
-      if (!line.empty() && dc.GetTextExtent(longer).x > width) {
-        dc.DrawText(line, x, y);
-        y += dc.GetCharHeight() + 2;
-        line = word;
-      } else {
-        line = longer;
-      }
-    }
-    dc.DrawText(line, x, y);
-    y += dc.GetCharHeight() + 4;
-  }
-}
-
-wxSize PackageInfoPanel::DoGetBestSize() const {
-  return wxSize(200, max(158, 8 * (GetCharHeight() + 3) + 16));
-}
-
-BEGIN_EVENT_TABLE(PackageInfoPanel, wxPanel)
-  EVT_PAINT(PackageInfoPanel::onPaint)
-  EVT_SIZE (PackageInfoPanel::onSize)
-END_EVENT_TABLE()
-
 
 // ----------------------------------------------------------------------------- : PackagesProgressDialog
 
@@ -145,7 +52,7 @@ PackagesProgressDialog::PackagesProgressDialog(Window* parent, int to_download, 
     v->Add(summary_text,  0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 10);
     v->Add(overall_gauge, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 10);
     v->AddSpacer(30);
-    v->Add(package_text,  0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 10);
+    v->Add(package_text, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 10);
     v->Add(detail_text,   0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 10);
     v->Add(detail_gauge,  0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 10);
     v->Add(cancel_button, 0, wxALIGN_RIGHT | wxALL, 12);
@@ -224,79 +131,50 @@ BEGIN_EVENT_TABLE(PackagesProgressDialog, wxDialog)
 END_EVENT_TABLE()
 
 
-// ----------------------------------------------------------------------------- : PackagesWindow
+// ----------------------------------------------------------------------------- : Set windows
 
 DEFINE_EVENT_TYPE(EVENT_PACKAGE_LIST_CHANGED);
+
+void package_list_changed() {
+  FOR_EACH(window, wxTopLevelWindows) {
+    SetWindow* set_window = dynamic_cast<SetWindow*>(window);
+    if (!set_window) continue;
+    // Update the cards otherwise they will be saved with the new versions of the stylesheets without ever having been updated
+    if (SetP set = set_window->getSet()) set->updateCardsScripts();
+    wxPostEvent(set_window, wxCommandEvent(EVENT_PACKAGE_LIST_CHANGED));
+  }
+}
+
+// ----------------------------------------------------------------------------- : PackagesWindow
+
 
 static PackageAction install_location() {
   return is_install_local(settings.install_type) ? PACKAGE_ACT_LOCAL : PACKAGE_ACT_GLOBAL;
 }
 
-PackagesWindow::PackagesWindow(Window* parent)
-  : where(install_location()), choices(where)
-  , waiting_for_list(true)
-{
-  // request download before searching disk so we do two things at once
-  downloadable_installers.retry();
-  downloadable_installers.download();
-  init(parent);
-}
 PackagesWindow::PackagesWindow(Window* parent, const InstallerP& installer)
   : where(install_location()), choices(where)
   , installer(installer)
-  , waiting_for_list(false)
 {
-  init(parent);
-  package_list->expandAll();
-  // mark all packages in the installer for installation
-  InstallablePackages all;
-  FOR_EACH(ip, installable_packages) {
-    if (ip->can(PACKAGE_ACT_INSTALL)) all.push_back(ip);
-  }
-  choose(all, PACKAGE_ACT_INSTALL);
-}
-
-void PackagesWindow::init(Window* parent) {
-  Create(parent, wxID_ANY, installer ? _TITLE_("install from file") : _TITLE_("packages window"), wxDefaultPosition, wxDefaultSize,
-         wxDEFAULT_DIALOG_STYLE | wxCLIP_CHILDREN | wxRESIZE_BORDER);
+  Create(parent, wxID_ANY, _TITLE_("install from file"), wxDefaultPosition, wxDefaultSize,
+    wxDEFAULT_DIALOG_STYLE | wxCLIP_CHILDREN | wxRESIZE_BORDER);
   wxBusyCursor wait;
   loadPackages();
   
   // ui elements
-  wxStaticText* explanation = new wxStaticText(this, wxID_ANY, installer ? _LABEL_("install from file explanation") : _LABEL_("packages explanation"));
-  package_list   = new PackageUpdateList(this, installable_packages, !!installer, ID_PACKAGE_LIST);
-  package_info   = new PackageInfoPanel(this);
+  wxStaticText* explanation = new wxStaticText(this, wxID_ANY, _LABEL_("install from file explanation"));
+  package_list = new PackageUpdateList(this, installable_packages, ID_PACKAGE_LIST);
+  package_info = new PackageInfoPanel(this, wxHORIZONTAL);
   install_button = new wxButton(this, ID_INSTALL, _BUTTON_("install package"));
   update_button  = new wxButton(this, ID_UPGRADE, _BUTTON_("upgrade package"));
   remove_button  = new wxButton(this, ID_REMOVE,  _BUTTON_("remove package"));
   undo_button    = new wxButton(this, ID_KEEP,    _BUTTON_("undo package change"));
   summary        = new wxStaticText(this, wxID_ANY, _(""), wxDefaultPosition, wxDefaultSize, wxST_ELLIPSIZE_END | wxST_NO_AUTORESIZE);
-  apply_button   = new wxButton(this, wxID_APPLY, installer ? _BUTTON_("install packages") : _BUTTON_("apply package changes"));
-  
+  apply_button = new wxButton(this, wxID_APPLY, _BUTTON_("install packages"));
+
   // init sizer
   wxBoxSizer* v = new wxBoxSizer(wxVERTICAL);
     v->Add(explanation, 0, wxLEFT | wxRIGHT | wxTOP, 10);
-    if (!installer) {
-      filter = new FilterCtrl(this, ID_PACKAGE_FILTER, _LABEL_("search packages"), _(""));
-      show   = new wxChoice(this, ID_PACKAGE_SHOW);
-      // in the order of PackageShow
-      show->Append(_LABEL_("show all packages"));
-      show->Append(_LABEL_("show installed packages"));
-      show->Append(_LABEL_("show package updates"));
-      show->Append(_LABEL_("show package changes"));
-      show->SetSelection(SHOW_EVERYTHING);
-      list_status = new wxStaticText(this, wxID_ANY, _(""), wxDefaultPosition, wxDefaultSize, wxST_ELLIPSIZE_END | wxST_NO_AUTORESIZE);
-      list_button = new wxButton(this, ID_PACKAGE_LIST_BUTTON, _BUTTON_("select all updates"));
-      wxBoxSizer* h = new wxBoxSizer(wxHORIZONTAL);
-        h->Add(filter, 1, wxALIGN_CENTER_VERTICAL);
-        h->Add(new wxStaticText(this, wxID_ANY, _LABEL_("show packages")), 0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxRIGHT, 8);
-        h->Add(show,   0, wxALIGN_CENTER_VERTICAL);
-      v->Add(h, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 10);
-      wxBoxSizer* h2 = new wxBoxSizer(wxHORIZONTAL);
-        h2->Add(list_status, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
-        h2->Add(list_button, 0, wxALIGN_CENTER_VERTICAL | wxRESERVE_SPACE_EVEN_IF_HIDDEN);
-      v->Add(h2, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 10);
-    }
     v->Add(package_list, 1, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 10);
     wxBoxSizer* h3 = new wxBoxSizer(wxHORIZONTAL);
       h3->Add(package_info, 1, wxEXPAND | wxRIGHT, 8);
@@ -310,9 +188,6 @@ void PackagesWindow::init(Window* parent) {
     v->Add(h3, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 10);
     v->Add(summary, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 10);
     wxBoxSizer* h4 = new wxBoxSizer(wxHORIZONTAL);
-      if (!installer && !dynamic_cast<GameChooserWindow*>(parent)) { // otherwise we came from there
-        h4->Add(new wxButton(this, ID_ADD_GAME, _BUTTON_("add game")));
-      }
       h4->AddStretchSpacer();
       h4->Add(new wxButton(this, wxID_CANCEL, _BUTTON_("close")), 0, wxRIGHT, 8);
       h4->Add(apply_button);
@@ -321,35 +196,27 @@ void PackagesWindow::init(Window* parent) {
   SetSizerAndFit(v);
   SetMinSize(wxSize(640, 480));
   CentreOnParent();
-  
-  updateListStatus();
+
+  package_list->expandAll();
+  package_list->SetFocus();
+  // mark all packages in the installer for installation
+  InstallablePackages all;
+  FOR_EACH(ip, installable_packages) {
+    if (ip->can(PACKAGE_ACT_INSTALL)) all.push_back(ip);
+  }
+  choose(all, PACKAGE_ACT_INSTALL);
   updateSelection();
   updateSummary();
-  package_list->SetFocus();
   timer.SetOwner(this);
   timer.Start(100);
-}
-
-PackagesWindow::~PackagesWindow() {
-  timer.Stop();
 }
 
 void PackagesWindow::loadPackages() {
   installable_packages.clear();
   package_manager.findAllInstalledPackages(installable_packages);
-  if (installer) {
-    merge(installable_packages, make_intrusive<DownloadableInstaller>(installer));
-  } else if (!waiting_for_list) {
-    FOR_EACH(inst, downloadable_installers.installers) merge(installable_packages, inst);
-  }
+  merge(installable_packages, make_intrusive<DownloadableInstaller>(installer));
   FOR_EACH(p, installable_packages) p->determineStatus();
   choices.apply(installable_packages);
-}
-
-void PackagesWindow::showUpdates() {
-  show->SetSelection(SHOW_UPDATES);
-  package_list->setFilter(filter->getFilterString(), SHOW_UPDATES);
-  updateSelection();
 }
 
 // ----------------------------------------------------------------------------- : PackagesWindow : choosing packages
@@ -357,7 +224,6 @@ void PackagesWindow::showUpdates() {
 void PackagesWindow::choose(const InstallablePackages& packages, PackageAction action) {
   if (packages.empty()) return;
   vector<String> impossible = choices.choose(installable_packages, packages, action);
-  if (show && show->GetSelection() == SHOW_CHANGES) package_list->rebuild();
   package_list->Refresh(false);
   updateSelection();
   updateSummary();
@@ -418,39 +284,7 @@ void PackagesWindow::onPackageSelect(wxCommandEvent&) {
   updateSelection();
 }
 
-void PackagesWindow::onFilter(wxCommandEvent&) {
-  package_list->setFilter(filter->getFilterString(), (PackageShow)show->GetSelection());
-  updateSelection();
-}
-
-void PackagesWindow::onListButton(wxCommandEvent&) {
-  if (downloadable_installers.failed()) {
-    downloadable_installers.retry();
-    waiting_for_list = true;
-    updateListStatus();
-  } else {
-    choose(filter_packages(installable_packages, [](const InstallablePackageP& p) { return p->has(PACKAGE_UPDATES); }), PACKAGE_ACT_INSTALL);
-  }
-}
-
-void PackagesWindow::onAddGame(wxCommandEvent&) {
-  busy = true;
-  bool installed = choose_and_install_game(this);
-  busy = false;
-  if (!installed) return;
-  loadPackages();
-  package_list->rebuild();
-  updateListStatus();
-  updateSelection();
-  updateSummary();
-  sendEvent();
-}
-
 // ----------------------------------------------------------------------------- : PackagesWindow : describing packages
-
-static String human_size(long long size) {
-  return wxFileName::GetHumanReadableSize(wxULongLong((wxULongLong_t)size));
-}
 
 /// Total size of what must be downloaded to install some packages
 static long long download_size(const InstallablePackages& packages, bool& some_unknown) {
@@ -559,8 +393,6 @@ void PackagesWindow::updateSelection() {
     bool some_unknown = false;
     long long size = download_size(filter_packages(selected, [](const InstallablePackageP& p) { return !p->installed; }), some_unknown);
     if (size > 0) lines.push_back(_LABEL_1_("group download size", human_size(size)));
-  } else if (package_list->isFiltered()) {
-    title = _LABEL_("no packages found");
   }
   package_info->setInfo(image, title, lines);
   // what can be done with it?
@@ -606,39 +438,6 @@ void PackagesWindow::updateSummary() {
   apply_button->Enable(!parts.empty());
 }
 
-void PackagesWindow::updateListStatus() {
-  if (!list_status) return;
-  int updates = (int)count_if(installable_packages.begin(), installable_packages.end(), [](const InstallablePackageP& p) { return p->has(PACKAGE_UPDATES); });
-  bool failed = !waiting_for_list && downloadable_installers.failed();
-  list_status->SetLabel(waiting_for_list ? _LABEL_("awaiting package list")
-                      : failed           ? _LABEL_("no package list")
-                      : updates == 0     ? _LABEL_("no package updates")
-                      : updates == 1     ? _LABEL_("one package update")
-                      :                    _LABEL_1_("package updates available", String() << updates));
-  list_button->SetLabel(failed ? _BUTTON_("try again") : _BUTTON_("select all updates"));
-  list_button->Show(failed || updates > 0);
-  Layout();
-}
-
-void PackagesWindow::onTimer(wxTimerEvent&) {
-  if (busy) return;
-  if (package_list->checkPreviews()) updateSelection();
-  if (waiting_for_list && downloadable_installers.download()) {
-    waiting_for_list  = false;
-    waiting_for_sizes = true;
-    loadPackages();
-    package_list->rebuild();
-    updateListStatus();
-    updateSelection();
-    updateSummary();
-  } else if (waiting_for_sizes && downloadable_installers.download_sizes()) {
-    waiting_for_sizes = false;
-    package_list->Refresh(false);
-    updateSelection();
-    updateSummary();
-  }
-}
-
 // ----------------------------------------------------------------------------- : PackagesWindow : installing
 
 bool PackagesWindow::checkReadOnlyFilesBeforeRemoving() {
@@ -661,8 +460,7 @@ bool PackagesWindow::checkReadOnlyFilesBeforeRemoving() {
       this,
       _ERROR_2_("uninstall read only", ip->description->short_name, patterns),
       GetTitle(),
-      wxICON_EXCLAMATION | wxYES_NO
-    );
+      wxICON_EXCLAMATION | wxYES_NO);
     dlg.SetYesNoLabels(_BUTTON_("uninstall anyway"), _BUTTON_("abort"));
     if (dlg.ShowModal() != wxID_YES) {
       // Abort: un-schedule all pending removals
@@ -684,7 +482,7 @@ bool PackagesWindow::applyChanges(String& result) {
     if (ip->description->name == mse_package) {
       if (ip->has(PACKAGE_ACT_INSTALL)) app_change = true;
       continue;
-    } 
+    }
     if (!ip->has(PACKAGE_ACT_NOTHING)) ++to_change;
     if (ip->has(PACKAGE_ACT_INSTALL) && ip->installer && !ip->installer->installer) ++to_download;
     if (ip->has(PACKAGE_ACT_REMOVE)) {
@@ -740,10 +538,7 @@ bool PackagesWindow::applyChanges(String& result) {
         if (files_total <= 0) return;
         if (files_done > 0 && files_done < files_total && since_update.Time() < 50) return;
         since_update.Start();
-        progress.setDetail(files_done, files_total, _LABEL_3_("installed updates",
-                                                              String()<<files_done,
-                                                              String()<<files_total,
-                                                              String()<<min(100, files_done * 100 / files_total)));
+        progress.setDetail(files_done, files_total, _LABEL_3_("installed updates", String() << files_done, String() << files_total, String() << min(100, files_done * 100 / files_total)));
       });
       if (ok) {
         install += ip->has(PACKAGE_ACT_INSTALL);
@@ -753,14 +548,9 @@ bool PackagesWindow::applyChanges(String& result) {
     }
     // Packages don't contain the fonts they use
     if (!installed_packages.empty()) download_missing_fonts(progress, step, installed_packages, this);
-    // Update the cards otherwise they will be saved with the new versions of the stylesheets without ever having been updated
     progress.setOverall(step++, _LABEL_("updating cards"));
-    if (SetWindow* set_window = findSetWindow()) {
-      if (SetP set = set_window->getSet()) {
-        set->updateCardsScripts();
-      }
-    }
-  
+    package_list_changed();
+
     SpellChecker::destroyAll(); // the packages can contain dictionaries
     // Report on package status
     progress.finish();
@@ -771,7 +561,7 @@ bool PackagesWindow::applyChanges(String& result) {
     if (install + remove < to_change) {
       wxMessageBox(_ERROR_1_("some packages not changed", String()<<(to_change - install - remove)), GetTitle(), wxICON_ERROR | wxOK, this);
     }
-  
+
     // Launch exe updater if necessary
     if (app_change) {
       // Hard code the only updater, for now
@@ -780,18 +570,16 @@ bool PackagesWindow::applyChanges(String& result) {
         Updater* updater = dynamic_cast<Updater*>(updater_package.get());
         if (updater) {
           String darkmode = String("darkmode") << settings.darkMode();
-          String locale   = String("locale")   << settings.locale;
+          String locale = String("locale") << settings.locale;
           locale.Replace("-", "");
           updater->updateApplication(darkmode + _(" ") + locale);
-        }
-        else {
+        } else {
           queue_message(MESSAGE_ERROR, _("Failed to load updater package 'github-zip-extractor.mse-updater'."));
         }
-      }
-      else {
+      } else {
         queue_message(MESSAGE_ERROR, _("Failed to load updater package 'github-zip-extractor.mse-updater'."));
       }
-    
+
       // Check for any updater, for later (very slow)
       //vector<InstallablePackageP> installed_packages;
       //package_manager.findAllInstalledPackages(installed_packages);
@@ -813,6 +601,7 @@ bool PackagesWindow::applyChanges(String& result) {
     }
   } catch (const Error& e) {
     progress.finish();
+    if (changed) package_list_changed(); // some packages can already be installed
     wxMessageBox(e.what(), GetTitle(), wxICON_ERROR | wxOK, this);
   }
   return changed;
@@ -826,12 +615,10 @@ void PackagesWindow::onApply(wxCommandEvent&) {
     choices.clear();
     loadPackages();
     package_list->rebuild();
-    updateListStatus();
     updateSelection();
     updateSummary();
     summary->SetLabel(result);
-    sendEvent();
-    if (installer && !result.empty()) {
+    if (!result.empty()) {
       wxMessageBox(result, GetTitle(), wxICON_INFORMATION | wxOK, this);
       Close();
     }
@@ -848,29 +635,8 @@ void PackagesWindow::onClose(wxCloseEvent&) {
   else           Destroy();
 }
 
-void PackagesWindow::onCharHook(wxKeyEvent& ev) {
-  if (filter && ev.GetKeyCode() == WXK_ESCAPE && FindFocus() == filter && filter->hasFilter()) {
-    filter->clearFilter(true); // instead of closing the window
-  } else if (filter && ev.GetKeyCode() == 'F' && ev.ControlDown()) {
-    filter->focusAndSelect();
-  } else {
-    ev.Skip();
-  }
-}
-
-SetWindow* PackagesWindow::findSetWindow() const {
-  for (wxWindow* window = GetParent() ; window ; window = window->GetParent()) {
-    if (SetWindow* set_window = dynamic_cast<SetWindow*>(window)) return set_window;
-  }
-  return nullptr;
-}
-
-void PackagesWindow::sendEvent() {
-  wxWindow* target = findSetWindow();
-  if (!target) target = GetParent();
-  if (!target) return;
-  wxCommandEvent ev(EVENT_PACKAGE_LIST_CHANGED, GetId());
-  wxPostEvent(target, ev);
+void PackagesWindow::onTimer(wxTimerEvent&) {
+  if (!busy && package_list->checkPreviews()) updateSelection();
 }
 
 BEGIN_EVENT_TABLE(PackagesWindow, wxDialog)
@@ -880,13 +646,8 @@ BEGIN_EVENT_TABLE(PackagesWindow, wxDialog)
   EVT_BUTTON      (ID_INSTALL,             PackagesWindow::onAction)
   EVT_BUTTON      (ID_REMOVE,              PackagesWindow::onAction)
   EVT_BUTTON      (ID_UPGRADE,             PackagesWindow::onAction)
-  EVT_COMMAND     (ID_PACKAGE_FILTER, wxEVT_COMMAND_TEXT_UPDATED, PackagesWindow::onFilter)
-  EVT_CHOICE      (ID_PACKAGE_SHOW,        PackagesWindow::onFilter)
-  EVT_BUTTON      (ID_PACKAGE_LIST_BUTTON, PackagesWindow::onListButton)
-  EVT_BUTTON      (ID_ADD_GAME,            PackagesWindow::onAddGame)
   EVT_BUTTON      (wxID_APPLY,             PackagesWindow::onApply)
   EVT_BUTTON      (wxID_CANCEL,            PackagesWindow::onCancel)
   EVT_CLOSE       (                        PackagesWindow::onClose)
-  EVT_CHAR_HOOK   (                        PackagesWindow::onCharHook)
   EVT_TIMER       (wxID_ANY,               PackagesWindow::onTimer)
 END_EVENT_TABLE()

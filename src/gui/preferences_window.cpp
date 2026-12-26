@@ -11,7 +11,7 @@
 #include <data/settings.hpp>
 #include <util/window_id.hpp>
 #include <util/io/package_manager.hpp>
-#include <gui/packages_window.hpp>
+#include <gui/downloads_window.hpp>
 #include <gui/downloadable_installers.hpp>
 #include <wx/spinctrl.h>
 #include <wx/filename.h>
@@ -485,7 +485,7 @@ void UpdatePreferencesPage::onCheckUpdatesNow(wxCommandEvent&) {
   } else if (downloadable_installers.check_status == DownloadableInstallerList::CheckStatus::NOT_FOUND) {
     wxMessageBox(_ERROR_("no updates"),              _TITLE_("update check"), wxICON_INFORMATION | wxOK);
   } else {
-    PackagesWindow wnd(this); // must be modal, because the preferences window is too
+    DownloadsWindow wnd(this); // must be modal, because the preferences window is too
     wnd.showUpdates();
     wnd.ShowModal();
   }

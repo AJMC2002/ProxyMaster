@@ -8,7 +8,8 @@
 
 #include <util/prec.hpp>
 #include <gui/new_window.hpp>
-#include <gui/game_chooser_window.hpp>
+#include <gui/downloads_window.hpp>
+#include <gui/package_install.hpp>
 #include <gui/control/gallery_list.hpp>
 #include <gui/control/package_list.hpp>
 #include <gui/downloadable_installers.hpp>
@@ -72,12 +73,21 @@ NewSetWindow::NewSetWindow(Window* parent)
   // init lists
   game_list->showData<Game>();
   try {
-    game_list->select(settings.default_game);
+    selectDefaultGame();
   } catch (FileNotFoundError const& e) {
     handle_error(e);
   }
   game_list->SetFocus();
   UpdateWindowUI(wxUPDATE_UI_RECURSE);
+}
+
+void NewSetWindow::selectDefaultGame() {
+  game_list->select(settings.default_game);
+  if (game_list->hasSelection()) return;
+  // It is not installed, use another game
+  vector<PackagedP> games;
+  package_manager.findMatching(_("*.mse-game"), games);
+  if (!games.empty()) game_list->select(games.front()->name());
 }
 
 void NewSetWindow::onGameSelect(wxCommandEvent&) {
@@ -104,9 +114,12 @@ void NewSetWindow::onStyleSheetSelect(wxCommandEvent&) {
 }
 
 void NewSetWindow::onAddGame(wxCommandEvent&) {
-  if (!choose_and_install_game(this)) return;
+  DownloadsWindow(this).ShowModal();
+  // games can be added and removed
+  stylesheet_list->clear();
   game_list->showData<Game>();
-  game_list->select(settings.default_game);
+  selectDefaultGame();
+  UpdateWindowUI(wxUPDATE_UI_RECURSE);
 }
 
 void NewSetWindow::onStyleSheetActivate(wxCommandEvent&) {
