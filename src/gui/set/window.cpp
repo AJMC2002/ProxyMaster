@@ -401,7 +401,9 @@ void SetWindow::printChoices(ExportCardSelectionChoices& out) {
     // forget cards that have been removed
     vector<CardP>& cards = print_selection->own_cards;
     unordered_set<CardP> in_set(set->cards.begin(), set->cards.end());
+    const bool was_empty = cards.empty();
     cards.erase(remove_if(cards.begin(), cards.end(), [&](const CardP& card) { return !in_set.count(card); }), cards.end());
+    if (cards.empty() && !was_empty) print_selection->chosen = false;
     out.back() = print_selection;
   } else {
     print_selection = out.back();

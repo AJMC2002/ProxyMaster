@@ -37,6 +37,7 @@ public:
   const vector<CardP>*          the_cards; ///< The cards
   vector<CardP>                 own_cards; ///< Maybe we own the cards, in that case the_cards = &own_cards
   bool                          active = false; ///< Was this the last choice made by the user? If so, start with it next time
+  bool                          chosen = false; ///< Has the user picked the cards? If so, an empty selection is intended
 };
 
 typedef vector<ExportCardSelectionChoiceP> ExportCardSelectionChoices;

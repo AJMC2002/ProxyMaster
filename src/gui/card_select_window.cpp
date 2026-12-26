@@ -53,7 +53,7 @@ wxSizer* ExportWindowBase::Create() {
 wxSizer* ExportWindowBase::Create(const String& title) {
   // start with the choice from last time
   for (size_t j = 0; j < cards_choices.size(); ++j) {
-    if (cards_choices[j]->active && !cards_choices[j]->the_cards->empty()) active_choice = j;
+    if (cards_choices[j]->active && (cards_choices[j]->chosen || !cards_choices[j]->the_cards->empty())) active_choice = j;
   }
   // create sizer
   wxSizer* s = new wxStaticBoxSizer(wxVERTICAL, this, title);
@@ -98,15 +98,15 @@ void ExportWindowBase::onSelectCards(wxCommandEvent&) {
   CardSelectWindow wnd(this, set, allow_copies ? _HELP_("select cards print") : _LABEL_("select cards"), _TITLE_("select cards"), true, allow_copies);
   ExportCardSelectionChoice& choice = *cards_choices.at(active_choice);
   // when printing start with one copy of each card, most of the time only some numbers have to be changed
-  if (!allow_copies || !choice.own_cards.empty()) wnd.setSelection(choice.own_cards);
+  if (!allow_copies || choice.chosen) wnd.setSelection(choice.own_cards);
   if (wnd.ShowModal() != wxID_OK) {
     return; // cancel
   }
   // store cards
   choice.own_cards.clear();
   wnd.getSelection(choice.own_cards);
+  choice.chosen = true;
   update();
-  
 }
 
 void ExportWindowBase::update() {
