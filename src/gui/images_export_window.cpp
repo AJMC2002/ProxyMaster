@@ -77,7 +77,7 @@ void ImagesExportWindow::updateExample() {
   if (!cards->empty()) {
     try {
       ScriptP script = parse(format->GetValue(), nullptr, true);
-      name = clean_filename(untag(set->getContext(cards->front()).eval(*script)->toString()));
+      name = clean_export_filename(untag(set->getContext(cards->front()).eval(*script)->toString()));
     } catch (const Error&) {
       // not a valid script (yet), the user is still typing
     }

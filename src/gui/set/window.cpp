@@ -682,7 +682,7 @@ void SetWindow::onFileExportMenu(wxCommandEvent& ev) {
 void SetWindow::onFileExportImage(wxCommandEvent&) {
   CardP card = current_panel->selectedCard();
   if (!card)  return; // no card selected
-  String name = wxFileSelector(_TITLE_("save image"), settings.default_export_dir, clean_filename(card->identification()), _(""),
+  String name = wxFileSelector(_TITLE_("save image"), settings.default_export_dir, clean_export_filename(card->identification()), _(""),
                              _("PNG images (*.png)|*.png|JPEG images (*.jpg)|*.jpg|Windows bitmaps (*.bmp)|*.bmp|TIFF images (*.tif)|*.tif"),
                              wxFD_SAVE | wxFD_OVERWRITE_PROMPT, this);
   if (!name.empty()) {

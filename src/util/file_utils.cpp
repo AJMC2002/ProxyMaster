@@ -103,16 +103,19 @@ String add_extension(const String& filename, String const& extension) {
 bool is_filename_char(Char c) {
   return isAlnum(c) || c == _(' ') || c == _('_') || c == _('-') || c == _('.');
 }
+static bool is_export_filename_char(Char c) {
+  return c >= 32 && c != 127 && !wxStrchr(_("<>:\"/\\|?*"), c);
+}
 bool is_filename_char_trim(Char c) {
   return c == _(' ') || c == _('.');
 }
 
-String clean_filename(const String& name) {
+static String clean_filename(const String& name, bool (*is_allowed)(Char)) {
   String clean;
   // allow only valid characters, and remove leading whitespace
   bool start = true;
   FOR_EACH_CONST(c, name) {
-    if (is_filename_char(c) && !(start && is_filename_char_trim(c))) {
+    if (is_allowed(c) && !(start && is_filename_char_trim(c))) {
       start = false;
       clean += c;
     }
@@ -125,6 +128,12 @@ String clean_filename(const String& name) {
     clean = _("no-name") + clean;
   }
   return clean;
+}
+String clean_filename(const String& name) {
+  return clean_filename(name, is_filename_char);
+}
+String clean_export_filename(const String& name) {
+  return clean_filename(name, is_export_filename_char);
 }
 
 bool resolve_filename_conflicts(wxFileName& fn, FilenameConflicts conflicts, set<String>& used) {

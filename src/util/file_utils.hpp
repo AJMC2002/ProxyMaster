@@ -41,6 +41,8 @@ String add_extension(const String& filename, String const& extension);
 
 /// Make sure a string is safe to use as a filename.
 String clean_filename(const String& name);
+/// Turn a name into a filename to show to the user, only removes characters that are not allowed on Linux or Windows.
+String clean_export_filename(const String& name);
 
 /// Change the filename fn if it already exists, in the way described by conflicts.
 /** Returns true if the filename should be used, false if failed. */
