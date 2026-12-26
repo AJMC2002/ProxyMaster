@@ -11,6 +11,7 @@ It is a fork of [Magic Set Editor 2](https://github.com/G-e-n-e-v-e-n-s-i-S/Magi
  * Fixed symbol editor: subtract, intersect and difference work on Linux
  * Pick a game at the first start, and its card frames, fonts and spelling dictionary are downloaded for you
  * Look up Magic cards by name or from a decklist, with their text, art and matching card frame
+ * Pick mana symbols from a window with pictures, and drop or paste art right on the card
  * Templates made on Windows also work when they mix up upper and lower case in file names
  * All downloaded fonts work, instead of only the first one
  * Templates can be installed from inside the program on Linux

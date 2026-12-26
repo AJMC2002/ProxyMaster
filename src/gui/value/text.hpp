@@ -14,6 +14,7 @@
 #include <render/value/text.hpp>
 
 class TextValueEditorScrollBar;
+class SymbolPicker;
 DECLARE_POINTER_TYPE(WordListPos);
 DECLARE_SHARED_POINTER_TYPE(DropDownWordList);
 
@@ -46,10 +47,11 @@ public:
   bool onMouseWheel(const RealPoint& pos, wxMouseEvent&) override;
   
   bool onContextMenu(wxMenu& m, wxContextMenuEvent&) override;
-  wxMenu* getMenu(int type) const override;
   bool onCommand(int) override;
+  String hint() const override;
   
   bool onChar(wxKeyEvent&) override;
+  bool onTab(bool backward) override;
   
   // --------------------------------------------------- : Actions
   
@@ -153,6 +155,17 @@ private:
   size_t prevWordBoundary(size_t pos_i) const;
   size_t nextWordBoundary(size_t pos_i) const;
   bool   isWordBoundary(size_t pos_i) const;
+  
+  // --------------------------------------------------- : Inserting symbols
+  
+  unique_ptr<SymbolPicker> symbol_picker;
+  
+  /// Show a window with the symbols that can be inserted, returns false if there are none
+  bool showSymbolPicker(bool select_first);
+  /// Tagged string for a symbol in this field
+  String symbolText(const String& code) const;
+  /// Escape text from outside, codes in braces like "{T}" become symbols if the symbol font has them
+  String escapeWithSymbols(const String& text) const;
   
   // --------------------------------------------------- : Scrolling
   

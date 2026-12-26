@@ -143,6 +143,7 @@ enum ChildMenuID {
   ID_FORMAT_REMINDER,
   ID_INSERT_SYMBOL,
   ID_FORMAT_FONT,
+  ID_CHOOSE_IMAGE,
 
   // Spelling errors
   ID_SPELLING_ADD_TO_DICT = 6301,
@@ -245,10 +246,6 @@ enum ChildMenuID {
   // Console panel
   ID_EVALUATE,
   ID_CLEAR_CONSOLE,
-  
-  // SymbolFont (Format menu)
-  ID_INSERT_SYMBOL_MENU_MIN =  9001,
-  ID_INSERT_SYMBOL_MENU_MAX = 10000,
   
   // AddCardsScript (Card menu)
   ID_ADD_CARDS_MENU_MIN = 10001,

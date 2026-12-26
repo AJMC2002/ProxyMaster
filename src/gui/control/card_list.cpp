@@ -875,8 +875,13 @@ CardListDropTarget::~CardListDropTarget() {}
 
 wxDragResult CardListDropTarget::OnData(wxCoord x, wxCoord y, wxDragResult defaultDragResult) {
   if (!GetData()) return wxDragNone;
-  if (!card_list->parseData(true)) return wxDragError;
-  return wxDragCopy;
+  if (card_list->parseData(true)) return wxDragCopy;
+  // not a card, but perhaps an image for a card
+  if (on_drop_file && data_object->GetReceivedFormat() == wxDF_FILENAME) {
+    auto files = static_cast<wxFileDataObject*>(data_object->GetObject(wxDF_FILENAME))->GetFilenames();
+    if (files.size() == 1 && on_drop_file(wxPoint(x, y), files[0])) return wxDragCopy;
+  }
+  return wxDragError;
 }
 
 // ----------------------------------------------------------------------------- : CardListBase : Event table

@@ -10,9 +10,11 @@
 #include <gui/value/text.hpp>
 #include <gui/util.hpp>
 #include <gui/drop_down_list.hpp>
+#include <gui/symbol_picker.hpp>
 #include <data/word_list.hpp>
 #include <data/game.hpp>
 #include <data/settings.hpp>
+#include <data/scryfall.hpp>
 #include <data/action/value.hpp>
 #include <util/tagged_string.hpp>
 #include <util/find_replace.hpp>
@@ -352,6 +354,8 @@ bool TextValueEditor::onLeftDown(const RealPoint& pos, wxMouseEvent& ev) {
 }
 bool TextValueEditor::onLeftUp(const RealPoint& pos, wxMouseEvent&) {
   // TODO: lookup position of click?
+  // clicked in a field with only symbols? then help to pick them
+  if (selecting && style().always_symbol && selection_start == selection_end) showSymbolPicker(false);
   selecting = false;
   return false;
 }
@@ -420,6 +424,7 @@ bool TextValueEditor::onChar(wxKeyEvent& ev) {
     // forward to drop down list
     return drop_down->onCharInParent(ev);
   }
+  if (symbol_picker && symbol_picker->onCharInParent(ev)) return true;
   if (ev.AltDown()) return false;
   fixSelection();
   switch (ev.GetKeyCode()) {
@@ -445,6 +450,7 @@ bool TextValueEditor::onChar(wxKeyEvent& ev) {
       return true;
     case WXK_DOWN:
       if (wordListDropDown(findWordList(selection_end_i))) return true;
+      if (style().always_symbol && !ev.HasAnyModifiers() && showSymbolPicker(true)) return true;
       moveSelection(TYPE_INDEX, v.moveLine(selection_end_i, +1), !ev.ShiftDown(), MOVE_RIGHT_OPT);
       return true;
     case WXK_HOME:
@@ -533,6 +539,27 @@ bool TextValueEditor::onChar(wxKeyEvent& ev) {
   }
 }
 
+bool TextValueEditor::onTab(bool backward) {
+  // some fields have parts, for example power/toughness, or the types and subtypes
+  String text = untag_for_cursor(value().value());
+  size_t pos = min(selection_end, text.size());
+  size_t part_end;
+  if (backward) {
+    if (pos == 0) return false;
+    part_end = text.find_last_of(UNTAG_SEP, pos - 1);
+    if (part_end == String::npos) return false;
+  } else {
+    size_t sep = text.find_first_of(UNTAG_SEP, pos);
+    if (sep == String::npos) return false;
+    part_end = min(text.find_first_of(UNTAG_SEP, sep + 1), text.size());
+  }
+  if (dropDownShown()) drop_down->hide(false);
+  Movement dir = backward ? MOVE_LEFT : MOVE_RIGHT;
+  if (v.prepared()) moveSelection(TYPE_CURSOR, part_end, true, dir);
+  else              moveSelectionNoRedraw(TYPE_CURSOR, part_end, true, dir); // just typed something, it will be drawn soon
+  return true;
+}
+
 // ----------------------------------------------------------------------------- : Spellchecking
 
 String spellcheck_word_at(const String& str, size_t start) {
@@ -570,6 +597,7 @@ void TextValueEditor::onFocus() {
   showCaret();
 }
 void TextValueEditor::onLoseFocus() {
+  if (symbol_picker) symbol_picker->hide();
   // hide caret
   wxCaret* caret = editor().GetCaret();
   assert(caret);
@@ -580,6 +608,10 @@ void TextValueEditor::onLoseFocus() {
 }
 
 bool TextValueEditor::onContextMenu(wxMenu& m, wxContextMenuEvent& ev) {
+  if (canFormat(ID_INSERT_SYMBOL)) {
+    m.InsertSeparator(0);
+    m.Insert(0, make_menu_item_tr(&m, ID_INSERT_SYMBOL, settings.darkModePrefix() + "symbol", "insert_symbol"));
+  }
   // in a keword? => "reminder text" option
   size_t kwpos = in_tag(value().value(), _("<kw"), selection_start_i, selection_start_i);
   if (kwpos != String::npos) {
@@ -612,16 +644,18 @@ bool TextValueEditor::onContextMenu(wxMenu& m, wxContextMenuEvent& ev) {
 }
 
 bool TextValueEditor::onCommand(int id) {
-  if (id >= ID_INSERT_SYMBOL_MENU_MIN && id <= ID_INSERT_SYMBOL_MENU_MAX) {
-    // Insert a symbol
-    if ((style().always_symbol || style().allow_formating) && style().symbol_font.valid()) {
-      String code = style().symbol_font.font->insertSymbolCode(id);
-      if (!style().always_symbol) {
-        code = _("<sym>") + code + _("</sym>");
-      }
-      replaceSelection(code, _ACTION_("insert symbol"));
-      return true;
+  if (id == ID_INSERT_SYMBOL) {
+    if (symbol_picker && symbol_picker->IsShown()) {
+      symbol_picker->hide();
+    } else {
+      // after the menu is closed and the editor has the focus back
+      DataEditor& parent = editor();
+      ValueViewer* viewer = this;
+      parent.CallAfter([this, &parent, viewer]{
+        if (parent.isSelected(viewer)) showSymbolPicker(true); // otherwise this could be gone
+      });
     }
+    return true;
   } else if (id == ID_SPELLING_ADD_TO_DICT) {
     // TODO
   } else if (id >= ID_SPELLING_SUGGEST && id <= ID_SPELLING_SUGGEST_MAX) {
@@ -641,16 +675,61 @@ bool TextValueEditor::onCommand(int id) {
   return false;
 }
 
-wxMenu* TextValueEditor::getMenu(int type) const {
-  if (type == ID_INSERT_SYMBOL && (style().always_symbol || style().allow_formating)
-                               && style().symbol_font.valid()) {
-    Context& ctx = getContext();
-    Color color(wxSystemSettings::GetColour(wxSYS_COLOUR_MENUTEXT));
-    ctx.setVariable(_("active_color"), to_script(color));
-    return style().symbol_font.font->insertSymbolMenu(ctx);
-  } else {
-    return nullptr;
+String TextValueEditor::hint() const {
+  return style().always_symbol && canFormat(ID_INSERT_SYMBOL) ? _LABEL_("symbol field") : String();
+}
+
+// ----------------------------------------------------------------------------- : Inserting symbols
+
+bool TextValueEditor::showSymbolPicker(bool select_first) {
+  if (!canFormat(ID_INSERT_SYMBOL)) return false;
+  if (symbol_picker && symbol_picker->IsShown()) return true;
+  if (!symbol_picker) {
+    symbol_picker = make_unique<SymbolPicker>(&editor(), [this](const String& code) {
+      replaceSelection(symbolText(code), _ACTION_("insert symbol"));
+    });
   }
+  Rotation rot = parent.getRotation();
+  Rotater r(rot, getRotation());
+  symbol_picker->show(*style().symbol_font.font, getContext(), rot.trRectToBB(rot.getInternalRect()), select_first);
+  return true;
+}
+
+String TextValueEditor::symbolText(const String& code) const {
+  return style().always_symbol ? code : _("<sym>") + code + _("</sym>");
+}
+
+String TextValueEditor::escapeWithSymbols(const String& text) const {
+  if (!canFormat(ID_INSERT_SYMBOL)) return escape(text);
+  const SymbolFont& font = *style().symbol_font.font;
+  auto has_symbol = [&font](const String& code) {
+    SymbolFont::SplitSymbols symbols;
+    font.split(code, symbols);
+    return symbols.size() == 1 && symbols[0].text == code;
+  };
+  bool is_magic = parent.getGame().isMagic();
+  String out;
+  size_t pos = 0;
+  while (true) {
+    size_t start = text.find(_('{'), pos);
+    size_t end   = start == String::npos ? start : text.find(_('}'), start);
+    if (end == String::npos) break;
+    start = text.rfind(_('{'), end); // the last one, there can be a loose brace before it
+    String code = text.substr(start + 1, end - start - 1);
+    if (is_magic) {
+      // the templates have other names for some symbols
+      String converted = convert_magic_symbols(text.substr(start, end + 1 - start));
+      converted = converted.substr(1, converted.size() - 2);
+      if (has_symbol(converted)) code = converted;
+    }
+    if (has_symbol(code)) {
+      out += escape(text.substr(pos, start - pos)) + symbolText(code);
+    } else {
+      out += escape(text.substr(pos, end + 1 - pos));
+    }
+    pos = end + 1;
+  }
+  return out + escape(text.substr(pos));
 }
 
 // ----------------------------------------------------------------------------- : Drawing
@@ -775,6 +854,7 @@ RealRect TextValueEditor::boundingBoxBorder() const {
 }
 
 void TextValueEditor::onValueChange() {
+  if (symbol_picker) symbol_picker->hide(); // now editing another card
   TextValueViewer::onValueChange();
   selection_start   = selection_end   = 0;
   selection_start_i = selection_end_i = 0;
@@ -810,7 +890,7 @@ bool TextValueEditor::doPaste() {
   wxTheClipboard->Close();
   if (!ok) return false;
   // paste
-  replaceSelection(escape(data.GetText()), _ACTION_("paste"));
+  replaceSelection(escapeWithSymbols(data.GetText()), _ACTION_("paste"));
   return true;
 }
 
@@ -844,6 +924,9 @@ bool TextValueEditor::canFormat(int type) const {
       return !style().always_symbol && style().allow_formating;
     case ID_FORMAT_SYMBOL:
       return !style().always_symbol && style().allow_formating && style().symbol_font.valid();
+    case ID_INSERT_SYMBOL:
+      return (style().always_symbol || style().allow_formating) && style().symbol_font.valid() &&
+             style().symbol_font.font->hasInsertSymbolMenu();
     case ID_FORMAT_REMINDER:
       return !style().always_symbol && style().allow_formating &&
              is_in_tag(value().value(), _("<kw"), selection_start_i, selection_start_i);

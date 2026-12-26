@@ -38,6 +38,7 @@
 #include <data/format/formats.hpp>
 #include <data/action/value.hpp>
 #include <data/action/set.hpp>
+#include <wx/display.h>
 
 // ----------------------------------------------------------------------------- : Constructor
 
@@ -171,14 +172,15 @@ SetWindow::SetWindow(Window* parent, const SetP& set)
   } catch (...) {
     // clean up!
     // if we don't destroy the panel we could crash in ~CardsPanel, since it expected
-    // the insertSymbolMenu to be removed by destroyUI but not deleted.
+    // its menus to be removed by destroyUI but not deleted.
     current_panel->destroyUI(GetToolBar(), GetMenuBar());
     set_windows.erase(remove(set_windows.begin(), set_windows.end(), this), set_windows.end());
     throw;
   }
   current_panel->Layout();
 
-  SetSize(settings.set_window_width, settings.set_window_height);
+  wxSize screen = wxDisplay(this).GetClientArea().GetSize();
+  SetSize(min((int)settings.set_window_width, screen.x), min((int)settings.set_window_height, screen.y));
   if (settings.set_window_maximized) {
     Maximize();
   }

@@ -114,6 +114,7 @@ void DataEditor::select(ValueViewer* new_viewer) {
     // selection has changed
     if (old_editor)     old_editor->onLoseFocus();
     if (current_editor) current_editor->onFocus();
+    onCurrentChange();
     onChange();
   }
 }
@@ -197,6 +198,26 @@ bool DataEditor::selectPrevious() {
     CompareTabOrder()).base());
 }
 
+bool DataEditor::selectIdentifying() {
+  FOR_EACH(v, viewers) {
+    if (v->getField()->identifying && is_enabled(v)) {
+      select(v.get());
+      return true;
+    }
+  }
+  return false;
+}
+
+bool DataEditor::dropFile(const wxPoint& pos, const String& filename) {
+  FOR_EACH_EDITOR_REVERSE { // high z index first, but try the fields behind it as well
+    if (is_enabled(v) && v->containsPoint(mousePoint(pos, *v)) && e->onDropFile(filename)) {
+      select(v.get());
+      return true;
+    }
+  }
+  return false;
+}
+
 void DataEditor::onInit() {
   current_viewer = nullptr;
   current_editor = nullptr;
@@ -263,13 +284,6 @@ void DataEditor::doSelectAll()             { if    (current_editor)   current_ed
 void DataEditor::doDefaultReset()          { if    (current_editor)   current_editor->doDefaultReset();  }
 
 
-wxMenu* DataEditor::getMenu(int type) const {
-  if (current_editor) {
-    return current_editor->getMenu(type);
-  } else {
-    return nullptr;
-  }
-}
 void DataEditor::onCommand(int id) {
   if (current_editor) {
     current_editor->onCommand(id);
@@ -354,10 +368,10 @@ void DataEditor::onMotion(wxMouseEvent& ev) {
     } else {
       SetCursor(wxCURSOR_ARROW);
     }
-    // set status text
-    wxFrame* frame = dynamic_cast<wxFrame*>( wxGetTopLevelParent(this) );
-    if (frame) {
-      frame->SetStatusText(hovered_viewer ? hovered_viewer->getField()->description.get() : String());
+    // describe the field, the boxes on a card have no labels
+    if (hovered_viewer != old_hovered_viewer) {
+      updateStatusText();
+      updateToolTip();
     }
   }
 }
@@ -370,9 +384,35 @@ void DataEditor::onMouseLeave(wxMouseEvent& ev) {
     if (draw_hover_borders && hovered_viewer) redraw(*hovered_viewer);
     hovered_viewer = nullptr;
   }
-  // clear status text
+  updateStatusText();
+  updateToolTip();
+}
+
+void DataEditor::onCurrentChange() {
+  updateStatusText();
+  if (!nativeLook()) UnsetToolTip(); // it would be in the way
+}
+
+void DataEditor::updateStatusText() {
+  ValueViewer* viewer = hovered_viewer ? hovered_viewer : FindFocus() == this ? current_viewer : nullptr;
   wxFrame* frame = dynamic_cast<wxFrame*>( wxGetTopLevelParent(this) );
-  if (frame) frame->SetStatusText(_(""));
+  wxStatusBar* status_bar = frame ? frame->GetStatusBar() : nullptr;
+  wxRect rect;
+  // GTK complains if the text changes before the status bar has a size
+  if (status_bar && status_bar->GetFieldRect(0, rect) && !rect.IsEmpty()) status_bar->SetStatusText(viewer ? viewer->getField()->description.get() : String());
+}
+
+void DataEditor::updateToolTip() {
+  if (nativeLook()) return; // there are labels
+  String tip;
+  if (hovered_viewer && !viewerIsCurrent(hovered_viewer)) { // don't cover what the user is editing
+    tip = hovered_viewer->getField()->description.get();
+    ValueEditor* e = hovered_viewer->getEditor();
+    String hint = e ? e->hint() : String();
+    if (!tip.empty() && !hint.empty()) tip += _("\n");
+    tip += hint;
+  }
+  SetToolTip(tip);
 }
 
 bool DataEditor::selectViewer(ValueViewer* v) {
@@ -386,6 +426,7 @@ bool DataEditor::selectViewer(ValueViewer* v) {
     // selection has changed, send focus events
     if (old_editor)     old_editor->onLoseFocus();
     if (current_editor) current_editor->onFocus();
+    onCurrentChange();
     return true;
   }
   return false;
@@ -411,9 +452,12 @@ void DataEditor::selectViewer(wxMouseEvent& ev, bool (ValueEditor::*event)(const
 }
 
 RealPoint DataEditor::mousePoint(const wxMouseEvent& ev, const ValueViewer& viewer) const {
+  return mousePoint(ev.GetPosition(), viewer);
+}
+RealPoint DataEditor::mousePoint(const wxPoint& pos, const ValueViewer& viewer) const {
   Rotation rot = getRotation();
   Rotater r(rot,viewer.getRotation());
-  return rot.trInv(RealPoint(ev.GetX(), ev.GetY()));
+  return rot.trInv(RealPoint(pos.x, pos.y));
 }
 
 ValueViewer* DataEditor::mousedOverViewer(const wxMouseEvent& ev, bool* over_label_out) const {
@@ -449,6 +493,8 @@ static CardsPanel* find_cards_panel(wxWindow* w) {
 }
 void DataEditor::onChar(wxKeyEvent& ev) {
   if (ev.GetKeyCode() == WXK_TAB) {
+    // first go to the other parts of the current field
+    if (current_editor && current_editor->onTab(ev.ShiftDown())) return;
     if (!ev.ShiftDown()) {
       // try to select the next editor
       if (selectNext()) return;
@@ -514,6 +560,7 @@ void DataEditor::onMenu(wxCommandEvent& ev) {
 void DataEditor::onFocus(wxFocusEvent& ev) {
   if (current_editor) {
     current_editor->onFocus();
+    onCurrentChange();
     onChange();
   } else {
     if (ev.GetWindow() && ev.GetWindow() == next_in_tab_order) {

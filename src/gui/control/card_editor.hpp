@@ -42,6 +42,13 @@ public:
   /// Select the previous editable editor, returns false if the current editor is the first one
   bool selectPrevious();
   
+  /// Select the field that identifies the card, usually its name. Returns false if there is none
+  bool selectIdentifying();
+  /// Is this the selected field, even if this window doesn't have the focus?
+  bool isSelected(const ValueViewer* viewer) const { return viewer == current_viewer; }
+  /// A file is dropped at a position in this window, returns true if a field there can use it
+  bool dropFile(const wxPoint& pos, const String& filename);
+  
   bool AcceptsFocus() const override;
   
   /// The next window in the tab order (optional)
@@ -61,9 +68,7 @@ public:
   bool canFormat(int type) const;
   bool hasFormat(int type) const;
   void doFormat (int type);
-  /// Get a special menu, events should be sent to onCommand
-  wxMenu* getMenu(int type) const;
-  /// A menu item from getMenu was selected
+  /// Pass a menu command on to the current editor
   void onCommand(int id);
 
   // --------------------------------------------------- : Text selection
@@ -136,6 +141,13 @@ private:
   void selectViewer(wxMouseEvent& ev, bool (ValueEditor::* event)(const RealPoint&, wxMouseEvent&));
   /// Convert mouse coordinates to internal coordinates
   RealPoint mousePoint(const wxMouseEvent&, const ValueViewer& viewer) const;
+  RealPoint mousePoint(const wxPoint&, const ValueViewer& viewer) const;
+  /// Another field is selected
+  void onCurrentChange();
+  /// Describe the field under the mouse in the status bar, or otherwise the current field
+  void updateStatusText();
+  /// Describe the field under the mouse in a tooltip
+  void updateToolTip();
   /// Field under the mouse cursor, or nullptr if there is none
   ValueViewer* mousedOverViewer(const wxMouseEvent&, bool* over_label_out=nullptr) const;
   

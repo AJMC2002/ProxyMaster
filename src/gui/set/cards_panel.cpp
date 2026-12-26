@@ -68,6 +68,13 @@ CardsPanel::CardsPanel(Window* parent, int id)
   filter          = nullptr;
   editor->next_in_tab_order = card_list;
   SetDropTarget(card_list->drop_target);
+  card_list->drop_target->on_drop_file = [this](const wxPoint& pos, const String& filename) {
+    for (DataEditor* e : {editor, link_editor}) {
+      wxPoint editor_pos = e->ScreenToClient(ClientToScreen(pos));
+      if (e->IsShownOnScreen() && e->GetClientRect().Contains(editor_pos)) return e->dropFile(editor_pos, filename);
+    }
+    return false;
+  };
   // init sizer for notes panel
   wxSizer* sn = new wxBoxSizer(wxVERTICAL);
     wxSizer* sc = new wxBoxSizer(wxHORIZONTAL);
@@ -154,8 +161,7 @@ CardsPanel::CardsPanel(Window* parent, int id)
     add_menu_item_tr(menuFormat, ID_FORMAT_SYMBOL,        settings.darkModePrefix() + "symbol",        "symbols",       wxITEM_CHECK);
     add_menu_item_tr(menuFormat, ID_FORMAT_REMINDER,      settings.darkModePrefix() + "reminder",      "reminder_text", wxITEM_CHECK);
     menuFormat->AppendSeparator();
-    insertSymbolMenu = new wxMenuItem(menuFormat, ID_INSERT_SYMBOL, _MENU_("insert symbol"));
-    menuFormat->Append(insertSymbolMenu);
+    add_menu_item_tr(menuFormat, ID_INSERT_SYMBOL, settings.darkModePrefix() + "symbol", "insert_symbol");
   
   toolAddCard = nullptr;
 }
@@ -236,17 +242,8 @@ void CardsPanel::updateEditorScrollerSize() {
   editor_scroller->SetMinSize(size);
 }
 
-/*void removeInsertSymbolMenu() {
-    menuFormat->Append(ID_INSERT_SYMBOL,  _(""),         _MENU_("insert symbol"));
-}*/// TODO
 CardsPanel::~CardsPanel() {
 //  settings.card_notes_height = splitter->GetSashPosition();
-  // we don't own the submenu
-  wxMenu* menu = insertSymbolMenu->GetSubMenu();
-  if (menu && menu->GetParent() == menuFormat) {
-    menu->SetParent(nullptr);
-  }
-  insertSymbolMenu->SetSubMenu(nullptr); 
   // delete menus
   delete menuCard;
   delete menuFormat;
@@ -333,7 +330,7 @@ void CardsPanel::initUI(wxToolBar* tb, wxMenuBar* mb) {
   add_tool_tr(tb, ID_FORMAT_STRIKETHROUGH, settings.darkModePrefix() + "strikethrough", "strikethrough", false, wxITEM_CHECK);
   add_tool_tr(tb, ID_FORMAT_COLOR,                                     "color_text",    "color_text",    false, wxITEM_CHECK);
   add_tool_tr(tb, ID_FORMAT_BULLETPOINT,   settings.darkModePrefix() + "bullet_point",  "bullet_point",  false, wxITEM_CHECK);
-  add_tool_tr(tb, ID_FORMAT_SYMBOL,        settings.darkModePrefix() + "symbol",        "symbols",       false, wxITEM_CHECK);
+  add_tool_tr(tb, ID_INSERT_SYMBOL,        settings.darkModePrefix() + "symbol",        "insert_symbol", false);
   add_tool_tr(tb, ID_FORMAT_REMINDER,      settings.darkModePrefix() + "reminder",      "reminder_text", false, wxITEM_CHECK);
   tb->AddSeparator();
   toolAddCard = add_tool_tr(tb, ID_CARD_ADD, "card_add", "add_card", false, wxITEM_DROPDOWN);
@@ -372,7 +369,7 @@ void CardsPanel::destroyUI(wxToolBar* tb, wxMenuBar* mb) {
   tb->DeleteTool(ID_FORMAT_STRIKETHROUGH);
   tb->DeleteTool(ID_FORMAT_COLOR);
   tb->DeleteTool(ID_FORMAT_BULLETPOINT);
-  tb->DeleteTool(ID_FORMAT_SYMBOL);
+  tb->DeleteTool(ID_INSERT_SYMBOL);
   tb->DeleteTool(ID_FORMAT_REMINDER);
   tb->DeleteTool(ID_CARD_ADD);
   tb->DeleteTool(ID_CARD_REMOVE);
@@ -436,28 +433,9 @@ void CardsPanel::onUpdateUI(wxUpdateUIEvent& ev) {
       collapse_notes->SetHelpText(collapse ? _HELP_("collapse notes") : _HELP_("expand notes"));
       break;
     }
-#if 0 //ifdef __WXGTK__ //crashes on GTK
-    case ID_INSERT_SYMBOL: ev.Enable(false); break;
-#else
-    case ID_INSERT_SYMBOL: {
-      wxMenu* menu = focused_editor->getMenu(ID_INSERT_SYMBOL);
-      ev.Enable(menu);
-      break;
-    }
-#endif
+    case ID_INSERT_SYMBOL: ev.Enable(focused_editor->canFormat(ID_INSERT_SYMBOL)); break;
   }
   updateCardCounts();
-}
-
-void CardsPanel::onMenuOpen(wxMenuEvent& ev) {
-  if (ev.GetMenu() != menuFormat) return;
-  wxMenu* menu = focused_editor->getMenu(ID_INSERT_SYMBOL);
-  if (insertSymbolMenu->GetSubMenu() != menu || (menu && menu->GetParent() != menuFormat)) {
-    // re-add the menu
-    menuFormat->Remove(ID_INSERT_SYMBOL);
-    insertSymbolMenu->SetSubMenu(menu);
-    menuFormat->Append(insertSymbolMenu);
-  }
 }
 
 void CardsPanel::onCommand(int id) {
@@ -475,6 +453,7 @@ void CardsPanel::onCommand(int id) {
       break;
     case ID_CARD_ADD:
       set->actions.addAction(make_unique<AddCardAction>(*set));
+      editName();
       break;
     case ID_CARD_ADD_DOUBLE: {
       vector<CardP> cards;
@@ -485,6 +464,7 @@ void CardsPanel::onCommand(int id) {
       cards[0]->linked_relation_1 = "Back Face";
       cards[1]->linked_relation_1 = "Front Face";
       set->actions.addAction(make_unique<AddCardAction>(ADD, *set, cards));
+      editName();
       break;
     }
     case ID_CARD_LOOK_UP:
@@ -556,11 +536,13 @@ void CardsPanel::onCommand(int id) {
       card_list->setFilter(filter->getFilter<Card>());
       break;
     }
+    case ID_INSERT_SYMBOL: {
+      focused_editor->SetFocus();
+      focused_editor->onCommand(id);
+      break;
+    }
     default: {
-      if (id >= ID_INSERT_SYMBOL_MENU_MIN && id <= ID_INSERT_SYMBOL_MENU_MAX) {
-        // pass on to editor
-        focused_editor->onCommand(id);
-      } else if (id >= ID_ADD_CARDS_MENU_MIN && id <= ID_ADD_CARDS_MENU_MAX) {
+      if (id >= ID_ADD_CARDS_MENU_MIN && id <= ID_ADD_CARDS_MENU_MAX) {
         // add multiple cards
         if (id - ID_ADD_CARDS_MENU_MIN < set->game->add_cards_scripts.size()) {
           AddCardsScriptP script = set->game->add_cards_scripts.at(id - ID_ADD_CARDS_MENU_MIN);
@@ -572,6 +554,11 @@ void CardsPanel::onCommand(int id) {
       }
     }
   }
+}
+
+void CardsPanel::editName() {
+  editor->updateStyles(false); // to know which fields are visible
+  if (editor->selectIdentifying()) editor->SetFocus();
 }
 
 void CardsPanel::onUnlink(int index) {

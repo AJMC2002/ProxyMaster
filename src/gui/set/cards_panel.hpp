@@ -40,7 +40,6 @@ public:
   void destroyUI(wxToolBar* tb, wxMenuBar* mb) override;
   void onUpdateUI(wxUpdateUIEvent&) override;
   void onCommand(int id) override;
-  void onMenuOpen(wxMenuEvent&) override;
   
   // --------------------------------------------------- : Actions
   
@@ -131,6 +130,8 @@ private:
   void updateLinkScrollerCap();
   /// Size editor_scroller to fit the editor, but no taller than this panel; adds room for a scroll bar when needed
   void updateEditorScrollerSize();
+  /// Let the user type the name of the selected card
+  void editName();
   /// Unlink the card shown in link slot `index` from the currently selected card
   void onUnlink(int index);
   // before Layout, call updateNotesPosition.
@@ -140,7 +141,6 @@ private:
   // --------------------------------------------------- : Menus & tools
   wxMenu* menuCard, *menuFormat;
   wxToolBarToolBase* toolAddCard;
-  wxMenuItem* insertSymbolMenu;    // owned by menuFormat, but submenu owned by SymbolFont
   wxMenuItem* insertManyCardsMenu; // owned my menuCard, but submenu can be changed
   
   wxMenu* makeAddCardsSubmenu(bool add_single_card_option);

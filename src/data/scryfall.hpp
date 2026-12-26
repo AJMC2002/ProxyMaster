@@ -26,6 +26,11 @@ struct CardListEntry {
 /// Read a list of cards, in the formats that are used by the common deck building sites and games
 vector<CardListEntry> parse_card_list(const String& text);
 
+// ----------------------------------------------------------------------------- : Symbols
+
+/// Convert the names of official symbols in braces to those of the Magic templates, for example "{R/P}" to "{H/R}"
+String convert_magic_symbols(const String& text);
+
 // ----------------------------------------------------------------------------- : Looking up cards
 
 /// The values for one card in the set editor

@@ -91,7 +91,8 @@ menu:
 	bullet point:						Bullet Point
 	symbols:							&Symbols	Ctrl+M
 	reminder text:						&Reminder Text	Ctrl+R
-	insert symbol:						I&nsert Symbol
+	insert symbol:						I&nsert Symbol...	Ctrl+Shift+M
+	choose image:						C&hoose Picture...
 
 	# spelling
 	no spelling suggestions:			(no suggestions)
@@ -231,6 +232,8 @@ help:
 	color text:							Change the color of the selected text
 	bullet point:						Add a bullet point at the start of the selected text
 	symbols:							Draws the selected text with symbols
+	insert symbol:						Choose a symbol to insert, such as a mana symbol
+	choose image:						Choose a picture from your computer
 	reminder text:						Show reminder text for the selected keyword
 	font:								Open a font picker dialogue to modify the selected text
 
@@ -472,6 +475,7 @@ tooltip:
 	color text:							Color
 	bullet point:						Bullet Point
 	symbols:							Symbols
+	insert symbol:						Insert symbol
 	reminder text:						Reminder Text
 	font:								Font
 
@@ -829,6 +833,9 @@ label:
 
 	load image:							Double click to load image
 	edit symbol:						Double click to edit symbol
+	insert symbol:						Click a symbol to insert it, press Esc to close
+	symbol field:						Click to choose symbols, or type them
+	image field:						Double click to choose a picture, or drop a picture here
 
 	# print dialog
 	put space between cards:			Put space between cards?
