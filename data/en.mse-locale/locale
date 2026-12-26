@@ -664,10 +664,16 @@ label:
 	html export options:				Export options
 
 	# CSV import dialog
-	look up cards:						Card names, one on each line. You can also paste a decklist:
+	look up cards:						Cards to add, one on each line:
 	look up cards example:
-		For example "Sol Ring" or "4 Counterspell".
-		Add the set and number to get a specific printing: "Sol Ring (C21) 263".
+		You can also paste a decklist or a CSV from Moxfield,
+		Archidekt, MTG Arena, MTGO and most other sites.
+	card search:						Search for a card:
+	card search hint:					Type a card name
+	card search busy:					Searching...
+	card search none:					No cards found
+	card search failed:					Could not reach scryfall.com
+	card list files:					Card lists
 	look up cards source:				The cards are looked up on scryfall.com
 	looking up cards:					Looking up %s cards
 	downloading card images:			Downloading %s images
@@ -1032,6 +1038,8 @@ button:
 	download missing:					&Download It
 	add game:							Add Another Game...
 	look up cards:						&Add Cards
+	add to list:						Add to &List
+	open card list:						&Open File...
 	look up images:						Also download the art
 	look up copies:						Add a separate card for each copy
 
@@ -1095,6 +1103,7 @@ title:
 
 	# import
 	look up cards:						Look Up Magic Cards
+	open card list:						Open Card List
 	add card csv:						Add Cards from CSV or TSV file
 	add card csv file:					Open CSV or TSV file
 	add card json:						Add Cards from JSON file
@@ -1256,6 +1265,7 @@ error:
 	cant set value:						Can not set %s value '%s', it is not of the right type
 	cant set image value:				Can only set image value with a relative filename from within the package, or with the import_image/download_image functions, in field named '%s'
 	cant set symbol value:				Can only set symbol value with a relative filename from within the package, in field named '%s'
+	no cards in file:					There are no cards in this file, or it has a format that is not supported.
 	can't look up cards:
 		Could not look up the cards.
 		

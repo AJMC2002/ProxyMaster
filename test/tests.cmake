@@ -16,5 +16,10 @@ add_test(
   COMMAND magicseteditor ${test_dir}/script/script-functions.mse-script
 )
 
+# Lists of cards from other programs
+add_executable(card-list-test ${test_dir}/card_list/card_list_test.cpp src/data/card_list.cpp)
+target_link_libraries(card-list-test PRIVATE wxWidgets::wxWidgets ${Boost_LIBRARIES})
+add_test(NAME card-lists COMMAND card-list-test)
+
 # Rendering tests
 # TODO

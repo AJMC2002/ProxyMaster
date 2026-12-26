@@ -8,6 +8,7 @@
 
 #include <util/prec.hpp>
 #include <gui/card_lookup_window.hpp>
+#include <gui/card_search_panel.hpp>
 #include <gui/package_install.hpp>
 #include <gui/packages_window.hpp>
 #include <data/action/set.hpp>
@@ -20,6 +21,8 @@
 #include <util/download.hpp>
 #include <util/io/package_manager.hpp>
 #include <util/uid.hpp>
+#include <wx/filedlg.h>
+#include <wx/tokenzr.h>
 
 // ----------------------------------------------------------------------------- : CardLookupWindow
 
@@ -31,27 +34,75 @@ CardLookupWindow::CardLookupWindow(Window* parent, const SetP& set)
   : wxDialog(parent, wxID_ANY, _TITLE_("look up cards"), wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER)
   , set(set)
 {
-  list = new wxTextCtrl(this, wxID_ANY, String(), wxDefaultPosition, wxSize(420, 220), wxTE_MULTILINE);
+  search = new CardSearchPanel(this, [this](const CardListEntry& entry) { addToList(entry); });
+  list = new wxTextCtrl(this, wxID_ANY, String(), wxDefaultPosition, wxSize(340, 220), wxTE_MULTILINE);
+  wxButton* open_file = new wxButton(this, wxID_OPEN, _BUTTON_("open card list"));
   with_images = new wxCheckBox(this, wxID_ANY, _BUTTON_("look up images"));
   with_images->SetValue(settings.allow_image_download);
   with_images->Enable(settings.allow_image_download);
   all_copies = new wxCheckBox(this, wxID_ANY, _BUTTON_("look up copies"));
   all_copies->SetValue(true);
   wxSizer* s = new wxBoxSizer(wxVERTICAL);
-    s->Add(new wxStaticText(this, wxID_ANY, _LABEL_("look up cards")),         0, wxLEFT | wxRIGHT | wxTOP, 12);
-    s->Add(list,                                                               1, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 12);
-    s->Add(new wxStaticText(this, wxID_ANY, _LABEL_("look up cards example")), 0, wxLEFT | wxRIGHT | wxTOP, 12);
-    s->Add(with_images,                                                        0, wxLEFT | wxRIGHT | wxTOP, 12);
-    s->Add(all_copies,                                                         0, wxLEFT | wxRIGHT | wxTOP, 12);
-    s->Add(new wxStaticText(this, wxID_ANY, _LABEL_("look up cards source")),  0, wxLEFT | wxRIGHT | wxTOP, 12);
-    s->Add(CreateButtonSizer(wxOK | wxCANCEL),                                 0, wxEXPAND | wxALL, 12);
+  wxSizer* s2 = new wxBoxSizer(wxHORIZONTAL);
+  s2->Add(search, 1, wxEXPAND | wxRIGHT, 16);
+  wxSizer* s3 = new wxBoxSizer(wxVERTICAL);
+  s3->Add(new wxStaticText(this, wxID_ANY, _LABEL_("look up cards")), 0, wxBOTTOM, 4);
+  s3->Add(list, 1, wxEXPAND | wxBOTTOM, 8);
+  s3->Add(new wxStaticText(this, wxID_ANY, _LABEL_("look up cards example")), 0, wxBOTTOM, 8);
+  s3->Add(open_file, 0, wxBOTTOM, 12);
+  s3->Add(with_images, 0, wxBOTTOM, 8);
+  s3->Add(all_copies, 0);
+  s2->Add(s3, 1, wxEXPAND);
+  s->Add(s2, 1, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 12);
+  s->Add(new wxStaticText(this, wxID_ANY, _LABEL_("look up cards source")), 0, wxLEFT | wxRIGHT | wxTOP, 12);
+  s->Add(CreateButtonSizer(wxOK | wxCANCEL), 0, wxEXPAND | wxALL, 12);
   if (wxWindow* ok = FindWindow(wxID_OK)) {
     ok->SetLabel(_BUTTON_("look up cards"));
     ok->Disable();
   }
   SetSizerAndFit(s);
   CentreOnParent();
-  list->SetFocus();
+  search->focus();
+}
+
+void CardLookupWindow::addToList(const CardListEntry& entry) {
+  vector<CardListEntry> added = parse_card_list(format_card_line(entry)); // to write the name in the same way
+  if (added.empty()) return;
+  String text;
+  bool found = false;
+  wxStringTokenizer lines(to_plain_card_list(list->GetValue()), _("\n"), wxTOKEN_RET_EMPTY);
+  while (lines.HasMoreTokens()) {
+    String line = lines.GetNextToken();
+    vector<CardListEntry> cards = parse_card_list(line);
+    if (!found && cards.size() == 1 && cards[0].sameCard(added[0])) {
+      found = true;
+      ++cards[0].count;
+      line = format_card_line(cards[0]);
+    }
+    text += line + _("\n");
+  }
+  if (!found) text += format_card_line(entry) + _("\n");
+  list->SetValue(text);
+  list->ShowPosition(list->GetLastPosition());
+}
+
+void CardLookupWindow::onOpenFile(wxCommandEvent&) {
+  String filename = wxFileSelector(_TITLE_("open card list"), settings.default_set_dir, String(), String(), _LABEL_("card list files") + _("|*.txt;*.csv;*.tsv;*.dek;*.dck;*.cod;*.dec|") + _LABEL_("all files") + _("|*"), wxFD_OPEN | wxFD_FILE_MUST_EXIST, this);
+  if (filename.empty()) return;
+  try {
+    const std::string contents = read_whole_file(filename);
+    String text = String::FromUTF8(contents.data(), contents.size());
+    if (text.empty()) text = String(contents.data(), wxConvISO8859_1, contents.size());
+    if (text.StartsWith(String(wxUniChar(0xFEFF)))) text = text.substr(1);
+    vector<CardListEntry> entries = parse_card_list(text);
+    if (entries.empty()) throw Error(_ERROR_("no cards in file"));
+    String lines = to_plain_card_list(list->GetValue());
+    if (!lines.empty() && !lines.EndsWith(_("\n"))) lines += _("\n");
+    for (auto const& entry : entries) lines += format_card_line(entry) + _("\n");
+    list->SetValue(lines);
+  } catch (const Error& e) {
+    wxMessageBox(e.what(), GetTitle(), wxOK | wxICON_ERROR, this);
+  }
 }
 
 bool CardLookupWindow::installFrames(const vector<FoundCard>& found) {
@@ -265,5 +316,6 @@ void CardLookupWindow::onText(wxCommandEvent&) {
 
 BEGIN_EVENT_TABLE(CardLookupWindow, wxDialog)
   EVT_BUTTON(wxID_OK, CardLookupWindow::onOk)
+  EVT_BUTTON(wxID_OPEN, CardLookupWindow::onOpenFile)
   EVT_TEXT(wxID_ANY, CardLookupWindow::onText)
 END_EVENT_TABLE()
