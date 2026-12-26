@@ -97,8 +97,27 @@ String SubLocale::tr(const String& subcat, const String& key, DefaultLocaleFun d
 
 // from util/locale.hpp
 
+/// Translate a key to English, for languages that don't have a translation for it yet
+static String tr_english(LocaleCategory cat, const String& key, DefaultLocaleFun def) {
+  static thread_local bool busy = false; // opening the locale could itself give errors that must be translated
+  if (busy) return def(key);
+  busy = true;
+  String result;
+  try {
+    result = package_manager.open<Locale>(_("en.mse-locale"))->translations[cat].tr(key,def);
+  } catch (...) {
+    result = def(key);
+  }
+  busy = false;
+  return result;
+}
+
 String tr(LocaleCategory cat, const String& key, DefaultLocaleFun def) {
   if (!the_locale) return def(key); // no locale loaded (yet)
+  auto const& translations = the_locale->translations[cat].translations;
+  if (def == warn_and_identity && translations.find(canonical_name_form(key)) == translations.end()) {
+    return tr_english(cat, key, def);
+  }
   return the_locale->translations[cat].tr(key,def);
 }
 

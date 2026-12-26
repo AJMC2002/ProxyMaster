@@ -19,7 +19,7 @@ AboutWindow::AboutWindow(Window* parent)
   , logo(load_resource_image(settings.darkModePrefix() + _("about")))
 {
   // init controls
-  wxControl* ok_button = new HoverButton(this, wxID_OK, _("btn_ok"));
+  wxControl* ok_button = new wxButton(this, wxID_OK);
   wxSize bs = ok_button->GetSize(), ws = GetClientSize();
   ok_button->Move(ws.GetWidth() - bs.GetWidth() - 10,  ws.GetHeight() - bs.GetHeight() - 10); // align bottom right
 }
@@ -50,14 +50,15 @@ void AboutWindow::draw(DC& dc) {
   dc.SetBrush(settings.darkModeColor());
   dc.DrawRectangle(0, 0, ws.GetWidth(), ws.GetHeight());
   // draw logo
-  dc.DrawBitmap(logo,  (ws.GetWidth() -  logo.GetWidth()) / 2, 5);
+  dc.DrawBitmap(logo,  (ws.GetWidth() -  logo.GetWidth()) / 2, 14, true);
   // draw version info
-  dc.SetFont(wxFont(9, wxFONTFAMILY_SWISS, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_NORMAL, false, _("Arial")));
+  dc.SetFont(GetFont());
+  dc.SetTextForeground(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT));
   int x = 34, y = 110;
   dc.DrawText(_("Version: ") + app_version.toString() + version_suffix, x, y);
   y += 30;
   // license
-  dc.DrawText(_("This program is free software and released under the GNU General Public\nLicense version 2 or later."), x, y);
+  dc.DrawText(_("This program is free software, released under the\nGNU General Public License version 2 or later."), x, y);
   y += 30+18;
   // draw author info
   dc.DrawText(_("ProxyMaster is a fork of Magic Set Editor, developed by"), x, y);

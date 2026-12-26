@@ -348,8 +348,7 @@ String Settings::darkModePrefix() {
 }
 
 Color Settings::darkModeColor() {
-  if (darkMode()) return wxColor(15,8,0);
-  return wxColor(240,247,255);
+  return wxSystemSettings::GetColour(wxSYS_COLOUR_3DFACE);
 }
 
 IMPLEMENT_REFLECTION_NO_SCRIPT(Settings) {
