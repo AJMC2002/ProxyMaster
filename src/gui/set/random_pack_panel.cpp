@@ -212,7 +212,11 @@ END_EVENT_TABLE()
 PackAmountPicker::PackAmountPicker(wxWindow* parent, wxFlexGridSizer* sizer, const PackTypeP& pack, bool active)
   : pack(pack)
   , label(new SelectableLabel(parent, ID_PACK_TYPE, capitalize_sentence(pack->name), active))
+#ifdef __WXGTK__
+  , value(new wxSpinCtrl(parent, ID_PACK_AMOUNT, _("0"))) // the + and - buttons need more space
+#else
   , value(new wxSpinCtrl(parent, ID_PACK_AMOUNT, _("0"), wxDefaultPosition, wxSize(50,-1)))
+#endif
 {
   label->setBuddy(value);
   sizer->Add(label, 1, wxEXPAND | wxALIGN_CENTER_VERTICAL);

@@ -19,6 +19,7 @@
 #include <data/settings.hpp>
 #include <util/window_id.hpp>
 #include <wx/dcbuffer.h>
+#include <gfx/raster_op.hpp>
 
 // ----------------------------------------------------------------------------- : SymbolControl
 
@@ -190,23 +191,22 @@ void SymbolControl::draw(DC& dc) {
   SymbolViewer::draw(dc);
   // draw grid
   if (settings.symbol_grid) {
-    RotatedDC rdc(dc, rotation, QUALITY_LOW);
     int density = gridDensity();
     double lines = settings.symbol_grid_size * density;
-    for (int i = 0 ; i <= lines ; ++i) {
-      double x = (double)i/lines;
-      // the major lines stay where they were when the grid gets denser
-      bool major = i % (5 * density) == 0;
-      rdc.SetLogicalFunction(wxAND);
-      rdc.SetPen(major ? Color(191,255,191) : Color(191, 255, 191));
-      rdc.DrawLine(RealPoint(0,x), RealPoint(1,x));
-      rdc.DrawLine(RealPoint(x,0), RealPoint(x,1));
-      rdc.SetLogicalFunction(wxOR);
-      rdc.SetPen(major ? Color(0,63,0) : Color(0, 31, 0));
-      rdc.DrawLine(RealPoint(0,x), RealPoint(1,x));
-      rdc.DrawLine(RealPoint(x,0), RealPoint(x,1));
-    }
-    dc.SetLogicalFunction(wxCOPY);
+    auto draw_lines = [&](DC& dc, const Color& major_color, const Color& minor_color) {
+      RotatedDC rdc(dc, rotation, QUALITY_LOW);
+      for (int i = 0 ; i <= lines ; ++i) {
+        double x = (double)i/lines;
+        // the major lines stay where they were when the grid gets denser
+        bool major = i % (5 * density) == 0;
+        rdc.SetPen(major ? major_color : minor_color);
+        rdc.DrawLine(RealPoint(0,x), RealPoint(1,x));
+        rdc.DrawLine(RealPoint(x,0), RealPoint(x,1));
+      }
+    };
+    // darken what is light, then lighten what is dark, so the grid is visible on any color
+    draw_with_raster_op(dc, wxAND, [&](DC& dc) { draw_lines(dc, Color(191,255,191), Color(191,255,191)); });
+    draw_with_raster_op(dc, wxOR,  [&](DC& dc) { draw_lines(dc, Color(0,63,0),      Color(0,31,0)); });
   }
   // draw aspect ratio indicators
   double ar = symbol->aspectRatio();

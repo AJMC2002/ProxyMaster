@@ -12,6 +12,7 @@
 #include <util/window_id.hpp>
 #include <util/rotation.hpp>
 #include <gfx/gfx.hpp>
+#include <gfx/raster_op.hpp>
 #include <wx/spinctrl.h>
 #include <wx/dcbuffer.h>
 
@@ -125,7 +126,12 @@ ImageSliceWindow::ImageSliceWindow(Window* parent, const Image& source, const St
 
   // init controls
   const wxPoint defPos = wxDefaultPosition;
+#ifdef __WXGTK__
+  // the + and - buttons are next to each other, and would be cut off
+  const wxSize spinSize = wxDefaultSize;
+#else
   const wxSize spinSize(80,-1);
+#endif
   selector  = new ImageSliceSelector(this, ID_SELECTOR, slice);
   preview   = new ImageSlicePreview (this, ID_PREVIEW,  slice, mask, 0);
   
@@ -649,11 +655,11 @@ void ImageSliceSelector::draw(DC& dc) {
     wxRegion r(0,0,s.x,s.y);
     r.Subtract(wxRect(border,border, s.x-2*border, s.y-2*border));
     dc.SetDeviceClippingRegion(r);
-    dc.SetPen(*wxTRANSPARENT_PEN);
-    dc.SetBrush(Color(191,191,191));
-    dc.SetLogicalFunction(wxAND);
-    dc.DrawRectangle(0, 0, s.x, s.y);
-    dc.SetLogicalFunction(wxCOPY);
+    draw_with_raster_op(dc, wxAND, [&](DC& dc) {
+      dc.SetPen(*wxTRANSPARENT_PEN);
+      dc.SetBrush(Color(191,191,191));
+      dc.DrawRectangle(0, 0, s.x, s.y);
+    });
     dc.DestroyClippingRegion();
   }
   // bitmap : unselected

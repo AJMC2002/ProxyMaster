@@ -8,6 +8,7 @@
 
 #include <util/prec.hpp>
 #include <render/symbol/viewer.hpp>
+#include <gfx/raster_op.hpp>
 #include <util/error.hpp> // clearDC_black
 #include <gui/util.hpp> // clearDC_black
 
@@ -333,9 +334,10 @@ void SymbolViewer::combineSymbolShape(const SymbolShape& shape, DC& border, DC& 
       drawSymbolShape(shape, &border, &interior, 255, interiorCol, directB, false);
       break;
     } case SYMBOL_COMBINE_SUBTRACT: {
-      border.SetLogicalFunction(wxAND);
-      drawSymbolShape(shape, &border, &interior, 0, ~interiorCol, directB, false);
-      border.SetLogicalFunction(wxCOPY);
+      draw_with_raster_op(border, wxAND, [&](DC& dc) {
+        drawSymbolShape(shape, &dc, nullptr, 0, 0, directB, false);
+      });
+      drawSymbolShape(shape, nullptr, &interior, 0, ~interiorCol, directB, false);
       break;
     } case SYMBOL_COMBINE_INTERSECTION: {
       MemoryDCP keepBorder   = getTempDC(border);
@@ -343,13 +345,14 @@ void SymbolViewer::combineSymbolShape(const SymbolShape& shape, DC& border, DC& 
       drawSymbolShape(shape, keepBorder.get(), keepInterior.get(), 255, 255, false, false);
       // combine the temporary dcs with the result using the AND operator
       wxSize s = border.GetSize();
-      border  .Blit(0, 0, s.GetWidth(), s.GetHeight(), &*keepBorder  , 0, 0, wxAND);
-      interior.Blit(0, 0, s.GetWidth(), s.GetHeight(), &*keepInterior, 0, 0, wxAND);
+      draw_with_raster_op(border,   wxAND, [&](DC& dc) { dc.Blit(0, 0, s.GetWidth(), s.GetHeight(), &*keepBorder  , 0, 0, dc.GetLogicalFunction()); });
+      draw_with_raster_op(interior, wxAND, [&](DC& dc) { dc.Blit(0, 0, s.GetWidth(), s.GetHeight(), &*keepInterior, 0, 0, dc.GetLogicalFunction()); });
       break;
     } case SYMBOL_COMBINE_DIFFERENCE: {
-      interior.SetLogicalFunction(wxXOR);
-      drawSymbolShape(shape, &border, &interior, 0, interiorCol, directB, true);
-      interior.SetLogicalFunction(wxCOPY);
+      drawSymbolShape(shape, &border, nullptr, 0, 0, directB, true);
+      draw_with_raster_op(interior, wxXOR, [&](DC& dc) {
+        drawSymbolShape(shape, nullptr, &dc, 0, interiorCol, directB, false);
+      });
       break;
     } case SYMBOL_COMBINE_BORDER: {
       break; // not used anymore, shapes that act on the border use their own region now
@@ -382,7 +385,7 @@ void SymbolViewer::combineBorderShape(const SymbolShape& shape, DC* border, DC* 
       drawSymbolShape(shape, nullptr, keep.get(), 0, 255, false, false);
       wxSize s = extra_border.GetSize();
       for (DC* mask : {border, accent_border, &extra_border}) {
-        if (mask) mask->Blit(0, 0, s.GetWidth(), s.GetHeight(), &*keep, 0, 0, wxAND);
+        if (mask) draw_with_raster_op(*mask, wxAND, [&](DC& dc) { dc.Blit(0, 0, s.GetWidth(), s.GetHeight(), &*keep, 0, 0, dc.GetLogicalFunction()); });
       }
       break;
     } case SYMBOL_COMBINE_DIFFERENCE: {
@@ -484,16 +487,18 @@ void SymbolViewer::highlightPart(DC& dc, const SymbolShape& shape, HighlightStyl
     dc.SetPen  (wxPen(Color(255,0,0), 1, wxPENSTYLE_DOT));
     dc.DrawPolygon((int)points.size(), &points[0]);
   } else {
-    dc.SetLogicalFunction(wxOR);
-    dc.SetBrush(Color(0,0,64));
-    dc.SetPen  (*wxTRANSPARENT_PEN);
-    dc.DrawPolygon((int)points.size(), &points[0]);
-    if (shape.combine == SYMBOL_COMBINE_SUBTRACT || shape.region == SYMBOL_REGION_BORDER) {
-      dc.SetLogicalFunction(wxAND);
-      dc.SetBrush(Color(191,191,255));
+    draw_with_raster_op(dc, wxOR, [&](DC& dc) {
+      dc.SetBrush(Color(0,0,64));
+      dc.SetPen  (*wxTRANSPARENT_PEN);
       dc.DrawPolygon((int)points.size(), &points[0]);
+    });
+    if (shape.combine == SYMBOL_COMBINE_SUBTRACT || shape.region == SYMBOL_REGION_BORDER) {
+      draw_with_raster_op(dc, wxAND, [&](DC& dc) {
+        dc.SetBrush(Color(191,191,255));
+        dc.SetPen  (*wxTRANSPARENT_PEN);
+        dc.DrawPolygon((int)points.size(), &points[0]);
+      });
     }
-    dc.SetLogicalFunction(wxCOPY);
   }
 }
 
