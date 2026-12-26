@@ -14,6 +14,7 @@
 #include <data/word_list.hpp>
 #include <data/game.hpp>
 #include <data/settings.hpp>
+#include <data/scryfall.hpp>
 #include <data/action/value.hpp>
 #include <util/tagged_string.hpp>
 #include <util/find_replace.hpp>
@@ -699,16 +700,27 @@ String TextValueEditor::symbolText(const String& code) const {
 String TextValueEditor::escapeWithSymbols(const String& text) const {
   if (!canFormat(ID_INSERT_SYMBOL)) return escape(text);
   const SymbolFont& font = *style().symbol_font.font;
+  auto has_symbol = [&font](const String& code) {
+    SymbolFont::SplitSymbols symbols;
+    font.split(code, symbols);
+    return symbols.size() == 1 && symbols[0].text == code;
+  };
+  bool is_magic = parent.getGame().isMagic();
   String out;
   size_t pos = 0;
   while (true) {
     size_t start = text.find(_('{'), pos);
     size_t end   = start == String::npos ? start : text.find(_('}'), start);
     if (end == String::npos) break;
+    start = text.rfind(_('{'), end); // the last one, there can be a loose brace before it
     String code = text.substr(start + 1, end - start - 1);
-    SymbolFont::SplitSymbols symbols;
-    font.split(code, symbols);
-    if (symbols.size() == 1 && symbols[0].text == code) {
+    if (is_magic) {
+      // the templates have other names for some symbols
+      String converted = convert_magic_symbols(text.substr(start, end + 1 - start));
+      converted = converted.substr(1, converted.size() - 2);
+      if (has_symbol(converted)) code = converted;
+    }
+    if (has_symbol(code)) {
       out += escape(text.substr(pos, start - pos)) + symbolText(code);
     } else {
       out += escape(text.substr(pos, end + 1 - pos));

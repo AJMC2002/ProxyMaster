@@ -110,17 +110,24 @@ static bool has_text(const std::string& text, const char* part) {
 
 /// Some symbols have a different name in the Magic templates
 static std::string convert_symbol_names(std::string text) {
-  static const std::regex phyrexian_hybrid("\\{(.)/(.)/P\\}"), phyrexian("\\{(.)/P\\}"), pawprint("\\{P\\}"), chaos("\\{CHAOS\\}");
+  static const std::regex phyrexian_hybrid("\\{(.)/(.)/P\\}"), phyrexian("\\{(.)/P\\}"), pawprint("\\{P\\}"), chaos("\\{CHAOS\\}"),
+                          half("\\{H([WUBRGCS])\\}"), half_generic("\\{\xC2\xBD\\}");
   text = std::regex_replace(text, phyrexian_hybrid, "{H/$1/$2}");
   text = std::regex_replace(text, phyrexian,        "{H/$1}");
   text = std::regex_replace(text, pawprint,         "{J}");
+  text = std::regex_replace(text, half,             "{|$1}");
+  text = std::regex_replace(text, half_generic,     "{|1}");
   return std::regex_replace(text, chaos,            "{A}");
+}
+
+String convert_magic_symbols(const String& text) {
+  return from_utf8(convert_symbol_names(to_utf8(text)));
 }
 
 /// Convert the text of a card to a tagged string
 /** The text already has reminder texts, so the ones from the template are turned off with <kw-0> */
 static String convert_text(const std::string& text) {
-  static const std::regex symbol("\\{([A-Z0-9/]+)\\}"), level("\\blevel (\\d)");
+  static const std::regex symbol("\\{([A-Z0-9/|]+)\\}"), level("\\blevel (\\d)");
   // escape before adding tags
   std::string out = to_utf8(escape(from_utf8(convert_symbol_names(text))));
   out = std::regex_replace(out, symbol, "<sym>$1</sym>");
