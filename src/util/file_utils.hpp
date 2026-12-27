@@ -44,8 +44,11 @@ String clean_filename(const String& name);
 /// Turn a name into a filename to show to the user, only removes characters that are not allowed on Linux or Windows.
 String clean_export_filename(const String& name);
 
+/// Paths with the same key are the same file. On some systems upper and lower case make no difference
+String filename_key(const String& path);
+
 /// Change the filename fn if it already exists, in the way described by conflicts.
-/** used: files that were already exported, or that will be there soon.
+/** used: keys of files that were already exported, or that will be there soon.
  *  Returns true if the filename should be used, false if failed. */
 bool resolve_filename_conflicts(wxFileName& fn, FilenameConflicts conflicts, const set<String>& used);
 

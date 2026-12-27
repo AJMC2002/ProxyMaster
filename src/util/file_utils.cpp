@@ -136,8 +136,12 @@ String clean_export_filename(const String& name) {
   return clean_filename(name, is_export_filename_char);
 }
 
+String filename_key(const String& path) {
+  return wxFileName::IsCaseSensitive() ? path : path.Lower();
+}
+
 bool resolve_filename_conflicts(wxFileName& fn, FilenameConflicts conflicts, const set<String>& used) {
-  auto is_used = [&] { return used.find(fn.GetFullPath()) != used.end(); };
+  auto is_used = [&] { return used.find(filename_key(fn.GetFullPath())) != used.end(); };
   auto exists = [&] { return is_used() || fn.FileExists(); };
   switch (conflicts) {
     case CONFLICT_KEEP_OLD:
