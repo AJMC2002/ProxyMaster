@@ -292,6 +292,7 @@ void CardSearchPanel::loadPrintings() {
   if (known != known_printings.end()) {
     status->SetLabel(String());
     setPrintings(known->second);
+    if (printings.empty()) loading->stop();
     return;
   }
   status->SetLabel(_LABEL_("card search busy"));
@@ -301,6 +302,7 @@ void CardSearchPanel::loadPrintings() {
       if (http_status == 200) {
         String next_url;
         setPrintings(parse_card_printings(answer, next_url));
+        if (printings.empty()) loading->stop();
         status->SetLabel(String());
         loadMorePrintings(name, next_url);
         return;
