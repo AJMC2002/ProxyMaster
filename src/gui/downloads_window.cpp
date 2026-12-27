@@ -211,11 +211,16 @@ set<String> DownloadsWindow::toUninstall() const {
 // ----------------------------------------------------------------------------- : DownloadsWindow : images
 
 Image DownloadsWindow::getPreview(const String& url, const String& version) {
+  preview_url = url;
   auto it = previews.find(url);
   if (it != previews.end()) return it->second;
   previews[url] = Image();
   if (!url.empty()) {
-    thumbnail_thread.request(make_intrusive<WebImageRequest>(this, web_session, url, version, PREVIEW_SIZE, [this, url](const Image& image) { previews[url] = image; }, true));
+    loading_previews.insert(url);
+    thumbnail_thread.request(make_intrusive<WebImageRequest>(this, web_session, url, version, PREVIEW_SIZE, [this, url](const Image& image) {
+      previews[url] = image;
+      loading_previews.erase(url);
+    }, true));
   }
   return previews[url]; // the image may already have been stored
 }
@@ -283,7 +288,9 @@ void DownloadsWindow::updateSelection() {
     }
     if (game->groups.size() > 1) lines.push_back(_LABEL_("game has more frames"));
   }
-  info->setInfo(getPreview(), title, lines);
+  preview_url.clear();
+  Image preview = getPreview();
+  info->setInfo(preview, title, lines, loading_previews.count(preview_url) > 0);
   // what can be done with it?
   set<String> installed = toUninstall();
   download_button->Enable(!download.empty());

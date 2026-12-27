@@ -11,6 +11,8 @@
 #include <util/prec.hpp>
 #include <gfx/gfx.hpp>
 
+class LoadingPicture;
+
 // ----------------------------------------------------------------------------- : PackageInfoPanel
 
 /// Information on a package or a group of packages
@@ -19,12 +21,15 @@ public:
   /// Is the image above the text (wxVERTICAL), or to the left of it (wxHORIZONTAL)?
   PackageInfoPanel(Window* parent, int direction);
 
-  void setInfo(const Image& image, const String& title, const vector<String>& lines);
+  /// loading: is the image still being downloaded?
+  void setInfo(const Image& image, const String& title, const vector<String>& lines, bool loading = false);
 
   wxSize DoGetBestSize() const override;
 private:
   int direction;
   Bitmap image;
+  LoadingPicture* loading_image;
+  bool loading = false;
   String title;
   vector<String> lines;
 

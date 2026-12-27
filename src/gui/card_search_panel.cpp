@@ -8,6 +8,7 @@
 
 #include <util/prec.hpp>
 #include <gui/card_search_panel.hpp>
+#include <gui/loading_picture.hpp>
 #include <gui/web_image.hpp>
 #include <util/version.hpp>
 #include <wx/mstream.h>
@@ -150,8 +151,10 @@ CardSearchPanel::CardSearchPanel(Window* parent, const std::function<void(const 
   text = new wxTextCtrl(this, wxID_ANY, String(), wxDefaultPosition, wxDefaultSize, wxTE_PROCESS_ENTER);
   text->SetHint(_LABEL_("card search hint"));
   names = new wxListBox(this, wxID_ANY, wxDefaultPosition, wxSize(230, PICTURE_SIZE.y), 0, nullptr, wxLB_SINGLE | wxLB_NEEDED_SB);
-  picture = new wxStaticBitmap(this, wxID_ANY, wxBitmap(), wxDefaultPosition, PICTURE_SIZE);
-  picture->SetMinSize(PICTURE_SIZE);
+  Window* picture_area = new wxPanel(this, wxID_ANY, wxDefaultPosition, PICTURE_SIZE);
+  picture_area->SetMinSize(PICTURE_SIZE);
+  picture = new wxStaticBitmap(picture_area, wxID_ANY, wxBitmap(), wxPoint(0, 0), PICTURE_SIZE);
+  loading = new LoadingPicture(picture_area, PICTURE_SIZE); // in the same place as the picture
   printing = new wxChoice(this, wxID_ANY, wxDefaultPosition, wxSize(100, -1));
   status = new wxStaticText(this, wxID_ANY, String(), wxDefaultPosition, wxDefaultSize, wxST_NO_AUTORESIZE | wxST_ELLIPSIZE_END);
   add_button = new wxButton(this, wxID_ANY, _BUTTON_("add to list"));
@@ -160,7 +163,7 @@ CardSearchPanel::CardSearchPanel(Window* parent, const std::function<void(const 
   s->Add(text, 0, wxEXPAND | wxBOTTOM, 8);
   wxSizer* s2 = new wxBoxSizer(wxHORIZONTAL);
   s2->Add(names, 1, wxEXPAND | wxRIGHT, 8);
-  s2->Add(picture, 0, wxALIGN_TOP);
+  s2->Add(picture_area, 0, wxALIGN_TOP);
   s->Add(s2, 1, wxEXPAND | wxBOTTOM, 8);
   s->Add(printing, 0, wxEXPAND | wxBOTTOM, 8);
   wxSizer* s3 = new wxBoxSizer(wxHORIZONTAL);
@@ -254,6 +257,7 @@ void CardSearchPanel::moveSelection(int by) {
   names->SetSelection(max(0, min(count - 1, names->GetSelection() + by)));
   names->EnsureVisible(names->GetSelection());
   setPrintings({});
+  loading->start();
   printings_timer.StartOnce(TIME_BEFORE_PRINTINGS);
 }
 
@@ -280,6 +284,7 @@ void CardSearchPanel::loadPrintings() {
   int selected = names->GetSelection();
   if (selected == wxNOT_FOUND) {
     requests->cancel(REQUEST_PRINTINGS);
+    loading->stop();
     return;
   }
   const String name = names->GetString(selected);
@@ -290,6 +295,7 @@ void CardSearchPanel::loadPrintings() {
     return;
   }
   status->SetLabel(_LABEL_("card search busy"));
+  loading->start();
   requests->get(REQUEST_PRINTINGS, card_printings_url(name), [this, name](int http_status, const std::string& answer) {
     try {
       if (http_status == 200) {
@@ -301,6 +307,7 @@ void CardSearchPanel::loadPrintings() {
       }
     } catch (const Error&) {}
     status->SetLabel(_LABEL_("card search failed")); // it can still be added by name
+    loading->stop();
   });
 }
 
@@ -344,8 +351,13 @@ void CardSearchPanel::showPicture() {
   String url = selected >= 0 && selected < (int)printings.size() ? printings[selected].image_url : String();
   auto it = pictures.find(url);
   picture->SetBitmap(it == pictures.end() ? wxBitmap() : it->second);
-  if (url.empty() || it != pictures.end()) return;
+  if (url.empty() || it != pictures.end()) {
+    if (!printings.empty()) loading->stop(); // otherwise it is still waiting for the printings
+    return;
+  }
+  loading->start();
   requests->get(REQUEST_PICTURE, url, [this, url](int http_status, const std::string& contents) {
+    loading->stop();
     if (http_status != 200) return;
     wxLogNull no_log;
     wxMemoryInputStream stream(contents.data(), contents.size());

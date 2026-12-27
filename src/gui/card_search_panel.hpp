@@ -13,6 +13,7 @@
 #include <functional>
 
 class CardSearchRequests;
+class LoadingPicture;
 class wxStaticBitmap;
 
 // ----------------------------------------------------------------------------- : CardSearchPanel
@@ -32,6 +33,7 @@ private:
   wxTextCtrl* text;
   wxListBox* names;
   wxStaticBitmap* picture;
+  LoadingPicture* loading; ///< Shown while waiting for the picture
   wxChoice* printing;
   wxStaticText* status;
   wxButton* add_button;

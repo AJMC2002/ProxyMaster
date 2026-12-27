@@ -46,5 +46,5 @@ Image WebImageRequest::generate() {
 }
 
 void WebImageRequest::store(const Image& image) {
-  if (image.Ok()) on_done(image);
+  on_done(image);
 }
