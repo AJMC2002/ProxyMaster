@@ -16,19 +16,15 @@
 
 typedef map<String, Variable> Variables;
 Variables variables;
-#ifdef _DEBUG
-  vector<String> variable_names;
-#endif
+vector<String> variable_names; ///< By variable, the inverse of variables
 
 /// Return a unique name for a variable to allow for faster loopups
 Variable string_to_variable(const String& s) {
   Variables::iterator it = variables.find(s);
   if (it == variables.end()) {
-    #ifdef _DEBUG
-      variable_names.push_back(s);
-      assert(s == canonical_name_form(s)); // only use canonical names
-    #endif
+    assert(s == canonical_name_form(s)); // only use canonical names
     Variable v = (Variable)variables.size();
+    variable_names.push_back(s);
     variables.insert(make_pair(s,v));
     return v;
   } else {
@@ -36,13 +32,9 @@ Variable string_to_variable(const String& s) {
   }
 }
 
-/// Get the name of a vaiable
-/** Warning: this function is slow, it should only be used for error messages and such.
- */
+/// Get the name of a variable
 String variable_to_string(Variable v) {
-  FOR_EACH(vi, variables) {
-    if (vi.second == v) return replace_all(vi.first, _(" "), _("_"));
-  }
+  if ((size_t)v < variable_names.size()) return replace_all(variable_names[(size_t)v], _(" "), _("_"));
   throw InternalError(String(_("Variable not found: ")) << v);
 }
 

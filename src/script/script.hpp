@@ -155,9 +155,7 @@ enum Variable
 /// Return a unique name for a variable to allow for faster loopups
 Variable string_to_variable(const String& s);
 
-/// Get the name of a vaiable
-/** Warning: this function is slow, it should only be used for error messages and such.
- */
+/// Get the name of a variable
 String variable_to_string(Variable v);
 
 /// initialze the script variables
