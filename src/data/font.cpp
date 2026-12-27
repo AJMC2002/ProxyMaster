@@ -8,6 +8,7 @@
 
 #include <util/prec.hpp>
 #include <data/font.hpp>
+#include <gfx/text_extent.hpp>
 #include <wx/stdpaths.h>
 #include <wx/dir.h>
 #include <wx/font.h>
@@ -40,6 +41,7 @@ FontRef::FontRef()
 /// Make fonts that were added with wxFont::AddPrivateFont usable
 /** Pango only notices the first font, since wxWidgets passes the same font configuration each time */
 static void private_fonts_changed() {
+  clear_text_extents();
 #ifdef __WXGTK__
   PangoFontMap* font_map = pango_cairo_font_map_get_default();
   if (PANGO_IS_FC_FONT_MAP(font_map)) pango_fc_font_map_config_changed(PANGO_FC_FONT_MAP(font_map));

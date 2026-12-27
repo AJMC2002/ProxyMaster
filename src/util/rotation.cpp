@@ -8,6 +8,7 @@
 
 #include <util/prec.hpp>
 #include <util/rotation.hpp>
+#include <gfx/text_extent.hpp>
 #include <gfx/gfx.hpp>
 #include <data/font.hpp>
 #include <wx/rawbmp.h>
@@ -367,18 +368,19 @@ double RotatedDC::getFontSizeStep() const {
 }
 
 RealSize RotatedDC::GetTextExtent(const String& text) const {
-  int w, h;
-  dc.GetTextExtent(text, &w, &h);
-  #ifdef __WXGTK__
-    // HACK: Some fonts don't get the descender height set correctly.
-    int charHeight = dc.GetCharHeight();
-    if (charHeight != h)
-      h += h - charHeight;
-  #endif
+  return fromPixels(TextMeasurer(dc).size(text));
+}
+vector<RealSize> RotatedDC::GetPrefixExtents(const String& text) const {
+  vector<RealSize> sizes;
+  sizes.reserve(text.size());
+  TextMeasurer(dc).forPrefixes(text, [&](size_t, const wxSize& size) { sizes.push_back(fromPixels(size)); });
+  return sizes;
+}
+RealSize RotatedDC::fromPixels(const wxSize& size) const {
   if (quality == QUALITY_LOW) {
-    return RealSize(w / zoomX, h / zoomY);
+    return RealSize(size.x / zoomX, size.y / zoomY);
   } else {
-    return RealSize(w / (zoomX * text_scaling), h / (zoomY * text_scaling));
+    return RealSize(size.x / (zoomX * text_scaling), size.y / (zoomY * text_scaling));
   }
 }
 double RotatedDC::GetCharHeight() const {

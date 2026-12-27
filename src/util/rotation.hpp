@@ -200,6 +200,8 @@ public:
   double getFontSizeStep() const;
   
   RealSize GetTextExtent(const String& text) const;
+  /// The sizes of the first character, of the first two characters, etc.
+  vector<RealSize> GetPrefixExtents(const String& text) const;
   double GetCharHeight() const;
   
   void SetClippingRegion(const RealRect& rect);
@@ -215,5 +217,7 @@ public:
 private:
   wxDC& dc;        ///< The actual dc
   RenderQuality quality;  ///< Quality of the text
+
+  RealSize fromPixels(const wxSize& size) const;
 };
 
