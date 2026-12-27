@@ -37,14 +37,20 @@ void FontTextElement::getCharInfo(RotatedDC& dc, double scale, vector<CharInfo>&
   // find sizes & breaks
   double prev_width = 0;
   size_t line_start = start; // start of the current line
+  vector<RealSize> sizes;    // of the current line, up to and including each character
   for (size_t i = start ; i < end ; ++i) {
     Char c = content.GetChar(i - this->start);
     if (c == _('\n')) {
       out.push_back(CharInfo(RealSize(0, dc.GetCharHeight()), break_style, draw_as == DRAW_ACTIVE));
       line_start = i + 1;
+      sizes.clear();
       prev_width = 0;
     } else {
-      RealSize s = dc.GetTextExtent(content.substr(line_start - this->start, i - line_start + 1));
+      if (sizes.empty()) {
+        size_t line_end = min(content.find(_('\n'), i - this->start), end - this->start);
+        sizes = dc.GetPrefixExtents(content.substr(line_start - this->start, line_end - (line_start - this->start)));
+      }
+      RealSize s = sizes[i - line_start];
       out.push_back(CharInfo(
         RealSize(s.width - prev_width, s.height),
         c == _(' ') ? LineBreak::SPACE : LineBreak::MAYBE,
