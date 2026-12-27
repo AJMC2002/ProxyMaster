@@ -370,9 +370,7 @@ void SetWindow::fixMinWindowSize() {
 }
 
 void SetWindow::onSizeChange(wxCommandEvent&) {
-  FOR_EACH(p, panels) {
-    p->Layout();
-  }
+  // hidden panels are laid out when they are shown, see selectPanel
   if (current_panel && current_panel->isUpdating()) return;
   fixMinWindowSize();
 }

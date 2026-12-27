@@ -114,6 +114,7 @@ CardsPanel::CardsPanel(Window* parent, int id)
             link_grid->Add(link_grid_buttons,  wxGBPosition(0, 1), wxGBSpan(1, 1), wxALIGN_RIGHT);
             link_grid->Add(link_viewers[i],    wxGBPosition(1, 0), wxGBSpan(1, 2));
             if (i == 0) link_grid->Add(link_editor, wxGBPosition(2, 0), wxGBSpan(1, 2)); // shown instead of link_viewers[0] when there's exactly 1 link
+            link_box->Show(false); // until a linked card is selected, see selectCard
           }
   s->Add(s_left,   0, wxEXPAND | wxRIGHT, 2);
   s->Add(splitter, 1, wxEXPAND);
@@ -755,7 +756,7 @@ void CardsPanel::selectCard(const CardP& card) {
       link_viewers[0]->Show(false);
       link_select->Show(true);
       link_editor->InvalidateBestSize();
-      link_relations[0]->SetMaxSize(wxSize(link_editor->GetSize().x - link_unlinks[0]->GetSize().x, -1));
+      link_relations[0]->SetMaxSize(wxSize(link_editor->GetBestSize().x - link_unlinks[0]->GetBestSize().x, -1));
     } else {
       link_viewers[i]->setCard(linked_cards[i].first);
       link_viewers[i]->Show(true);
@@ -764,7 +765,7 @@ void CardsPanel::selectCard(const CardP& card) {
         link_select->Show(false);
       }
       link_viewers[i]->InvalidateBestSize();
-      link_relations[i]->SetMaxSize(wxSize(link_viewers[i]->GetSize().x - link_unlinks[i]->GetSize().x, -1));
+      link_relations[i]->SetMaxSize(wxSize(link_viewers[i]->GetBestSize().x - link_unlinks[i]->GetBestSize().x, -1));
     }
     link_relations[i]->InvalidateBestSize();
   }
