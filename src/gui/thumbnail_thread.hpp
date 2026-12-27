@@ -36,7 +36,7 @@ public:
 
   /// Generate this before the requests that are already waiting? For when only the last one is still visible
   virtual bool newestFirst() const { return false; }
-  
+
   /// Object that requested the thumbnail
   void* const owner;
   /// Name under which this object will be stored in the image cache
