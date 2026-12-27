@@ -11,7 +11,7 @@
 #include <unordered_map>
 #ifdef __WXGTK__
 #  include <wx/graphics.h>
-#  include <cairo.h>
+#  include <pango/pangocairo.h>
 #endif
 
 // ----------------------------------------------------------------------------- : Remembered sizes
@@ -49,8 +49,9 @@ static std::string font_key(const wxDC& dc) {
   cairo_font_options_destroy(options);
   cairo_matrix_t m;
   cairo_get_matrix(cairo, &m);
+  double dpi = pango_cairo_font_map_get_resolution(PANGO_CAIRO_FONT_MAP(pango_cairo_font_map_get_default()));
   char settings[200];
-  snprintf(settings, sizeof(settings), "%lx %lx %g %g %g %g ", own_options, surface_options, m.xx, m.xy, m.yx, m.yy);
+  snprintf(settings, sizeof(settings), "%lx %lx %g %g %g %g %g ", own_options, surface_options, dpi, m.xx, m.xy, m.yx, m.yy);
   return settings + dc.GetFont().GetNativeFontInfoDesc().ToStdString(wxConvUTF8);
 #else
   return std::string();
