@@ -136,16 +136,18 @@ String clean_export_filename(const String& name) {
   return clean_filename(name, is_export_filename_char);
 }
 
-bool resolve_filename_conflicts(wxFileName& fn, FilenameConflicts conflicts, set<String>& used) {
+bool resolve_filename_conflicts(wxFileName& fn, FilenameConflicts conflicts, const set<String>& used) {
+  auto is_used = [&] { return used.find(fn.GetFullPath()) != used.end(); };
+  auto exists = [&] { return is_used() || fn.FileExists(); };
   switch (conflicts) {
     case CONFLICT_KEEP_OLD:
-      return !fn.FileExists();
+      return !exists();
     case CONFLICT_OVERWRITE:
       return true;
     case CONFLICT_NUMBER: {
       int i = 0;
       String ext = fn.GetExt();
-      while(fn.FileExists()) {
+      while (exists()) {
         fn.SetExt(String() << ++i << _(".") << ext);
       }
       return true;
@@ -153,7 +155,7 @@ bool resolve_filename_conflicts(wxFileName& fn, FilenameConflicts conflicts, set
     case CONFLICT_NUMBER_OVERWRITE: {
       int i = 0;
       String ext = fn.GetExt();
-      while(used.find(fn.GetFullPath()) != used.end()) {
+      while (is_used()) {
         fn.SetExt(String() << ++i << _(".") << ext);
       }
       return true;

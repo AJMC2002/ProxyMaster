@@ -10,6 +10,7 @@
 #include <util/tagged_string.hpp>
 #include <data/format/formats.hpp>
 #include <data/format/clipboard.hpp>
+#include <data/format/image_saver.hpp>
 #include <data/game.hpp>
 #include <data/field/image.hpp>
 #include <data/set.hpp>
@@ -206,12 +207,6 @@ Image export_image(const SetP& set, const vector<CardP>& cards, int padding, Exp
 
 // ----------------------------------------------------------------------------- : File export
 
-static void save_image(const Image& img, const String& filename) {
-  if (!retry_io([&]{ return img.SaveFile(filename); })) {
-    throw Error(_("Unable to write image file '") + filename + _("'"));
-  }
-}
-
 void export_image(const SetP& set, const CardP& card, const String& filename) {
   const StyleSheet& stylesheet = set->stylesheetFor(card);
   Settings::ExportSettings export_settings = settings.exportSettingsFor(stylesheet);
@@ -239,7 +234,8 @@ void export_image(const SetP& set, const vector<CardP>& cards, const String& pat
   // Path
   wxFileName fn(path);
   // Export, one file per card or front/back pair
-  std::set<String> used; // for CONFLICT_NUMBER_OVERWRITE
+  ImageSaver saver;
+  std::set<String> used; // files that are written, or will be
   for (const ExportGroup& group : group_faces(set, cards, settings_for_mode(set, ExportImageMode::EXPORT))) {
     // filename for this group
     String name = export_filename(set, group, *filename_script);
@@ -250,9 +246,10 @@ void export_image(const SetP& set, const vector<CardP>& cards, const String& pat
     if (!resolve_filename_conflicts(fn, conflicts, used)) continue;
     // write image
     String filename = fn.GetFullPath();
-    used.insert(filename);
-    save_image(render_row(set, group, DEFAULT_FACE_PADDING, true), filename);
+    if (!used.insert(filename).second) saver.finish(); // the last card with this name wins
+    saver.save(render_row(set, group, DEFAULT_FACE_PADDING, true), filename);
   }
+  saver.finish();
 }
 
 // ----------------------------------------------------------------------------- : Metadata

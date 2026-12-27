@@ -45,8 +45,9 @@ String clean_filename(const String& name);
 String clean_export_filename(const String& name);
 
 /// Change the filename fn if it already exists, in the way described by conflicts.
-/** Returns true if the filename should be used, false if failed. */
-bool resolve_filename_conflicts(wxFileName& fn, FilenameConflicts conflicts, set<String>& used);
+/** used: files that were already exported, or that will be there soon.
+ *  Returns true if the filename should be used, false if failed. */
+bool resolve_filename_conflicts(wxFileName& fn, FilenameConflicts conflicts, const set<String>& used);
 
 // ----------------------------------------------------------------------------- : File info
 
