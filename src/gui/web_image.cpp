@@ -21,8 +21,9 @@ Image shrink_to_fit(const Image& image, const wxSize& max_size) {
 static String direct_url(const String& url) {
   String path;
   if (!url.StartsWith(_("https://github.com/"), &path)) return url;
-  size_t raw = path.find(_("/raw/"));
-  if (raw == String::npos) return url;
+  // owner/repository/raw/branch/file
+  size_t raw = path.find(_('/'), path.find(_('/')) + 1);
+  if (raw == String::npos || path.compare(raw, 5, _("/raw/")) != 0) return url;
   return _("https://raw.githubusercontent.com/") + path.substr(0, raw) + path.substr(raw + 4);
 }
 
