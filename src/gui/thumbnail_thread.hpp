@@ -33,6 +33,9 @@ public:
 
   /// Can the thumbnail safely be generated from another thread?
   virtual bool threadSafe() const { return true; }
+
+  /// Generate this before the requests that are already waiting? For when only the last one is still visible
+  virtual bool newestFirst() const { return false; }
   
   /// Object that requested the thumbnail
   void* const owner;

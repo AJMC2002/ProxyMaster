@@ -137,7 +137,7 @@ Image PackageUpdateList::getPreview(const InstallablePackageP& package) const {
     no_preview.insert(desc.name);
     if (starts_with(preview_url(desc), _("http"))) {
       PackageDescriptionP description = package->description;
-      thumbnail_thread.request(make_intrusive<WebImageRequest>(const_cast<PackageUpdateList*>(this), preview_url(desc), desc.version.toString(), PREVIEW_SIZE, [this, description](const Image& image) {
+      thumbnail_thread.request(make_intrusive<WebImageRequest>(const_cast<PackageUpdateList*>(this), web_session, preview_url(desc), desc.version.toString(), PREVIEW_SIZE, [this, description](const Image& image) {
         description->icon = image;
         no_preview.erase(description->name);
         icons.erase(description->name);

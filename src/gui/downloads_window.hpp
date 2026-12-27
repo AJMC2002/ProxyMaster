@@ -10,6 +10,8 @@
 
 #include <util/prec.hpp>
 #include <gui/download_list.hpp>
+#include <util/download.hpp>
+#include <wx/webrequest.h>
 
 class FilterCtrl;
 class PackageInfoPanel;
@@ -38,6 +40,7 @@ private:
   InstallablePackages packages;
   vector<DownloadGame> games;
   map<String, Image> previews; ///< By url or package name, can be invalid if it is not available (yet)
+  wxWebSessionSync web_session = new_web_session(); ///< For downloading the previews
 
   bool choosing;
   bool waiting_for_list;
