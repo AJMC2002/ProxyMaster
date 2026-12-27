@@ -235,7 +235,7 @@ void export_image(const SetP& set, const vector<CardP>& cards, const String& pat
   wxFileName fn(path);
   // Export, one file per card or front/back pair
   ImageSaver saver;
-  std::set<String> used; // files that are written, or will be
+  std::set<String> used; // keys of files that are written, or will be
   for (const ExportGroup& group : group_faces(set, cards, settings_for_mode(set, ExportImageMode::EXPORT))) {
     // filename for this group
     String name = export_filename(set, group, *filename_script);
@@ -246,7 +246,7 @@ void export_image(const SetP& set, const vector<CardP>& cards, const String& pat
     if (!resolve_filename_conflicts(fn, conflicts, used)) continue;
     // write image
     String filename = fn.GetFullPath();
-    if (!used.insert(filename).second) saver.finish(); // the last card with this name wins
+    if (!used.insert(filename_key(filename)).second) saver.finish(); // the last card with this name wins
     saver.save(render_row(set, group, DEFAULT_FACE_PADDING, true), filename);
   }
   saver.finish();
