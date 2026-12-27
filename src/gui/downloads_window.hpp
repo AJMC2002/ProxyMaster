@@ -40,6 +40,8 @@ private:
   InstallablePackages packages;
   vector<DownloadGame> games;
   map<String, Image> previews; ///< By url or package name, can be invalid if it is not available (yet)
+  set<String> loading_previews; ///< Urls of images that are being downloaded
+  String preview_url;           ///< Of the selected item, empty if the image doesn't come from the internet
   wxWebSessionSync web_session = new_web_session(); ///< For downloading the previews
 
   bool choosing;

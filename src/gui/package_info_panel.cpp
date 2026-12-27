@@ -8,19 +8,27 @@
 
 #include <util/prec.hpp>
 #include <gui/package_info_panel.hpp>
+#include <gui/loading_picture.hpp>
 #include <wx/dcbuffer.h>
 #include <wx/tokenzr.h>
 
 // ----------------------------------------------------------------------------- : PackageInfoPanel
 
+const wxSize LOADING_SIZE(75, 105); // most images of card frames are about this size
+const int border = 8;
+
 PackageInfoPanel::PackageInfoPanel(Window* parent, int direction)
   : wxPanel(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_THEME)
-  , direction(direction) {}
+  , direction(direction)
+  , loading_image(new LoadingPicture(this, LOADING_SIZE)) {}
 
-void PackageInfoPanel::setInfo(const Image& image, const String& title, const vector<String>& lines) {
+void PackageInfoPanel::setInfo(const Image& image, const String& title, const vector<String>& lines, bool loading) {
   this->image = image.Ok() ? Bitmap(image) : Bitmap();
   this->title = title;
   this->lines = lines;
+  this->loading = loading;
+  if (loading) loading_image->start();
+  else loading_image->stop();
   Refresh(false);
 }
 
@@ -32,6 +40,9 @@ void PackageInfoPanel::onPaint(wxPaintEvent&) {
   CATCH_ALL_ERRORS(false); // don't show message boxes in onPaint!
 }
 void PackageInfoPanel::onSize(wxSizeEvent& ev) {
+  const wxSize cs = GetClientSize();
+  if (direction == wxVERTICAL) loading_image->Move((cs.x - LOADING_SIZE.x) / 2, border);
+  else loading_image->Move(border, (cs.y - LOADING_SIZE.y) / 2);
   Refresh(false);
   ev.Skip();
 }
@@ -41,7 +52,6 @@ void PackageInfoPanel::draw(DC& dc) {
   dc.SetBrush(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW));
   dc.SetTextForeground(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT));
   dc.DrawRectangle(0, 0, cs.x, cs.y);
-  const int border = 8;
   int x = border, y = border;
   if (image.Ok() && direction == wxVERTICAL) {
     dc.DrawBitmap(image, max(x, (cs.x - image.GetWidth()) / 2), y);
@@ -49,6 +59,11 @@ void PackageInfoPanel::draw(DC& dc) {
   } else if (image.Ok()) {
     dc.DrawBitmap(image, x, max(y, (cs.y - image.GetHeight()) / 2));
     x += image.GetWidth() + 2 * border;
+  }
+  if (loading && direction == wxVERTICAL) {
+    y += LOADING_SIZE.y + 2 * border; // leave the space, so the text doesn't move when the image is there
+  } else if (loading) {
+    x += LOADING_SIZE.x + 2 * border;
   }
   const int width = cs.x - x - border;
   if (width <= 0) return;
