@@ -11,6 +11,8 @@
 #include <util/prec.hpp>
 #include <gui/control/tree_list.hpp>
 #include <data/installer.hpp>
+#include <util/download.hpp>
+#include <wx/webrequest.h>
 
 // ----------------------------------------------------------------------------- : PackageUpdateList
 
@@ -77,6 +79,7 @@ private:
   struct Icons { Bitmap normal, grey; };
   mutable map<String, Icons> icons;      ///< Small icons by package name
   mutable set<String>        no_preview; ///< Packages for which there is no image, or not yet
+  wxWebSessionSync           web_session = new_web_session(); ///< For downloading the previews
   Icons group_icons, language_icons, package_icons;
 
   class TreeItem : public Item {

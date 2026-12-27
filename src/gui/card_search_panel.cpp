@@ -15,7 +15,7 @@
 #include <wx/webrequest.h>
 
 const wxSize PICTURE_SIZE(215, 300);
-const int TIME_BEFORE_SEARCH = 300; // milliseconds, don't search for every letter when typing fast
+const int TIME_BEFORE_SEARCH = 150; // milliseconds, don't search for every letter when typing fast
 const int TIME_BEFORE_PRINTINGS = 150;
 const int MAX_ATTEMPTS = 3;
 const int TIME_BETWEEN_SEARCHES = 500; // scryfall refuses requests for some time if there are more than two searches per second
@@ -27,6 +27,7 @@ enum SearchRequestKind {
   REQUEST_NAMES,
   REQUEST_PRINTINGS,
   REQUEST_PICTURE,
+  REQUEST_CONNECT,
   REQUEST_KIND_COUNT
 };
 
@@ -169,6 +170,8 @@ CardSearchPanel::CardSearchPanel(Window* parent, const std::function<void(const 
   SetSizer(s);
   setPrintings({});
   add_button->Disable();
+  // Connecting takes longer than getting a picture, so do that while the user is typing. The answer is not important
+  requests->get(REQUEST_CONNECT, _("https://cards.scryfall.io/"), [](int, const std::string&) {});
   // Events
   text->Bind(wxEVT_TEXT, &CardSearchPanel::onText, this);
   text->Bind(wxEVT_KEY_DOWN, &CardSearchPanel::onTextKey, this);
@@ -279,14 +282,21 @@ void CardSearchPanel::loadPrintings() {
     requests->cancel(REQUEST_PRINTINGS);
     return;
   }
+  const String name = names->GetString(selected);
+  auto known = known_printings.find(name);
+  if (known != known_printings.end()) {
+    status->SetLabel(String());
+    setPrintings(known->second);
+    return;
+  }
   status->SetLabel(_LABEL_("card search busy"));
-  requests->get(REQUEST_PRINTINGS, card_printings_url(names->GetString(selected)), [this](int http_status, const std::string& answer) {
+  requests->get(REQUEST_PRINTINGS, card_printings_url(name), [this, name](int http_status, const std::string& answer) {
     try {
       if (http_status == 200) {
         String next_url;
         setPrintings(parse_card_printings(answer, next_url));
         status->SetLabel(String());
-        loadMorePrintings(next_url);
+        loadMorePrintings(name, next_url);
         return;
       }
     } catch (const Error&) {}
@@ -294,10 +304,13 @@ void CardSearchPanel::loadPrintings() {
   });
 }
 
-void CardSearchPanel::loadMorePrintings(const String& url) {
-  if (url.empty()) return;
+void CardSearchPanel::loadMorePrintings(const String& name, const String& url) {
+  if (url.empty()) {
+    known_printings[name] = printings;
+    return;
+  }
   // Basic lands have hundreds. The ones that are already there can be used while waiting for the rest
-  requests->get(REQUEST_PRINTINGS, url, [this](int http_status, const std::string& answer) {
+  requests->get(REQUEST_PRINTINGS, url, [this, name](int http_status, const std::string& answer) {
     if (http_status != 200) return;
     try {
       String next_url;
@@ -307,7 +320,7 @@ void CardSearchPanel::loadMorePrintings(const String& url) {
         items.Add(p.label);
       }
       if (!items.empty()) printing->Append(items);
-      loadMorePrintings(next_url);
+      loadMorePrintings(name, next_url);
     } catch (const Error&) {} // there are enough others
   });
 }

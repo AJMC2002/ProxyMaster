@@ -133,7 +133,8 @@ void ThumbnailThread::request(const ThumbnailRequestP& request) {
     // request generation
     {
       wxMutexLocker lock(mutex);
-      open_requests.push_back(request);
+      if (request->newestFirst()) open_requests.push_front(request);
+      else open_requests.push_back(request);
     }
     // is there a worker?
     if (!worker) {

@@ -215,9 +215,9 @@ Image DownloadsWindow::getPreview(const String& url, const String& version) {
   if (it != previews.end()) return it->second;
   previews[url] = Image();
   if (!url.empty()) {
-    thumbnail_thread.request(make_intrusive<WebImageRequest>(this, url, version, PREVIEW_SIZE, [this, url](const Image& image) {
+    thumbnail_thread.request(make_intrusive<WebImageRequest>(this, web_session, url, version, PREVIEW_SIZE, [this, url](const Image& image) {
       previews[url] = image;
-    }));
+    }, true));
   }
   return previews[url]; // the image may already have been stored
 }

@@ -37,6 +37,7 @@ private:
   wxButton* add_button;
   wxTimer search_timer, printings_timer;
   vector<CardPrinting> printings; ///< Of the selected card
+  map<String, vector<CardPrinting>> known_printings; ///< By card name, only complete lists
   map<String, wxBitmap> pictures; ///< By url
   String searched;                ///< The text that was last searched for
   String names_for;               ///< The text that the names are for, different from searched while waiting for an answer
@@ -46,7 +47,7 @@ private:
   void search();
   void setNames(const vector<String>& found);
   void loadPrintings();
-  void loadMorePrintings(const String& url);
+  void loadMorePrintings(const String& name, const String& url);
   void setPrintings(const vector<CardPrinting>& found);
   void showPicture();
   void addCard();

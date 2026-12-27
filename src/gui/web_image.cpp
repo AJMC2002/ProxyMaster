@@ -8,8 +8,6 @@
 
 #include <util/prec.hpp>
 #include <gui/web_image.hpp>
-#include <util/download.hpp>
-#include <wx/webrequest.h>
 
 // ----------------------------------------------------------------------------- : WebImageRequest
 
@@ -19,14 +17,24 @@ Image shrink_to_fit(const Image& image, const wxSize& max_size) {
   return resample(image, max(1, (int)(image.GetWidth() * scale)), max(1, (int)(image.GetHeight() * scale)));
 }
 
-WebImageRequest::WebImageRequest(void* owner, const String& url, const String& version, const wxSize& max_size, const std::function<void(const Image&)>& on_done)
+/// GitHub redirects these to another server, going there directly saves a connection
+static String direct_url(const String& url) {
+  String path;
+  if (!url.StartsWith(_("https://github.com/"), &path)) return url;
+  size_t raw = path.find(_("/raw/"));
+  if (raw == String::npos) return url;
+  return _("https://raw.githubusercontent.com/") + path.substr(0, raw) + path.substr(raw + 4);
+}
+
+WebImageRequest::WebImageRequest(void* owner, const wxWebSessionSync& session, const String& url, const String& version, const wxSize& max_size, const std::function<void(const Image&)>& on_done, bool newest_first)
   : ThumbnailRequest(owner, String::Format(_("package%dx%d_"), max_size.x, max_size.y) + url + _("_") + version, wxDateTime(1, wxDateTime::Jan, 2000))
-  , url(url)
+  , session(session)
+  , url(direct_url(url))
   , max_size(max_size)
-  , on_done(on_done) {}
+  , on_done(on_done)
+  , newest_first(newest_first) {}
 
 Image WebImageRequest::generate() {
-  wxWebSessionSync session = new_web_session();
   wxWebRequestSync request = session.CreateRequest(url);
   if (!request.IsOk() || !request.Execute() || request.GetResponse().GetStatus() != 200) return Image();
   wxInputStream* stream = request.GetResponse().GetStream();
