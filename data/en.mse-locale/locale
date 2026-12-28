@@ -123,7 +123,7 @@ menu:
 
 	# help menu
 	help:								&Help
-	website:							&Website...
+	website:							Magic Set Editor &Forum...
 	documentation:						&Documentation...
 	about:								&About ProxyMaster...
 
@@ -265,7 +265,7 @@ help:
 	console tab:						Shows error messages and allows executing script commands.
 
 	# help menu
-	website:							Open the website of Magic Set Editor
+	website:							Open the forum of Magic Set Editor, where people share card frames
 	documentation:						Open the documentation of Magic Set Editor
 	about:								Show information about this app
 
