@@ -33,13 +33,18 @@ KeywordList::KeywordList(Window* parent, int id, long additional_style)
   // Add columns
   InsertColumn(0, _LABEL_("keyword"),  wxLIST_FORMAT_LEFT,    0);
   InsertColumn(1, _LABEL_("match"),    wxLIST_FORMAT_LEFT,  200);
-  InsertColumn(2, _LABEL_("mode"),     wxLIST_FORMAT_LEFT,   60);
+  InsertColumn(2, _LABEL_("mode"),     wxLIST_FORMAT_LEFT,   90);
   InsertColumn(3, _LABEL_("uses"),     wxLIST_FORMAT_RIGHT,  50);
   InsertColumn(4, _LABEL_("reminder"), wxLIST_FORMAT_LEFT,  300);
 }
 
 KeywordList::~KeywordList() {
   storeColumns();
+}
+void KeywordList::onSize(wxSizeEvent& ev) {
+  ev.Skip();
+  const int other_columns = GetColumnWidth(1) + GetColumnWidth(2) + GetColumnWidth(3);
+  SetColumnWidth(4, max(300, GetClientSize().x - other_columns));
 }
 void KeywordList::storeColumns() {
   // TODO
@@ -50,6 +55,8 @@ void KeywordList::onBeforeChangeSet() {
 }
 void KeywordList::onChangeSet() {
   updateUsageStatistics();
+  reminder_texts.clear();
+  selected_item = VoidP(); // from the previous set
   refreshList();
 }
 
@@ -60,6 +67,7 @@ void KeywordList::setFilter(const KeywordListFilterP& filter) {
 }
 
 void KeywordList::onAction(const Action& action, bool undone) {
+  reminder_texts.clear();
   TYPE_CASE(action, AddKeywordAction) {
     if (action.action.adding != undone) {
       // select the new keyword
@@ -99,7 +107,7 @@ void KeywordList::updateUsageStatistics() {
 
 // ----------------------------------------------------------------------------- : Clipboard
 
-bool KeywordList::canDelete() const { return !getKeyword()->fixed; }
+bool KeywordList::canDelete() const { return getKeyword() && !getKeyword()->fixed; }
 bool KeywordList::canCopy()   const { return !!selected_item; }
 bool KeywordList::canPaste()  const {
   return wxTheClipboard->IsSupported(KeywordDataObject::format);
@@ -193,6 +201,37 @@ int KeywordList::usage(const Keyword& kw) const {
 
 // ----------------------------------------------------------------------------- : KeywordList : Item text
 
+const String& KeywordList::reminderText(const Keyword& kw) const {
+  auto [it, is_new] = reminder_texts.try_emplace(&kw);
+  if (!is_new) return it->second;
+  String text = kw.reminder.getUnparsed();
+  if (text.Contains(_("{"))) {
+    try {
+      Context& ctx = set->cards.empty() ? set->getContext() : set->getContext(set->cards.front());
+      LocalScope scope(ctx);
+      for (size_t i = 0 ; i < kw.parameters.size() ; ++i) {
+        const String name = LEFT_ANGLE_BRACKET + kw.parameters[i]->name + RIGHT_ANGLE_BRACKET;
+        ctx.setVariable(String(_("param")) << (int)(i + 1), make_intrusive<KeywordParamValue>(kw.parameters[i]->name, _(""), _(""), name));
+      }
+      text = untag(kw.reminder.invoke(ctx)->toString());
+    } catch (const Error&) {
+      // The script needs an actual card, show the script itself
+    }
+  }
+  // convert all whitespace to a single space
+  bool seen_space = false;
+  for (Char c : text) {
+    if (isSpace(c)) {
+      seen_space = true;
+    } else {
+      if (seen_space) it->second += _(' ');
+      seen_space = false;
+      it->second += c;
+    }
+  }
+  return it->second;
+}
+
 String KeywordList::OnGetItemText (long pos, long col) const {
   if (sorted_list.size() == 0) return _("");
   
@@ -202,24 +241,7 @@ String KeywordList::OnGetItemText (long pos, long col) const {
     case 1:    return match_string(kw);
     case 2:    return kw.mode;
     case 3:    return String::Format(_("%d"), usage(kw));
-    case 4: {
-      // convert all whitespace to ' '
-      String formatted;
-      bool seen_space = false;
-      for (size_t i = 0; i < kw.reminder.getUnparsed().size(); ++i) {
-        Char c = kw.reminder.getUnparsed().GetChar(i);
-        if (isSpace(c)) {
-          seen_space = true;
-        } else {
-          if (seen_space) {
-            formatted += _(' ');
-            seen_space = false;
-          }
-          formatted += c;
-        }
-      }
-      return formatted;
-    }
+    case 4:    return reminderText(kw);
     default:  return _("");
   }
 }
@@ -257,4 +279,5 @@ void KeywordList::onContextMenu(wxContextMenuEvent&) {
 
 BEGIN_EVENT_TABLE(KeywordList, ItemList)
   EVT_CONTEXT_MENU(KeywordList::onContextMenu)
+  EVT_SIZE(KeywordList::onSize)
 END_EVENT_TABLE  ()

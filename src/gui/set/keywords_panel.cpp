@@ -65,25 +65,25 @@ void KeywordsPanel::initControls() {
       s1->Add(new wxStaticText(panel, wxID_ANY, _LABEL_("keyword")+_(":")), 0, wxTOP | wxLEFT, 4);
       s1->Add(keyword, 0, wxEXPAND | wxTOP | wxLEFT, 4);
     sp->Add(s1, 0, wxEXPAND | wxRIGHT, 4);
-    sp->Add(new wxStaticLine(panel), 0, wxEXPAND | wxTOP | wxBOTTOM, 16);
+    sp->AddSpacer(16);
     wxSizer* s9 = new wxBoxSizer(wxVERTICAL);
       s9->Add(new wxStaticText(panel, wxID_ANY, _LABEL_("mode")+_(":")), 0, wxTOP | wxLEFT, 4);
       s9->Add(mode, 0, wxEXPAND | wxTOP | wxLEFT, 4);
     sp->Add(s9, 0, wxEXPAND | wxRIGHT, 4);
-    sp->Add(new wxStaticLine(panel), 0, wxEXPAND | wxTOP | wxBOTTOM, 16);
+    sp->AddSpacer(16);
     wxSizer* s2 = new wxBoxSizer(wxVERTICAL);
       s2->Add(new wxStaticText(panel, wxID_ANY, _LABEL_("match")+_(":")), 0, wxTOP | wxLEFT, 4);
       s2->Add(match, 0, wxEXPAND | wxTOP | wxLEFT, 4);
       s2->Add(add_param, 0, wxALIGN_LEFT | wxTOP | wxLEFT, 4);
     sp->Add(s2, 0, wxEXPAND | wxRIGHT, 4);
-    sp->Add(new wxStaticLine(panel), 0, wxEXPAND | wxTOP | wxBOTTOM, 16);
+    sp->AddSpacer(16);
     wxSizer* s3 = new wxBoxSizer(wxVERTICAL);
       s3->Add(new wxStaticText(panel, wxID_ANY, _LABEL_("reminder")+_(":")), 0, wxTOP | wxLEFT, 4);
       s3->Add(reminder, 1, wxEXPAND | wxTOP | wxLEFT, 4);
       s3->Add(ref_param, 0, wxALIGN_LEFT | wxTOP | wxLEFT, 4);
       s3->Add(errors,   0, wxEXPAND | wxTOP | wxLEFT, 4);
     sp->Add(s3, 1, wxEXPAND | wxRIGHT, 4);
-    sp->Add(new wxStaticLine(panel), 0, wxEXPAND | wxTOP | wxBOTTOM, 16);
+    sp->AddSpacer(16);
     wxSizer* s4 = new wxBoxSizer(wxVERTICAL);
       s4->Add(new wxStaticText(panel, wxID_ANY, _LABEL_("rules")+_(":")), 0, wxTOP | wxLEFT, 4);
       s4->Add(rules, 1, wxEXPAND | wxTOP | wxLEFT, 4);
@@ -307,7 +307,6 @@ void KeywordsPanel::onChangeSet() {
   match   ->getField().script = set->game->keyword_match_script;
   reminder->setSet(set);
   reminder->getStyle().padding_bottom = 2;
-  match   ->getStyle().font.size = 10;
   reminder->updateSize();
   rules   ->setSet(set);
   // parameter & mode lists
@@ -320,6 +319,8 @@ void KeywordsPanel::onChangeSet() {
   mode     ->Enable(false);
   // re-layout
   panel->Layout();
+  // an empty form doesn't explain anything
+  if (!list->getKeyword()) list->selectFirst();
 }
 
 void KeywordsPanel::onAction(const Action& action, bool undone) {
