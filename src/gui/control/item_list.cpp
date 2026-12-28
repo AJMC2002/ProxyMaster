@@ -32,6 +32,10 @@ ItemList::ItemList(Window* parent, int id, long additional_style, bool multi_sel
   #endif
 }
 
+long ItemList::validItemCount() const {
+  return min((long)GetItemCount(), (long)sorted_list.size());
+}
+
 // ----------------------------------------------------------------------------- : ItemList : Selection
 
 bool ItemList::canSelectPrevious() const {
@@ -58,7 +62,7 @@ void ItemList::selectFirst() {
   selectItemPos(0, true);
 }
 void ItemList::doSelectAll() {
-  long count = GetItemCount();
+  long count = validItemCount();
   for (long pos = 0; pos < count; ++pos) {
     Select(pos,true);
   }
@@ -102,7 +106,7 @@ void ItemList::selectItemPos(long pos, bool focus, bool force_focus) {
 
 void ItemList::findSelectedItemPos() {
   // find the position of the selected item
-  long count = GetItemCount();
+  long count = validItemCount();
   selected_item_pos = -1;
   for (long pos = 0 ; pos < count ; ++pos) {
     if (getItem(pos) == selected_item) {
@@ -112,7 +116,7 @@ void ItemList::findSelectedItemPos() {
   }
 }
 long ItemList::findGivenItemPos(const VoidP& item) {
-  long count = GetItemCount();
+  long count = validItemCount();
   for (long pos = 0; pos < count; ++pos) {
     if (getItem(pos) == item) {
       return pos;
@@ -121,7 +125,7 @@ long ItemList::findGivenItemPos(const VoidP& item) {
   return -1;
 }
 void ItemList::focusSelectedItem(bool force_focus) {
-  if (GetItemCount() > 0) {
+  if (validItemCount() > 0) {
     if (selected_item_pos == -1 || (size_t)selected_item_pos >= sorted_list.size()) {
       // deselect currently selected item, if any
       long sel = GetFirstSelected();
@@ -133,13 +137,13 @@ void ItemList::focusSelectedItem(bool force_focus) {
   }
 }
 void ItemList::focusNone() {
-  long count = GetItemCount();
+  long count = validItemCount();
   for (long pos = 0 ; pos < count ; ++pos) {
     Select(pos, false);
   }
 }
 void ItemList::focusItem(const VoidP& item, bool focus) {
-  long count = GetItemCount();
+  long count = validItemCount();
   for (long pos = 0 ; pos < count ; ++pos) {
     if (getItem(pos) == item) {
       Select(pos, focus);
@@ -148,7 +152,7 @@ void ItemList::focusItem(const VoidP& item, bool focus) {
   }
 }
 long ItemList::focusCount() const {
-  long count = GetItemCount();
+  long count = validItemCount();
   long focused = 0;
   for (long pos = 0 ; pos < count ; ++pos) {
     if (const_cast<ItemList*>(this)->IsSelected(pos)) focused++;

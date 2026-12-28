@@ -73,6 +73,9 @@ protected:
   // --------------------------------------------------- : Protected interface
   /// Return the card at the given position in the sorted list
   inline const VoidP& getItem(long pos) const { if (pos < 0 || pos >= sorted_list.size()) throw InternalError(_("Trying to access out of bounds item")); return sorted_list[pos]; }
+  /// The number of items for which getItem works
+  /** Can be less than GetItemCount(), because the list sends events while its number of items is changing */
+  long validItemCount() const;
   /// Sort by the given column
   virtual void sortBy(long column, bool ascending);
   /// Refresh the card list (resort, refresh and reselect current item)

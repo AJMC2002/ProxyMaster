@@ -160,7 +160,7 @@ void CardListBase::sendEvent(int type) {
 }
 
 void CardListBase::getSelection(vector<CardP>& out) const {
-  long count = GetItemCount();
+  long count = validItemCount();
   for (long pos = 0 ; pos < count ; ++pos) {
     if (const_cast<CardListBase*>(this)->IsSelected(pos)) {
       out.push_back(getCard(pos));
@@ -825,7 +825,7 @@ void CardListBase::onDrag(wxMouseEvent& ev) {
     long item = HitTest(ev.GetPosition(), flags);
     if (flags & wxLIST_HITTEST_ONITEM) {
       if (item > 0)                EnsureVisible(item-1);
-      if (item < GetItemCount()-1) EnsureVisible(item+1);
+      if (item < validItemCount()-1) EnsureVisible(item+1);
       findSelectedItemPos();
       if (item != selected_item_pos) {
         // move card in the set
