@@ -115,7 +115,7 @@ InternalError::InternalError(const String& str)
     _("and restart ProxyMaster.\n")
     _("You can also find a backup of your last save in the same folder as your set file\n")
     _("called 'SETNAME.mse-set.bak'. Rename it to 'SETNAME-backup.mse-set' to open it.\n")
-    _("You should leave a bug report on https://github.com/twanvl/MagicSetEditor2/issues/\n")
+    _("You should leave a bug report on https://github.com/AJMC2002/ProxyMaster/issues/\n")
     _("Press Ctrl+C to copy this message to the clipboard.")
   )
 {
