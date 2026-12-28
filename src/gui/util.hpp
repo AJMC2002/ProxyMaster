@@ -86,6 +86,10 @@ wxIcon load_resource_icon(const String& name);
 
 /// Load an image for use in a toolbar (filename: tool/...) from a resource
 wxImage load_resource_tool_image(const String& name);
+/// Load an image for use in a toolbar, enlarged to about the given size
+wxImage load_resource_tool_image(const String& name, const wxSize& size);
+/// The size of the images in the main toolbars, it depends on the size of the text
+wxSize tool_image_size();
 
 // ----------------------------------------------------------------------------- : Platform look
 

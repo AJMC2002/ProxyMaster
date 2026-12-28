@@ -116,7 +116,7 @@ SetWindow::SetWindow(Window* parent, const SetP& set)
   
   // tool bar
   wxToolBar* tb = CreateToolBar(wxTB_FLAT | wxNO_BORDER | wxTB_HORIZONTAL);
-  tb->SetToolBitmapSize(wxSize(20,20));
+  tb->SetToolBitmapSize(tool_image_size());
   add_tool_tr(tb, ID_FILE_NEW, "new", "new_set");
   add_tool_tr(tb, ID_FILE_OPEN, "open", "open_set");
   add_tool_tr(tb, ID_FILE_SAVE, "save", "save_set");
@@ -136,7 +136,7 @@ SetWindow::SetWindow(Window* parent, const SetP& set)
 
   // tab bar, sizer
   wxToolBar* tabBar = new wxToolBar(this, ID_TAB_BAR, wxDefaultPosition, wxDefaultSize, wxTB_FLAT | wxNO_BORDER | wxTB_HORIZONTAL | wxTB_HORZ_TEXT | wxTB_NOALIGN);
-  tabBar->SetToolBitmapSize(wxSize(18,18));
+  tabBar->SetToolBitmapSize(tool_image_size());
   wxSizer* s = new wxBoxSizer(wxVERTICAL);
   s->Add(tabBar, 0, wxEXPAND | wxBOTTOM, 0);
   SetSizer(s);
@@ -222,7 +222,7 @@ void SetWindow::addPanel(wxMenu* windowMenu, wxToolBar* tabBar, SetWindowPanel* 
   String tab_help    = tr(LOCALE_CAT_TOOLTIP, name);
   // add to tab bar
   int id = ID_WINDOW_MIN + pos;
-  tabBar->AddTool(id, tab_name + _("   "), load_resource_tool_image(image_name), wxNullBitmap, wxITEM_CHECK, tab_help, description);
+  tabBar->AddTool(id, tab_name + _("   "), load_resource_tool_image(image_name, tabBar->GetToolBitmapSize()), wxNullBitmap, wxITEM_CHECK, tab_help, description);
   tabBar->AddSeparator();
   // add to menu bar
   auto menu_item = windowMenu->Append(id, menu_name, description, wxITEM_CHECK);
