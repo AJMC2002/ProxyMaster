@@ -61,6 +61,7 @@ private:
   FilterCtrl* stylesheet_filter = nullptr;
   FilterCtrl* option_filter = nullptr;
   wxToggleButton* all_options = nullptr;
+  wxSizer*       options_sizer = nullptr; ///< Everything for changing the styling options
   String stylesheet_filter_value;
   CardP          card;    ///< Card we are working on
   bool list_size_already_initialized = false;
@@ -72,6 +73,8 @@ private:
   void onStylesheetFilterUpdate(wxCommandEvent&);
   void onOptionFilterUpdate(wxCommandEvent&);
 
+  /// Update the controls around the editor for the current card
+  void updateOptions();
   /// Determine the best size for the list of stylesheets based on available space
   void updateListSize();
   bool Layout() override;

@@ -67,6 +67,7 @@ void StylePanel::initControls() {
   s4->Add(s5, 0, wxEXPAND | wxALL, 4);
   s4->Add(editor, 2, wxEXPAND, 0);
   s2->Add(s4, 1, wxEXPAND);
+  options_sizer = s4;
   s->Add(s2, 1, wxEXPAND, 8);
   SetSizer(s);
   s->SetSizeHints(this);
@@ -176,9 +177,7 @@ void StylePanel::onAction(const Action& action, bool undone) {
       }
     }
   }
-  use_for_all->Enable(card && card->stylesheet);
-  use_custom_options->Enable((bool)card);
-  use_custom_options->SetValue(card ? card->has_styling : false);
+  updateOptions();
 }
 
 void StylePanel::onStylesheetFilterUpdate(wxCommandEvent&) {
@@ -203,9 +202,19 @@ void StylePanel::selectCard(const CardP& card) {
   editor->showStylesheet(set->stylesheetForP(card));
   editor->showCard(card);
   list->select(set->stylesheetFor(card).name(), false);
+  updateOptions();
+}
+
+void StylePanel::updateOptions() {
   use_for_all->Enable(card && card->stylesheet);
   use_custom_options->Enable((bool)card);
   use_custom_options->SetValue(card ? card->has_styling : false);
+  // not all frames have options
+  const bool has_options = !set->stylesheetFor(card).styling_fields.empty();
+  if (options_sizer->AreAnyItemsShown() != has_options) {
+    GetSizer()->Show(options_sizer, has_options, true);
+    Layout();
+  }
 }
 
 // ----------------------------------------------------------------------------- : Clipboard
