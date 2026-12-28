@@ -11,6 +11,7 @@
 #include <gui/value/editor.hpp>
 #include <gui/set/cards_panel.hpp>
 #include <gui/util.hpp>
+#include <gui/add_cards.hpp>
 #include <data/field.hpp>
 #include <data/stylesheet.hpp>
 #include <data/settings.hpp>
@@ -550,6 +551,10 @@ void DataEditor::onContextMenu(wxContextMenuEvent& ev) {
     m.Enable(ID_EDIT_PASTE, canPaste());
     m.Enable(ID_EDIT_DEFAULT_RESET, canDefaultReset());
     if (current_editor->onContextMenu(m, ev)) {
+      if (!nativeLook() && can_look_up_cards(set)) {
+        m.AppendSeparator();
+        add_menu_item_tr(&m, ID_CARD_LOOK_UP, settings.darkModePrefix() + "card_look_up", "look up cards");
+      }
       PopupMenu(&m);
     }
   }
