@@ -381,7 +381,7 @@ IMPLEMENT_REFLECTION_NO_SCRIPT(Settings) {
   REFLECT(print_cutter_lines);
   REFLECT(print_paper);
   REFLECT(dark_mode_type);
-  REFLECT(apprentice_location);
+  REFLECT_COMPAT_IGNORE(< Version(2, 11, 0), "apprentice_location", String);
   REFLECT(import_scale_selection);
   REFLECT(clipboard_scale_selection);
   REFLECT(card_dfc_copy);

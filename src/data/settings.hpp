@@ -244,10 +244,6 @@ public:
   /// Background color for windows depending on dark mode
   Color darkModeColor();
 
-  // --------------------------------------------------- : Special game stuff
-
-  String apprentice_location;
-  
   // --------------------------------------------------- : Internal settings
 
   int import_scale_selection;

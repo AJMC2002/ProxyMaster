@@ -20,8 +20,6 @@ menu:
 	export html:						&HTML...
 	export image:						Card &Image...
 	export images:						All Card I&mages...
-	export apprentice:					&Apprentice...
-	export mws:							Magic &Workstation...
 	check updates:						&Manage Downloads...
 	print preview:						Print Pre&view...
 	print:								&Print...	Ctrl+P
@@ -166,8 +164,6 @@ help:
 	export html:						Export the set to a web page
 	export image:						Export the selected card to an image file
 	export images:						Export images for all cards
-	export apprentice:					Export the set so it can be played with in Apprentice
-	export mws:							Export the set so it can be played with in Magic Workstation
 	look up cards:						Add existing Magic cards by name, or from a decklist
 	add card csv:						Add cards from a Comma Separated Values or Tab Separated Values file
 	add card json:						Add cards from a JSON file
@@ -624,9 +620,6 @@ label:
 	export around 300:					About 300 DPI, good for printing
 	export force 300:					Exactly 300 DPI
 	export force 150:					Exactly 150 DPI
-	external programs:					External programs
-	apprentice:							&Apprentice:
-	apprentice exe:						Apprentice Executable
 	export desc:						When exporting cards to images:
 	import desc:						When importing images for illustrations:
 	clipboard desc:						When copying card images to the clipboard:
@@ -654,10 +647,6 @@ label:
 	filename conflicts:					&If there already is a file with the same name:
 	export filenames:					Files
 	export resolution:					&Resolution:
-
-	# apprentice export dialog
-	set code:							Set &Code:
-	apprentice export cancelled:		Export to Apprentice is cancelled
 
 	# html export dialog
 	html template:						Template:
@@ -1072,11 +1061,9 @@ title:
 	preferences:						Preferences
 	global:								Global
 	display:							Display
-	directories:						Directories
-	transfers:							Transfers
+	transfers:							Import and Export
 	updates:							Updates
 	update check:						Update Check
-	locate apprentice:					Locate Apprentice
 
 	# select
 	select columns:						Select Columns
