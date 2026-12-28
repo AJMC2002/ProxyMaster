@@ -55,9 +55,7 @@ template <> void GetDefaultMember::handle(const Version& v) {
 // NOTE: Don't use leading zeroes, they mean octal
 const Version app_version  = Version(MSE_VERSION_MAJOR, MSE_VERSION_MINOR, MSE_VERSION_PATCH);
 
-#if defined UNOFFICIAL_BUILD
-const Char* version_suffix = _(" (Unofficial)");
-#elif defined UNICODE
+#if defined UNICODE
 const Char* version_suffix = _("");
 #else
 const Char* version_suffix = _(" (ascii build)");
