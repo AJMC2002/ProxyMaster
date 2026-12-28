@@ -284,7 +284,7 @@ wxToolBarToolBase* add_tool(wxToolBar* toolbar, int id, const char* resource, co
     // Note: the bitmap must match the toolbar bitmap size, otherwise disabled and normal bitmap look different
     // if the size doesn't match, we center the image
     auto size = toolbar->GetToolBitmapSize();
-    Image bitmap = load_resource_tool_image(resource);
+    Image bitmap = load_resource_tool_image(resource, size);
     if (bitmap.GetSize() != size) {
       wxPoint offset((size.GetWidth() - bitmap.GetWidth()) / 2, (size.GetHeight() - bitmap.GetHeight()) / 2);
       bitmap.Resize(size, offset);
@@ -376,6 +376,54 @@ wxIcon load_resource_icon(const String& name) {
 
 wxImage load_resource_tool_image(const String& name) {
   return load_resource_image(_("tool/") + name);
+}
+
+/// Make pixel art twice as large, while keeping the edges sharp
+/** This is the Scale2x algorithm */
+static Image scale2x(const Image& image) {
+  const int w = image.GetWidth(), h = image.GetHeight();
+  auto pixel = [&](int x, int y) {
+    x = max(0, min(w - 1, x));
+    y = max(0, min(h - 1, y));
+    const int alpha = image.GetAlpha(x, y);
+    if (alpha == 0) return array<int,4>{0, 0, 0, 0}; // the color of transparent pixels doesn't matter
+    return array<int,4>{image.GetRed(x, y), image.GetGreen(x, y), image.GetBlue(x, y), alpha};
+  };
+  Image out(2 * w, 2 * h);
+  out.InitAlpha();
+  auto set_pixel = [&](int x, int y, const array<int,4>& p) {
+    out.SetRGB(x, y, (Byte)p[0], (Byte)p[1], (Byte)p[2]);
+    out.SetAlpha(x, y, (Byte)p[3]);
+  };
+  for (int y = 0; y < h; ++y) {
+    for (int x = 0; x < w; ++x) {
+      const auto center = pixel(x, y), up = pixel(x, y - 1), down = pixel(x, y + 1), left = pixel(x - 1, y), right = pixel(x + 1, y);
+      const bool corner = up != down && left != right;
+      set_pixel(2 * x,     2 * y,     corner && left  == up   ? left  : center);
+      set_pixel(2 * x + 1, 2 * y,     corner && right == up   ? right : center);
+      set_pixel(2 * x,     2 * y + 1, corner && left  == down ? left  : center);
+      set_pixel(2 * x + 1, 2 * y + 1, corner && right == down ? right : center);
+    }
+  }
+  return out;
+}
+
+wxImage load_resource_tool_image(const String& name, const wxSize& size) {
+  Image image = load_resource_tool_image(name);
+  if (!image.Ok()) return image;
+  const int old_size = max(image.GetWidth(), image.GetHeight());
+  const int new_size = min(size.x, size.y);
+  if (new_size < old_size + 4) return image; // the difference would only make it less sharp
+  if (!image.HasAlpha()) image.InitAlpha();
+  const int width = image.GetWidth() * new_size / old_size, height = image.GetHeight() * new_size / old_size;
+  // the images are small, so making them larger than needed is cheap
+  while (max(image.GetWidth(), image.GetHeight()) < 2 * new_size) image = scale2x(image);
+  return image.Scale(width, height, wxIMAGE_QUALITY_BOX_AVERAGE);
+}
+
+wxSize tool_image_size() {
+  const int size = max(20, 20 * settings.text_size / 100);
+  return wxSize(size, size);
 }
 
 
