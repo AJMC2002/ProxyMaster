@@ -34,6 +34,7 @@ typedef intrusive_ptr<Filter<PackageData>> PackageDataFilterP;
 // ----------------------------------------------------------------------------- : PackageList
 
 /// A list of Packages of a specific type
+/** A vertical list shows as many packages next to each other as fit */
 class PackageList : public GalleryList {
 public:
   PackageList(Window* parent, int id, int direction = wxHORIZONTAL, bool always_focused = true);
@@ -64,6 +65,9 @@ public:
   /// Select the package with the given name, if it is not found, selects nothing
   void select(const String& name, bool send_event = true);
   
+  /// Select the first package, if there is one
+  void selectFirst();
+  
   /// Required width to show all items
   int requiredWidth() const;
   using GalleryList::column_count;
@@ -85,6 +89,7 @@ private:
   /** Returns false if the text was shortened */
   bool drawName(DC& dc, wxFont font, int min_font_size, const String& text, int x, int y);
   void onMotion(wxMouseEvent&);
+  void onSize(wxSizeEvent&);
 
   struct ComparePackagePosHint;
   /// The displayed packages
