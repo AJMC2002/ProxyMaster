@@ -34,17 +34,16 @@ public:
   void doDefaultReset() override;
 
 private:
-  /// Draw a button, buttons are numbered from the right
-  void drawButton(RotatedDC& dc, int button, const String& text);
-  /// Is there a button at the given position? returns the button index, or -1 if there is no button
+  void drawButton(RotatedDC& dc, const String& text);
+  double buttonWidth() const;
+  /// Is the button at the given position? returns 0, or -1 if it is not
   int findButton(const RealPoint& pos);
   /// Show the symbol editor
   void editSymbol();
   /// Get an object to perform actions for us
   unique_ptr<ValueActionPerformer> getActionPerformer();
   
-  // button, or -1 for mouse down, but not on button, or -2 for mouse not down
+  // 0 for the button, or -1 for mouse down, but not on button, or -2 for mouse not down
   int button_down;
-  Bitmap button_images[1];
 };
 

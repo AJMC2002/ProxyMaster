@@ -226,7 +226,6 @@ welcome_open IMAGE "welcome_open.png"
 welcome_last IMAGE "welcome_last.png"
 welcome_updates IMAGE "welcome_updates.png"
 
-edit_symbol IMAGE "edit_symbol.png"
 
 installer_group IMAGE "installer_group.png"
 installer_package IMAGE "installer_package.png"

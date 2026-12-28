@@ -17,9 +17,7 @@
 
 IMPLEMENT_VALUE_EDITOR(Symbol)
   , button_down(-2)
-{
-  button_images[0] = Bitmap(load_resource_image(_("edit_symbol")));
-}
+{}
 
 void SymbolValueEditor::draw(RotatedDC& dc) {
   SymbolValueViewer::draw(dc);
@@ -27,39 +25,31 @@ void SymbolValueEditor::draw(RotatedDC& dc) {
   if (symbols.empty()) {
     dc.SetFont(wxFont(10,wxFONTFAMILY_SWISS,wxFONTSTYLE_NORMAL,wxFONTWEIGHT_NORMAL));
     dc.SetTextForeground(checker_text_color(nativeLook() && settings.darkMode()));
-    String label = _LABEL_("edit symbol");
+    String label = nativeLook() ? _LABEL_("no symbol") : _LABEL_("symbol hint"); // there is a button in the native look
     RealSize text_size = dc.GetTextExtent(label);
-    dc.DrawText(label, align_in_rect(ALIGN_MIDDLE_CENTER, text_size, dc.getInternalRect()));
+    RealRect rect = dc.getInternalRect();
+    if (nativeLook()) rect.width -= buttonWidth();
+    dc.DrawText(label, align_in_rect(ALIGN_MIDDLE_CENTER, text_size, rect));
   }
   if (nativeLook()) {
-    // draw editor buttons
     dc.SetFont(*wxNORMAL_FONT);
-    drawButton(dc, 0, _BUTTON_("edit symbol"));
+    drawButton(dc, _BUTTON_("edit symbol"));
   }
 }
-void SymbolValueEditor::drawButton(RotatedDC& dc, int button, const String& text) {
-  bool down = button == button_down;
-  double height = bounding_box.height;
-  double width  = bounding_box.height + 2;
-  double x = bounding_box.width - width - (width + 1) * button;
-  double y = 0;
-  // draw button
-  draw_button(&editor(), dc.getDC(), dc.trRectToBB(RealRect(x,y,width,height)), false, down, true);
-  // draw text
+void SymbolValueEditor::drawButton(RotatedDC& dc, const String& text) {
+  const RealRect rect(bounding_box.width - buttonWidth(), 0, buttonWidth(), bounding_box.height);
+  draw_button(&editor(), dc.getDC(), dc.trRectToBB(rect), false, button_down == 0, true);
   dc.SetTextForeground(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT));
-  RealSize text_size = dc.GetTextExtent(text);
-  dc.DrawText(text, align_in_rect((Alignment)(ALIGN_BOTTOM | ALIGN_CENTER), text_size, RealRect(x, y, width,height*0.9)));
-  // draw image
-  const Bitmap& bmp = button_images[button];
-  RealSize image_size(bmp.GetWidth(), bmp.GetHeight());
-  dc.DrawBitmap(bmp, align_in_rect(ALIGN_MIDDLE_CENTER, image_size, RealRect(x,y,width,height * 0.8)));
+  dc.DrawText(text, align_in_rect(ALIGN_MIDDLE_CENTER, dc.GetTextExtent(text), rect));
+}
+
+double SymbolValueEditor::buttonWidth() const {
+  return 4 * editor().GetCharHeight();
 }
 
 int SymbolValueEditor::findButton(const RealPoint& pos) {
   if (pos.y < 0 || pos.y >= bounding_box.height) return -1;
-  int button = (int)floor( (bounding_box.width - pos.x) / (bounding_box.height + 3) );
-  if (button >= 0 && button <= 1) return button;
-  return -1;
+  return pos.x >= bounding_box.width - buttonWidth() && pos.x < bounding_box.width ? 0 : -1;
 }
 
 bool SymbolValueEditor::onLeftDown(const RealPoint& pos, wxMouseEvent&) {
@@ -89,12 +79,6 @@ bool SymbolValueEditor::onLeftUp(const RealPoint& pos, wxMouseEvent&) {
     button_down = -2;
     parent.redraw(*this);
     editSymbol();
-    return true;
-  } else if (button_down == 1) {
-    // gallery
-    button_down = -2;
-    parent.redraw(*this);
-    // TODO
     return true;
   } else {
     button_down = -2;
