@@ -109,8 +109,3 @@ void export_image(const SetP& set, const vector<CardP>& cards, const String& pat
 // while offset_x and offset_y need to be already scaled and already rotated.
 String export_metadata(const SetP& set, const CardP& card, double zoom, Radians angle_radians, int width, int height, double offset_x, double offset_y);
 
-/// Export a set to Magic Workstation format
-void export_mws(Window* parent, const SetP& set);
-
-/// Export a set to Apprentice
-void export_apprentice(Window* parent, const SetP& set);

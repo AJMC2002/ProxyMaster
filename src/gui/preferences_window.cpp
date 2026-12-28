@@ -17,9 +17,6 @@
 #include <wx/filename.h>
 #include <wx/notebook.h>
 
-// use a combo box for the zoom choices instead of a spin control
-#define USE_ZOOM_COMBOBOX 1
-
 // ----------------------------------------------------------------------------- : Preferences pages
 
 // A page from the preferences dialog
@@ -58,7 +55,6 @@ private:
   wxComboBox* zoom;
   int zoom_int;
   
-  void onSelectColumns(wxCommandEvent&);
   void onZoomChange(wxCommandEvent&);
   void updateZoom();
 };
@@ -72,22 +68,6 @@ private:
   wxCheckBox* non_normal_export, *bleed_export, *notes_export, *metaimage_export, *dfc_export, *allow_image_download, *dfc_copy;
 
   wxChoice*   export_scale, *import_scale, *clipboard_scale;
-};
-
-// Preferences page for directories of programs
-// i.e. Apprentice, Magic Workstation
-// perhaps in the future also directories for packages?
-class DirsPreferencesPage : public PreferencesPage {
-public:
-  DirsPreferencesPage(Window* parent);
-  void store() override;
-  
-private:
-  DECLARE_EVENT_TABLE();
-  
-  wxTextCtrl* apprentice;
-  
-  void onApprenticeBrowse(wxCommandEvent&);
 };
 
 // Preferences page for automatic updates
@@ -117,7 +97,6 @@ PreferencesWindow::PreferencesWindow(Window* parent)
   nb->AddPage(new GlobalPreferencesPage (nb), _TITLE_("global"));
   nb->AddPage(new DisplayPreferencesPage(nb), _TITLE_("display"));
   nb->AddPage(new TransfersPreferencesPage(nb), _TITLE_("transfers"));
-  nb->AddPage(new DirsPreferencesPage   (nb), _TITLE_("directories"));
   nb->AddPage(new UpdatePreferencesPage (nb), _TITLE_("updates"));
   
   // init sizer
@@ -262,10 +241,6 @@ void DisplayPreferencesPage::store() {
   settings.default_stylesheet_settings.card_zoom   = zoom_int / 100.0;
 }
 
-void DisplayPreferencesPage::onSelectColumns(wxCommandEvent&) {
-  // Impossible, set specific
-}
-
 void DisplayPreferencesPage::onZoomChange(wxCommandEvent&) {
   updateZoom();
 }
@@ -280,12 +255,23 @@ void DisplayPreferencesPage::updateZoom() {
 }
 
 BEGIN_EVENT_TABLE(DisplayPreferencesPage, wxPanel)
-  EVT_BUTTON       (ID_SELECT_COLUMNS, DisplayPreferencesPage::onSelectColumns)
   EVT_COMBOBOX     (ID_ZOOM, DisplayPreferencesPage::onZoomChange)
   EVT_TEXT_ENTER   (ID_ZOOM, DisplayPreferencesPage::onZoomChange)
 END_EVENT_TABLE  ()
 
 // ----------------------------------------------------------------------------- : Preferences page : internal
+
+/// Fill a control for choosing the scale of images, and select one of the choices
+static void init_scale_choice(wxChoice* choice, bool can_use_export_scale, int selection) {
+  if (can_use_export_scale) choice->Append(_LABEL_("use export scale"));
+  choice->Append(_LABEL_("export around 300"));
+  choice->Append(_LABEL_("export force 300"));
+  choice->Append(_LABEL_("export force 150"));
+  for (int i : Settings::scale_choices) {
+    choice->Append(String::Format(_("%d%%"), i));
+  }
+  choice->SetSelection(selection >= 0 && selection < (int)choice->GetCount() ? selection : 0);
+}
 
 TransfersPreferencesPage::TransfersPreferencesPage(Window* parent) : PreferencesPage(parent) {
   // init controls
@@ -307,38 +293,10 @@ TransfersPreferencesPage::TransfersPreferencesPage(Window* parent) : Preferences
   notes_export->      SetValue( settings.default_stylesheet_settings.card_notes_export());
   metaimage_export->  SetValue( settings.default_stylesheet_settings.card_metaimage_export());
   dfc_export->        SetValue( settings.default_stylesheet_settings.card_dfc_export());
-  export_scale->Append(_LABEL_("export around 300"));
-  export_scale->Append(_LABEL_("export force 300"));
-  export_scale->Append(_LABEL_("export force 150"));
-  for (int i : Settings::scale_choices) {
-    export_scale->Append(String::Format(_("%d%%"), i));
-  }
-  int default_export_scale = settings.default_stylesheet_settings.export_scale_selection();
-  if (default_export_scale < 0 || default_export_scale > (int)export_scale->GetCount() - 1) default_export_scale = 0;
-  export_scale->SetSelection(default_export_scale);
-
+  init_scale_choice(export_scale, false, settings.default_stylesheet_settings.export_scale_selection());
+  init_scale_choice(import_scale, true, settings.import_scale_selection);
+  init_scale_choice(clipboard_scale, true, settings.clipboard_scale_selection);
   allow_image_download->SetValue(settings.allow_image_download);
-  import_scale->Append(_LABEL_("use export scale"));
-  import_scale->Append(_LABEL_("export around 300"));
-  import_scale->Append(_LABEL_("export force 300"));
-  import_scale->Append(_LABEL_("export force 150"));
-  for (int i : Settings::scale_choices) {
-    import_scale->Append(String::Format(_("%d%%"), i));
-  }
-  int default_import_scale = settings.import_scale_selection;
-  if (default_import_scale < 0 || default_import_scale > import_scale->GetCount() - 1) default_import_scale = 0;
-  import_scale->SetSelection(default_import_scale);
-
-  clipboard_scale->Append(_LABEL_("use export scale"));
-  clipboard_scale->Append(_LABEL_("export around 300"));
-  clipboard_scale->Append(_LABEL_("export force 300"));
-  clipboard_scale->Append(_LABEL_("export force 150"));
-  for (int i : Settings::scale_choices) {
-    clipboard_scale->Append(String::Format(_("%d%%"), i));
-  }
-  int default_clipboard_scale = settings.clipboard_scale_selection;
-  if (default_clipboard_scale < 0 || default_clipboard_scale > clipboard_scale->GetCount() - 1) default_clipboard_scale = 0;
-  clipboard_scale->SetSelection(default_clipboard_scale);
   dfc_copy->SetValue(settings.card_dfc_copy);
 
   // init sizers
@@ -361,12 +319,12 @@ TransfersPreferencesPage::TransfersPreferencesPage(Window* parent) : Preferences
         s6->Add(new wxStaticText(this, wxID_ANY, _LABEL_("scale")), 0, wxALL & ~wxLEFT, 4);
         s6->AddSpacer(2);
         s6->Add(import_scale);
-      s5->Add(s6, 0, wxEXPAND | wxALL & ~wxBottom, 4);
-      s5->Add(new wxStaticText(this, wxID_ANY, _LABEL_("internal scale desc")), 0, wxALL & ~wxTOP, 4);
-      s5->Add(allow_image_download, 0, wxEXPAND | wxALL, 4);
-    wxSizer* s7 = new wxStaticBoxSizer(wxVERTICAL, this, _LABEL_("clipboard"));
-      s7->Add(new wxStaticText(this, wxID_ANY, _LABEL_("clipboard desc")), 0, wxALL & ~wxLEFT, 4);
-      wxSizer* s8 = new wxBoxSizer(wxHORIZONTAL);
+        s5->Add(s6, 0, wxEXPAND | (wxALL & ~wxBOTTOM), 4);
+        s5->Add(new wxStaticText(this, wxID_ANY, _LABEL_("internal scale desc")), 0, wxALL & ~wxTOP, 4);
+        s5->Add(allow_image_download, 0, wxEXPAND | wxALL, 4);
+        wxSizer* s7 = new wxStaticBoxSizer(wxVERTICAL, this, _LABEL_("clipboard"));
+        s7->Add(new wxStaticText(this, wxID_ANY, _LABEL_("clipboard desc")), 0, wxALL & ~wxLEFT, 4);
+        wxSizer* s8 = new wxBoxSizer(wxHORIZONTAL);
         s8->Add(new wxStaticText(this, wxID_ANY, _LABEL_("scale")), 0, wxALL & ~wxLEFT, 4);
         s8->AddSpacer(2);
         s8->Add(clipboard_scale);
@@ -393,47 +351,6 @@ void TransfersPreferencesPage::store() {
   settings.clipboard_scale_selection                          = clipboard_scale->GetSelection();
   settings.card_dfc_copy                                      = dfc_copy->GetValue();
 }
-
-// ----------------------------------------------------------------------------- : Preferences page : directories
-
-DirsPreferencesPage::DirsPreferencesPage(Window* parent)
-  : PreferencesPage(parent)
-{
-  // init controls
-  apprentice   = new wxTextCtrl(this, wxID_ANY);
-  wxButton* ab = new wxButton(this, ID_APPRENTICE_BROWSE, _BUTTON_("browse"));
-  // set values
-  apprentice->SetValue(settings.apprentice_location);
-  // init sizer
-  wxSizer* s = new wxBoxSizer(wxVERTICAL);
-    wxSizer* s2 = new wxStaticBoxSizer(wxVERTICAL, this, _LABEL_("external programs"));
-      s2->Add(new wxStaticText(this, wxID_ANY, _LABEL_("apprentice")), 0, wxALL, 4);
-      wxSizer* s3 = new wxBoxSizer(wxHORIZONTAL);
-        s3->Add(apprentice, 1, wxEXPAND | wxRIGHT, 4);
-        s3->Add(ab,         0, wxEXPAND);
-      s2->Add(s3, 0, wxEXPAND | (wxALL & ~wxTOP), 4);
-    s->Add(s2, 0, wxEXPAND | wxALL, 8);
-  SetSizer(s);
-  s->SetSizeHints(this);
-}
-
-void DirsPreferencesPage::store() {
-  settings.apprentice_location = apprentice->GetValue();
-}
-
-void DirsPreferencesPage::onApprenticeBrowse(wxCommandEvent&) {
-  // browse for appr.exe
-  wxFileDialog dlg(this, _TITLE_("locate apprentice"), apprentice->GetValue(), _(""), _LABEL_("apprentice exe") + _("|appr.exe"), wxFD_OPEN);
-  if (dlg.ShowModal() == wxID_OK) {
-    wxFileName fn(dlg.GetPath());
-    apprentice->SetValue(fn.GetPath());
-  }
-}
-  
-BEGIN_EVENT_TABLE(DirsPreferencesPage, wxPanel)
-  EVT_BUTTON     (ID_APPRENTICE_BROWSE, DirsPreferencesPage::onApprenticeBrowse)
-END_EVENT_TABLE  ();
-
 
 // ----------------------------------------------------------------------------- : Preferences page : updates
 
