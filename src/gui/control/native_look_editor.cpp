@@ -12,6 +12,8 @@
 #include <gui/util.hpp>
 #include <data/stylesheet.hpp>
 #include <data/export_template.hpp>
+#include <data/field/multiple_choice.hpp>
+#include <data/field/text.hpp>
 #include <data/settings.hpp>
 
 // ----------------------------------------------------------------------------- : NativeLookEditor
@@ -43,6 +45,13 @@ void NativeLookEditor::drawViewer(RotatedDC& dc, ValueViewer& v) {
   }
   // draw viewer
   v.draw(dc);
+}
+
+/// Fields don't get wider than what is useful for what you type in them
+static double max_box_width(const Field& field) {
+  if (auto text = dynamic_cast<const TextField*>(&field)) return text->multi_line ? 640 : 400;
+  if (dynamic_cast<const MultipleChoiceField*>(&field)) return 640;
+  return 320;
 }
 
 void NativeLookEditor::resizeViewers() {
@@ -77,6 +86,7 @@ void NativeLookEditor::resizeViewers() {
     v->bounding_box.x = margin + (has_box ? label_width : 0) + box_padding;
     v->bounding_box.y = y + box_padding;
     v->bounding_box.width = w - v->bounding_box.x - margin - box_padding;
+    if (has_box) v->bounding_box.width = min(v->bounding_box.width, max_box_width(*v->getField()));
     v->bounding_box.height = s->height() == 0 ? default_height : s->height();
     if (e) e->determineSize();
     y += v->bounding_box.height + 2 * box_padding + vspace;
@@ -85,10 +95,6 @@ void NativeLookEditor::resizeViewers() {
   SetVirtualSize(w, (int)y);
   if (CanScroll(wxVERTICAL)) {
     SetScrollbar(wxVERTICAL, cached_scroll, h, (int)y);
-  }
-  if (y >= h) {
-    // Doesn't fit vertically, add scrollbar and resize
-    // create scrollbar
   }
 }
 

@@ -24,6 +24,8 @@ public:
   void onStyleChange(int) override;
 protected:
   double item_height; ///< Height of a single item, or 0 if non uniform
+  int rows = 0;           ///< Items above each other in a checklist, or 0 if there is only one column
+  double column_width = 0;
 private:
   void drawChoice(RotatedDC& dc, RealPoint& pos, const String& choice, bool active = true);
 };
