@@ -24,9 +24,11 @@ public:
   void onStyleChange(int) override;
 protected:
   double item_height; ///< Height of a single item, or 0 if non uniform
-  int rows = 0;           ///< Items above each other in a checklist, or 0 if there is only one column
-  double column_width = 0;
+  /// Are all choices shown with a checkbox? In the native look a long list takes up too much space, that is a menu instead
+  bool isChecklist() const;
 private:
+  /// Draw the selected choices as text on a single line
+  void drawSummary(RotatedDC& dc);
   void drawChoice(RotatedDC& dc, RealPoint& pos, const String& choice, bool active = true);
 };
 

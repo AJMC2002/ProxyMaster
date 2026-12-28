@@ -16,8 +16,13 @@
 
 IMPLEMENT_VALUE_VIEWER(MultipleChoice);
 
+bool MultipleChoiceValueViewer::isChecklist() const {
+  const int MAX_NATIVE_ITEMS = 6;
+  return (style().render_style & RENDER_CHECKLIST) && !(nativeLook() && field().choices->lastId() > MAX_NATIVE_ITEMS);
+}
+
 bool MultipleChoiceValueViewer::prepare(RotatedDC& dc) {
-  if (style().render_style & (RENDER_CHECKLIST | RENDER_LIST)) return false;
+  if (nativeLook() || style().render_style & (RENDER_CHECKLIST | RENDER_LIST)) return false;
   return prepare_choice_viewer(dc, *this, style(), value().value());
 }
 
@@ -34,7 +39,7 @@ void MultipleChoiceValueViewer::draw(RotatedDC& dc) {
   // selected choices
   vector<String> selected;
   value().get(selected);
-  if (style().render_style & RENDER_CHECKLIST) {
+  if (isChecklist()) {
     // render all choices
     int end = field().choices->lastId();
     vector<String>::iterator select_it = selected.begin();
@@ -42,12 +47,10 @@ void MultipleChoiceValueViewer::draw(RotatedDC& dc) {
       String choice = field().choices->choiceName(i);
       bool active = select_it != selected.end() && *select_it == choice;
       if (active) select_it++;
-      if (rows > 0) {
-        const int column = i / rows, row = i % rows;
-        pos = RealPoint(column * column_width, row * item_height);
-      }
       drawChoice(dc, pos, choice, active);
     }
+  } else if (nativeLook()) {
+    drawSummary(dc);
   } else if (style().render_style & RENDER_LIST) {
     // render only selected choices
     FOR_EACH(choice, selected) {
@@ -56,6 +59,22 @@ void MultipleChoiceValueViewer::draw(RotatedDC& dc) {
   } else {
     draw_choice_viewer(dc, *this, style(), value().value());
   }
+}
+
+void MultipleChoiceValueViewer::drawSummary(RotatedDC& dc) {
+  vector<String> selected;
+  value().get(selected);
+  String text;
+  for (const String& choice : selected) {
+    if (!text.empty()) text += _(", ");
+    text += tr(getStylePackage(), choice, text.empty() ? capitalize_sentence : identity);
+  }
+  if (text.empty()) text = _LABEL_("none");
+  dc.SetFont(*wxNORMAL_FONT);
+  dc.SetTextForeground(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT));
+  const int room = (int)dc.getWidth() - wxSystemSettings::GetMetric(wxSYS_VSCROLL_X) - 4; // not below the drop down arrow
+  text = wxControl::Ellipsize(text, dc.getDC(), wxELLIPSIZE_END, max(1, room));
+  dc.DrawText(text, align_in_rect(ALIGN_MIDDLE_LEFT, dc.GetTextExtent(text), dc.getInternalRect()) + RealSize(1, 0));
 }
 
 void MultipleChoiceValueViewer::drawChoice(RotatedDC& dc, RealPoint& pos, const String& choice, bool active) {
