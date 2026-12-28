@@ -139,7 +139,6 @@ void DropDownChoiceListBase::drawIcon(DC& dc, int x, int y, size_t item, bool se
     if (thumbnail.status == THUMB_OK) {
       dc.DrawBitmap(thumbnail.bitmap, x, y + ((int)icon_size.height - thumbnail.bitmap.GetHeight()) / 2);
     }
-    //il->Draw(image_id, dc, x, y, itemEnabled(item) ? wxIMAGELIST_DRAW_NORMAL : wxIMAGELIST_DRAW_TRANSPARENT);
   }
 }
 
@@ -288,7 +287,6 @@ bool ChoiceValueEditor::onChar(wxKeyEvent& ev) {
   return drop_down->onCharInParent(ev);
 }
 void ChoiceValueEditor::onLoseFocus() {
-  //drop_down->hide(false);
 }
 
 void ChoiceValueEditor::draw(RotatedDC& dc) {

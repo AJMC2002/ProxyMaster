@@ -35,7 +35,6 @@ void SymbolValueEditor::draw(RotatedDC& dc) {
     // draw editor buttons
     dc.SetFont(*wxNORMAL_FONT);
     drawButton(dc, 0, _BUTTON_("edit symbol"));
-    //drawButton(dc, 1, _BUTTON_("symbol gallery"));
   }
 }
 void SymbolValueEditor::drawButton(RotatedDC& dc, int button, const String& text) {

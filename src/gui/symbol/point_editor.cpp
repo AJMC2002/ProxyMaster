@@ -30,9 +30,6 @@ SymbolPointEditor::SymbolPointEditor(SymbolControl* control, const SymbolShapeP&
   , pointMove  (load_resource_cursor(_("point_move")))
 {
   resetActions();
-//  // fix pen joins
-//  penHandleHover.join = wxJOIN_MITER;
-//  penMainHover.join   = wxJOIN_MITER;
 }
 
 // ----------------------------------------------------------------------------- : Drawing

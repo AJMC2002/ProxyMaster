@@ -38,7 +38,6 @@ void SymbolBasicShapeEditor::draw(DC& dc) {
 
 void SymbolBasicShapeEditor::initUI(wxToolBar* tb, wxMenuBar* mb) {
   sides  = new wxSpinCtrl(  tb, ID_SIDES, _("3"), wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 3, 50, 3);
-//   sidesL = new wxStaticText(tb, ID_SIDES, _(" ") + _LABEL_("sides") + _(": "));
   sides->SetHelpText(_HELP_("sides"));
   sides->SetSize(50, -1);
   tb->AddSeparator();
@@ -46,7 +45,6 @@ void SymbolBasicShapeEditor::initUI(wxToolBar* tb, wxMenuBar* mb) {
   add_tool_tr(tb, ID_SHAPE_RECTANGLE, settings.darkModePrefix() + "rectangle", "rectangle",true, wxITEM_CHECK);
   add_tool_tr(tb, ID_SHAPE_POLYGON,   settings.darkModePrefix() + "triangle",  "polygon",  true, wxITEM_CHECK);
   add_tool_tr(tb, ID_SHAPE_STAR,      settings.darkModePrefix() + "star",      "star",     true, wxITEM_CHECK);
-//   tb->AddControl(sidesL);
   tb->AddControl(sides);
   tb->Realize();
   control.SetCursor(*wxCROSS_CURSOR);
@@ -59,12 +57,7 @@ void SymbolBasicShapeEditor::destroyUI(wxToolBar* tb, wxMenuBar* mb) {
   tb->DeleteTool(ID_SHAPE_STAR);
   // HACK: hardcoded size of rest of toolbar
   tb->DeleteToolByPos(7); // delete separator
-//   tb->DeleteTool(ID_SIDES_LBEL); // delete sidesL
   tb->DeleteTool(ID_SIDES); // delete sides
-  #if wxVERSION_NUMBER < 2600
-    delete sides;
-    delete sidesL;
-  #endif
   stopActions(); // set status text
 }
 

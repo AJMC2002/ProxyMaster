@@ -579,25 +579,6 @@ bool PackagesWindow::applyChanges(String& result) {
       } else {
         queue_message(MESSAGE_ERROR, _("Failed to load updater package 'github-zip-extractor.mse-updater'."));
       }
-
-      // Check for any updater, for later (very slow)
-      //vector<InstallablePackageP> installed_packages;
-      //package_manager.findAllInstalledPackages(installed_packages);
-      //FOR_EACH(p, installed_packages) {
-      //  if (!p->description->name.EndsWith(".mse-updater")) continue;
-      //  PackagedP updater_package = package_manager.openAny(p->description->name);
-      //  Updater* updater = dynamic_cast<Updater*>(updater_package.get());
-      //  if (updater) {
-      //    String darkmode = String("darkmode") << settings.darkMode();
-      //    String locale   = String("locale")   << settings.locale;
-      //    locale.Replace("-", "");
-      //    updater->updateApplication(darkmode + _(" ") + locale);
-      //    break;
-      //  }
-      //  else {
-      //    queue_message(MESSAGE_ERROR, _("Failed to load updater package '" + p->description->name + "'."));
-      //  }
-      //}
     }
   } catch (const Error& e) {
     progress.finish();

@@ -886,9 +886,7 @@ void GraphLabelAxis::draw(RotatedDC& dc, int current, DrawLayer layer) const {
       FOR_EACH_CONST(g, axis.groups) {
         // draw label, aligned middle right
         RealSize text_size = dc.GetTextExtent(g.name);
-        //dc.SetClippingRegion(RealRect(x + 2, screen_rect.bottom() + 3, width - 4, text_size.height));
         dc.DrawText(g.name, align_in_rect(ALIGN_MIDDLE_RIGHT, text_size, RealRect(-4, y, 0, -height)));
-        //dc.DestroyClippingRegion();
         y -= height;
       }
       // Draw lines

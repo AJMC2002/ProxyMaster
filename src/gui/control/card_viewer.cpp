@@ -108,11 +108,7 @@ void CardViewer::onPaint(wxPaintEvent&) {
     up_to_date = false;
   }
   wxBufferedPaintDC dc(this, buffer);
-  // scrolling
-//  int dx = GetScrollPos(wxHORIZONTAL), dy = GetScrollPos(wxVERTICAL);
-//  dc.SetDeviceOrigin(-dx, -dy);
   wxRegion clip = GetUpdateRegion();
-//  clip.Offset(dx, dy);
   if (!up_to_date) {
     // The buffer may contain regions that were never actually painted
     clip = wxRegion(0, 0, cs.GetWidth(), cs.GetHeight());
@@ -160,9 +156,6 @@ void CardViewer::drawViewer(RotatedDC& dc, ValueViewer& v) {
 }
 
 bool CardViewer::shouldDraw(const ValueViewer& v) const {
-//  int dx = GetScrollPos(wxHORIZONTAL), dy = GetScrollPos(wxVERTICAL);
-//  wxRegion clip = GetUpdateRegion();
-//  clip.Offset(dx, dy);
   if (full_repaint) return true;
   return GetUpdateRegion().Contains(getRotation().trRectToBB(v.boundingBoxBorder().toRect()).toRect()) != wxOutRegion;
 }

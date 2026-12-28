@@ -194,7 +194,6 @@ void TreeList::onPaint(wxPaintEvent& ev) {
       dc.DrawRectangle(rect);
       dc.DrawLine(left+2,top+4,left+7,top+4);
       if (!item.expanded) dc.DrawLine(left+4,top+2,left+4,top+7);
-      //rn.DrawTreeItemButton(this, dc, rect, item.expanded ? wxCONTROL_EXPANDED : 0);
     }
     if (selection == i) {
       dc.SetPen(*wxTRANSPARENT_PEN);

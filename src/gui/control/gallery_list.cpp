@@ -310,11 +310,6 @@ void GalleryList::OnDraw(DC& dc) {
       bool focused  = has_focus && j == active_subcolumn;
       wxRect rect(pos.x + col.offset.x - BORDER, pos.y + col.offset.y - BORDER,
                   col.size.x + 2*BORDER, col.size.y + 2*BORDER);
-      #if 0
-        if (selected) {
-          draw_selection_rectangle(this,dc,rect, selected,focused);
-        }
-      #else
       Color c = selected ? ( focused
                                   ? Color(wxSystemSettings::GetColour(wxSYS_COLOUR_HIGHLIGHT))
                                   : lerp(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW),
@@ -324,7 +319,6 @@ void GalleryList::OnDraw(DC& dc) {
       dc.SetPen(c);
       dc.SetBrush(lerp(background, c, 0.3));
       dc.DrawRectangle(rect.x, rect.y, rect.width, rect.height);
-      #endif
     }
     // draw item
     drawItem(dc, pos.x, pos.y, i);
