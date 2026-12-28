@@ -22,6 +22,8 @@ class CardViewer;
 class wxSizer;
 class wxButton;
 class HoverButton;
+class CardLookEditor;
+class wxToggleButton;
 class FindInfo;
 class FilterCtrl;
 
@@ -93,12 +95,16 @@ public:
   void setFocusedEditor(DataEditor* editor);
 
   bool isUpdating() const override { return updating_card; }
+  wxSize minimumSize() const override;
 
 private:
   // --------------------------------------------------- : Controls
   wxSizer*               s_left, *card_and_link;
   wxSplitterWindow*      splitter;
   DataEditor*            editor, *link_editor, *focused_editor;
+  CardLookEditor*        look_editor;      ///< The colors and other choices of the selected card
+  wxToggleButton*        look_all;         ///< Show all choices in the look_editor?
+  wxSizer*               look_sizer;       ///< look_editor and the buttons below it
   FilteredImageCardList* card_list;
   wxPanel*               nodes_panel;
   TextCtrl*              notes;
@@ -126,10 +132,14 @@ private:
   int total_cards_count = 0;
   /// Move the notes panel below the editor or below the card list
   void updateNotesPosition();
+  /// Is only the label of the notes visible?
+  bool notesCollapsed() const;
   /// Number of link boxes shown per row in link_boxes_sizer
   static const int LINK_BOX_COLUMNS = 2;
   /// Cap link_scroller's visible size so it uses a scroll bar if it gets bigger
   void updateLinkScrollerCap();
+  /// Make the cards as large as fits in this panel
+  void updateCardZoom();
   /// Size editor_scroller to fit the editor, but no taller than this panel; adds room for a scroll bar when needed
   void updateEditorScrollerSize();
   /// Let the user type the name of the selected card

@@ -19,7 +19,7 @@
 #include <wx/caret.h>
 #include <boost/iterator/filter_iterator.hpp>
 
-const bool draw_hover_borders = false;
+const bool draw_hover_borders = true;
 
 // ----------------------------------------------------------------------------- : DataEditor
 
@@ -48,8 +48,11 @@ DrawWhat DataEditor::drawWhat(const ValueViewer* viewer) const {
     what |= DRAW_BOXES | DRAW_EDITING | DRAW_NATIVELOOK | DRAW_ERRORS;
   } else {
     StyleSheetSettings& ss = settings.stylesheetSettingsFor(set->stylesheetFor(card));
-    what |= DRAW_BORDERS * ss.card_borders()
-         |  (DRAW_BOXES | DRAW_EDITING) * ss.card_draw_editing()
+    // the outlines of all fields would hide what the card looks like, so only draw them when they are of use
+    const bool outline = pointed_at || (what & DRAW_ACTIVE);
+    what |= DRAW_BORDERS * (outline && ss.card_borders())
+         |  DRAW_BOXES   * (outline && ss.card_draw_editing())
+         |  DRAW_EDITING * ss.card_draw_editing()
          |  DRAW_ERRORS;
   }
   return (DrawWhat)what;
@@ -336,6 +339,10 @@ void DataEditor::onMouseWheel(wxMouseEvent& ev) {
 }
 
 void DataEditor::onMotion(wxMouseEvent& ev) {
+  if (!pointed_at) {
+    pointed_at = true;
+    if (!nativeLook()) redraw(true);
+  }
   if (current_editor && current_viewer) {
     RealPoint pos = mousePoint(ev, *current_viewer);
     current_editor->onMotion(pos, ev);
@@ -377,11 +384,12 @@ void DataEditor::onMotion(wxMouseEvent& ev) {
 }
 
 void DataEditor::onMouseLeave(wxMouseEvent& ev) {
+  pointed_at = false;
+  if (!nativeLook()) redraw(true);
   // on mouse leave for editor
   if (hovered_viewer) {
     ValueEditor* e = hovered_viewer->getEditor();
     if (e) e->onMouseLeave(mousePoint(ev,*hovered_viewer), ev);
-    if (draw_hover_borders && hovered_viewer) redraw(*hovered_viewer);
     hovered_viewer = nullptr;
   }
   updateStatusText();
@@ -566,11 +574,11 @@ void DataEditor::onFocus(wxFocusEvent& ev) {
   } else {
     if (ev.GetWindow() && ev.GetWindow() == next_in_tab_order) {
       selectLast();
-    } else {
+    } else if (nativeLook() || !selectIdentifying()) { // people start with the name of a card
       selectFirst();
     }
   }
-  CardsPanel* panel = find_cards_panel(GetParent());
+  CardsPanel* panel = nativeLook() ? nullptr : find_cards_panel(GetParent());
   if (panel) {
     panel->setFocusedEditor(this);
   }
