@@ -77,6 +77,12 @@ void PackageList::onMotion(wxMouseEvent& ev) {
   SetToolTip(capitalize(package->short_name) + (package->full_name.empty() ? _("") : _("\n")) + package->full_name);
 }
 
+void PackageList::onSize(wxSizeEvent& ev) {
+  // as many items next to each other as fit
+  if (direction == wxVERTICAL) column_count = max(1, (GetClientSize().x - MARGIN) / (item_size.x + SPACING));
+  ev.Skip();
+}
+
 struct PackageList::ComparePackagePosHint {
   bool operator () (const PackageData& a, const PackageData& b) {
     // use position_hints to determine order
@@ -144,6 +150,10 @@ void PackageList::select(const String& name, bool send_event) {
   return;
 }
 
+void PackageList::selectFirst() {
+  if (!filtered_packages.empty()) select(filtered_packages.front()->package->name());
+}
+
 int PackageList::requiredWidth() const {
   return (item_size.x + SPACING) * (int)itemCount();
 }
@@ -168,4 +178,5 @@ void PackageList::applyFilter() {
 
 BEGIN_EVENT_TABLE(PackageList, GalleryList)
   EVT_MOTION         (PackageList::onMotion)
+  EVT_SIZE           (PackageList::onSize)
 END_EVENT_TABLE  ()

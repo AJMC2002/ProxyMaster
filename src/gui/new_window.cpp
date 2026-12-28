@@ -30,12 +30,13 @@ SetP new_set_window(Window* parent) {
 }
 
 NewSetWindow::NewSetWindow(Window* parent)
-  : wxDialog(parent, wxID_ANY, _TITLE_("new set"), wxDefaultPosition, wxSize(830,360), wxDEFAULT_DIALOG_STYLE)
+  : wxDialog(parent, wxID_ANY, _TITLE_("new set"), wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER)
 {
   wxBusyCursor wait;
   // init controls
   game_list       = new PackageList (this, ID_GAME_LIST,       wxHORIZONTAL, false);
-  stylesheet_list = new PackageList (this, ID_STYLESHEET_LIST, wxHORIZONTAL, false);
+  stylesheet_list = new PackageList (this, ID_STYLESHEET_LIST, wxVERTICAL, false);
+  stylesheet_list->SetMinSize(wxSize(4 * 131 + 30, 2 * 151 + 4));
   wxStaticText* game_text       = new wxStaticText(this, ID_GAME_LIST,       _LABEL_("game type"));
   wxStaticText* stylesheet_text = new wxStaticText(this, ID_STYLESHEET_LIST, _LABEL_("style type"));
 
@@ -58,7 +59,7 @@ NewSetWindow::NewSetWindow(Window* parent)
       s3->AddStretchSpacer();
       s3->Add(stylesheet_filter, 1, wxRIGHT, 4);
     s->Add(s3, wxSizerFlags().Expand().Border(wxALL, 6));
-    s->Add(stylesheet_list, 0, wxEXPAND | (wxALL & ~wxTOP), 4);
+    s->Add(stylesheet_list, 1, wxEXPAND | (wxALL & ~wxTOP), 4);
     wxSizer* s4 = new wxBoxSizer(wxHORIZONTAL);
       s4->Add(new wxButton(this, ID_ADD_GAME, _BUTTON_("add game")), 0, wxALIGN_CENTER_VERTICAL);
       s4->AddStretchSpacer();
@@ -66,10 +67,7 @@ NewSetWindow::NewSetWindow(Window* parent)
     s->Add(s4, 0, wxEXPAND | wxALL, 8);
   SetSizer(s);
   s->SetSizeHints(this);
-  // Resize
-  Layout();
-  wxSize min_size = GetSizer()->GetMinSize() + GetSize() - GetClientSize();
-  SetSize(830, min_size.y);
+  SetSize(850, GetSize().y);
   // init lists
   game_list->showData<Game>();
   try {
@@ -97,11 +95,8 @@ void NewSetWindow::onGameSelect(wxCommandEvent&) {
   settings.default_game = game->name();
   stylesheet_list->showData<StyleSheet>(game->name() + _("*"));
   stylesheet_list->select(settings.gameSettingsFor(*game).default_stylesheet);
+  if (!stylesheet_list->hasSelection()) stylesheet_list->selectFirst();
   UpdateWindowUI(wxUPDATE_UI_RECURSE);
-  // resize (yuck)
-  Layout();
-  wxSize min_size = GetSizer()->GetMinSize() + GetSize() - GetClientSize();
-  SetSize(830,min_size.y);
 }
 
 void NewSetWindow::onStyleSheetSelect(wxCommandEvent&) {
