@@ -113,7 +113,9 @@ void NativeLookEditor::updateScrollbar(int height) {
   SetVirtualSize(size.x, height);
   if (CanScroll(wxVERTICAL)) {
     cached_scroll = max(0, min(cached_scroll, height - size.y));
+    const int old_scroll = GetScrollPos(wxVERTICAL);
     SetScrollbar(wxVERTICAL, cached_scroll, size.y, height);
+    if (GetScrollPos(wxVERTICAL) != old_scroll) moveControls();
   }
 }
 
@@ -164,7 +166,7 @@ void NativeLookEditor::onMouseWheel(wxMouseEvent& ev) {
   // send scroll event to field under cursor
   FOR_EACH_EDITOR_REVERSE { // find high z index fields first
     RealPoint pos = mousePoint(ev, *v);
-    if (v->containsPoint(pos) && v->getField()->editable) {
+    if (v->isVisible() && v->containsPoint(pos) && v->getField()->editable) {
       bool scrolled = e->onMouseWheel(pos, ev);
       if (scrolled) return;
       break;
@@ -174,6 +176,13 @@ void NativeLookEditor::onMouseWheel(wxMouseEvent& ev) {
   int toScroll = 10 * ev.GetWheelRotation() * ev.GetLinesPerAction() / ev.GetWheelDelta(); // note: up is positive
   int y = GetScrollPos(wxVERTICAL);
   scrollTo(wxVERTICAL, y - toScroll);
+}
+
+void NativeLookEditor::moveControls() {
+  FOR_EACH(v, viewers) {
+    ValueEditor* e = v->getEditor();
+    if (e && !v->hidden) e->determineSize();
+  }
 }
 
 void NativeLookEditor::scrollTo(int direction, int pos) {
@@ -187,11 +196,7 @@ void NativeLookEditor::scrollTo(int direction, int pos) {
       SetScrollPos(wxVERTICAL, pos);
       cached_scroll = pos;
 
-      // move child controls
-      FOR_EACH(v, viewers) {
-        ValueEditor* e = v->getEditor();
-        if (e && !v->hidden) e->determineSize();
-      }
+      moveControls();
     }
     // redraw
     onChange();
