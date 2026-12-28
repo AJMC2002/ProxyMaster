@@ -56,20 +56,20 @@ menu:
 	next card:							Select &Next Card	PgDn
 	search cards:						&Search Cards	Ctrl+K
 	add card:							&Add Card	Ctrl+Enter
-	add card double:					&Add Double Faced Card	Ctrl+Shift+Enter
-	add cards:							Add &Multiple Cards...
+	add card double:					&Add Double-Faced Card	Ctrl+Shift+Enter
+	add cards:							Add &Multiple Cards
 	remove card:						&Delete Selected Card
 	look up cards:						Look &Up Magic Cards...
 	add card csv:						Add Cards from CSV or TSV...
 	add card json:						Add Cards from JSON...
-	link card:							&Link Cards To Selected Card...
-	copy card and links:				Copy Selected Cards And Their Linked Cards	Ctrl+Shift+C
-	bulk modify:						&Modify Multiple Cards...
+	link card:							&Link Cards to Selected Card...
+	copy card and links:				Copy Selected Cards and Their Linked Cards	Ctrl+Shift+C
+	bulk modify:						Modi&fy Multiple Cards...
 	orientation:						&Orientation
 	rotate 0:							&Normal
 	rotate 270:							Rotated 90° &Clockwise
-	rotate 90:							Rotated 90° C&ounter Clockwise
-	rotate 180:							Rotated 180°, &Up Side Down
+	rotate 90:							Rotated 90° C&ounterclockwise
+	rotate 180:							Rotated 180°, &Upside Down
 	card list columns:					C&ard List Columns...
 
 	# keywords menu
@@ -78,7 +78,7 @@ menu:
 	next keyword:						Select &Next Keyword	PgDn
 	search keywords:					&Search Keywords	Ctrl+K
 	add keyword:						&Add Keyword	Ctrl+Enter
-	remove keyword:						&Remove Select Keyword	 Del
+	remove keyword:						&Remove Selected Keyword	 Del
 
 	# format menu
 	format:								F&ormat
@@ -202,8 +202,8 @@ help:
 	previous card:						Selects the previous card in the list
 	next card:							Selects the next card in the list
 	search cards:						Filter the card list using search terms
-	add card:							Add a new, blank, card to this set
-	add card double:					Add a new, blank, card that has a back face to this set
+	add card:							Add a new, blank card to this set
+	add card double:					Add a new, blank card that has a back face to this set
 	add cards:							Add multiple cards to the set
 	remove card:						Delete the selected card from this set
 	link card:							Link one or more cards to the selected card
@@ -213,8 +213,8 @@ help:
 	rotate card:						Rotate the card display 90° clockwise
 	rotate 0:							Display the card with the right side up
 	rotate 270:							Display the card rotated clockwise
-	rotate 90:							Display the card rotated counter-clockwise (anti-clockwise for the British)
-	rotate 180:							Display the card up side down
+	rotate 90:							Display the card rotated counterclockwise
+	rotate 180:							Display the card upside down
 	card list columns:					Select what columns should be shown and in what order.
 
 	# keywords menu
@@ -262,8 +262,8 @@ help:
 
 	# help menu
 	index:								Open the index
-	website:							Open the MSE home website
-	documentation:						Open the MSE documentation website
+	website:							Open the website of Magic Set Editor
+	documentation:						Open the documentation of Magic Set Editor
 	about:								Show information about this app
 
 	# new set window
@@ -291,7 +291,7 @@ help:
 
 	# preferences
 	app language:
-		Note: You must restart MSE
+		Note: You must restart ProxyMaster
 		for the changes to take effect.
 
 	# apprentice export
@@ -302,7 +302,7 @@ help:
 	new symbol:							Create a new symbol
 	open symbol:						Open a symbol
 	save symbol:						Save the symbol
-	save symbol as:						Save the symbol under a diferent filename
+	save symbol as:						Save the symbol under a different filename
 	store symbol:						Stores the symbol in the set
 	close symbol editor:				Closes the symbol editor
 
@@ -343,7 +343,7 @@ help:
 	star:								Draw stars
 	sides:								The number of sides of the polygon or points of the star
 	drag to draw shape:					Drag to resize shape, Ctrl constrains shape, Shift centers shape
-	draw ellipse:						Click and drag to draw a ellipse, hold Ctrl for a circle
+	draw ellipse:						Click and drag to draw an ellipse, hold Ctrl for a circle
 	draw rectangle:						Click and drag to draw a rectangle, hold Ctrl for a square
 	draw polygon:						Click and drag to draw a polygon
 	draw star:							Click and drag to draw a star
@@ -352,7 +352,7 @@ help:
 	curve segment:						Makes the selected line segment curved
 	free point:							Allows the two control points of the point to be moved freely
 	smooth point:						Makes the selected point smooth by placing the two control points opposite each other
-	symmetric point:					Makes the selected point symetric
+	symmetric point:					Makes the selected point symmetric
 	drag to move curve:					Drag to move curve
 	drag to move line:					Alt + drag to move curve;  double click to add a point on this line
 	drag to move point:					Click and drag to move control point;  double click to remove the point
@@ -372,7 +372,7 @@ tool:
 	style tab:							Style
 	keywords tab:						Keywords
 	stats tab:							Statistics
-	random pack tab:					Random
+	random pack tab:					Random packs
 	console tab:						Console
 
 	# cards toolbar
@@ -434,13 +434,13 @@ tool:
 tooltip:
 	## app popup tooltips
 	# tabs
-	cards tab:							Cards list
+	cards tab:							Card list
 	set info tab:						Set information
 	style tab:							Styling options
 	keywords tab:						Keywords
 	stats tab:							Statistics
 	random pack tab:					Random pack generation
-	console tab:						Errors and Warnings
+	console tab:						Errors and warnings
 
 	# file toolbar
 	new set:							New set
@@ -457,7 +457,7 @@ tooltip:
 
 	# cards toolbar
 	add card:							Add card
-	add card double:					Add double faced card
+	add card double:					Add double-faced card
 	remove card:						Remove selected card
 	link card:							Link cards to selected card
 	copy card and links:				Copy selected cards and linked cards
@@ -484,7 +484,7 @@ tooltip:
 	bar:								Bar Graph
 	stack:								Stacked Bar Graph
 	scatter:							Scatter Plot
-	scatter pie:						Scatter-Pie plot
+	scatter pie:						Scatter-Pie Plot
 
 	# console toolbar
 	clear console:						Clear Console
@@ -521,7 +521,7 @@ tooltip:
 	add symmetry:						Add symmetry to selected parts
 	remove symmetry:					Remove this symmetry
 
-	line segment:						To straigt line
+	line segment:						To straight line
 	curve segment:						To curve
 	free point:							Unlock point
 	smooth point:						Make point smooth
@@ -543,7 +543,7 @@ label:
 	rules:								Additional rules
 	standard keyword:
 		This is a standard %s keyword, you can not edit it.
-		If you make a copy of the keyword your copy will take precedent.
+		If you make a copy of the keyword your copy will take precedence.
 
 	# style panel
 	styling options:					Styling options
@@ -570,8 +570,8 @@ label:
 	bulk modify all:					All cards
 	bulk modify filtered:				Currently filtered cards
 	bulk modify selected:				Currently selected cards
-	bulk modify predicate:				Cards that satisfy a criteria
-	bulk modify predicate description:	What criteria must cards satisfy to be modified:
+	bulk modify predicate:				Cards that match a condition
+	bulk modify predicate description:	Condition that cards must match:
 	bulk modify predicate example:		Example (tiny M:tG creatures):
 	bulk modify field:					What value must be modified:
 	bulk modify mod description:		What must the new value be:
@@ -591,8 +591,8 @@ label:
 	# new set dialog
 	game type:							&Game type:
 	style type:							&Card style:
-	search game list:					Filter Games
-	search stylesheet list:				Filter Stylesheets
+	search game list:					Filter games
+	search stylesheet list:				Filter card frames
 
 	# stylesheet not found dialog
 	stylesheet not found:
@@ -1062,9 +1062,9 @@ title:
 	updates available:					Updates Available
 	save changes:						Save Changes?
 	select stylesheet:					Card Frame Not Installed
-	link cards:							Link Cards To Selected Card
-	bulk modify:						Bulk Card Modification
-	web request:						Emitting Web Request
+	link cards:							Link Cards to Selected Card
+	bulk modify:						Modify Multiple Cards
+	web request:						Downloading
 	open image file:					Open Image File
 	open symbol file:					Open Symbol File
 
@@ -1081,7 +1081,7 @@ title:
 	# select
 	select columns:						Select Columns
 	select cards:						Select Cards
-	select cards export:				Select Cards to Export
+	select cards export:				Export Card Images
 	select cards print:					Print Cards
 
 	# slice
@@ -1104,10 +1104,10 @@ title:
 	# import
 	look up cards:						Look Up Magic Cards
 	open card list:						Open Card List
-	add card csv:						Add Cards from CSV or TSV file
-	add card csv file:					Open CSV or TSV file
-	add card json:						Add Cards from JSON file
-	add card json file:					Open JSON file
+	add card csv:						Add Cards from CSV or TSV File
+	add card csv file:					Open CSV or TSV File
+	add card json:						Add Cards from JSON File
+	add card json file:					Open JSON File
 	importing cards:					Importing Cards
 
 	# auto replace
