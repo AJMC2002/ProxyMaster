@@ -40,12 +40,17 @@ private:
   
   bool             all = false;
   bool             has_more = false;
+  bool             update_pending = false;
   vector<FieldP>   fields; ///< The fields that are shown, in order
   /// Styles for the fields. Not those of the stylesheet, because they are for a position on the card
   IndexMap<FieldP,StyleP> styles;
   
   /// Determine which fields to show for the current card
   vector<FieldP> chooseFields();
+  /// Changing a value can show or hide other fields
+  void updateFields();
+  /// Show no card at all
+  void clear();
   int rowCount() const;
   double boxHeight() const;
   double rowHeight() const;
