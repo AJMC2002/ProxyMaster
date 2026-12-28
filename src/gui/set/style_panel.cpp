@@ -40,23 +40,23 @@ void StylePanel::initControls() {
 
   // init sizer
   wxSizer* s = new wxBoxSizer(wxHORIZONTAL);
-    s->Add(preview, 0, wxRIGHT,  2);
-    wxSizer* s2 = new wxBoxSizer(wxVERTICAL);
-      s2->Add(list,        0, wxEXPAND | wxBOTTOM,                4);
-      wxSizer* s3 = new wxBoxSizer(wxHORIZONTAL);
-        s3->Add(stylesheet_filter, 0, wxBOTTOM | wxLEFT, 4);
-        s3->AddStretchSpacer();
-        s3->Add(use_for_all, 0, wxBOTTOM | wxRIGHT, 4);
-      s2->Add(s3, wxSizerFlags().Expand().Border(wxALL, 6));
-      wxStaticBoxSizer* s4 = new wxStaticBoxSizer(wxVERTICAL, this, _LABEL_("styling options"));
-        wxStaticBox* styling_box = s4->GetStaticBox();
-        // use_custom_options and editor are created as children of the wxStaticBoxSizer otherwise they may be drawn underneath it
-        use_custom_options = new wxCheckBox(styling_box, ID_STYLE_USE_CUSTOM, _BUTTON_("use custom styling options"));
-        editor             = new StylingEditor(styling_box, ID_EDITOR, wxNO_BORDER);
-        s4->Add(use_custom_options, 0, wxEXPAND | wxALL, 4);
-        s4->Add(editor,             2, wxEXPAND, 0);
-      s2->Add(s4, 1, wxEXPAND | wxALL, 2);
-    s->Add(s2,      1, wxEXPAND, 8);
+  s->Add(preview, 0, wxRIGHT, 6);
+  wxSizer* s2 = new wxBoxSizer(wxVERTICAL);
+  s2->Add(list, 0, wxEXPAND | wxBOTTOM, 4);
+  wxSizer* s3 = new wxBoxSizer(wxHORIZONTAL);
+  s3->Add(stylesheet_filter, 0, wxALIGN_CENTER_VERTICAL);
+  s3->AddStretchSpacer();
+  s3->Add(use_for_all, 0, wxALIGN_CENTER_VERTICAL);
+  s2->Add(s3, wxSizerFlags().Expand().Border(wxTOP | wxBOTTOM, 4));
+  wxStaticBoxSizer* s4 = new wxStaticBoxSizer(wxVERTICAL, this, _LABEL_("styling options"));
+  wxStaticBox* styling_box = s4->GetStaticBox();
+  // use_custom_options and editor are created as children of the wxStaticBoxSizer otherwise they may be drawn underneath it
+  use_custom_options = new wxCheckBox(styling_box, ID_STYLE_USE_CUSTOM, _BUTTON_("use custom styling options"));
+  editor = new StylingEditor(styling_box, ID_EDITOR, wxNO_BORDER);
+  s4->Add(use_custom_options, 0, wxEXPAND | wxALL, 4);
+  s4->Add(editor, 2, wxEXPAND, 0);
+  s2->Add(s4, 1, wxEXPAND);
+  s->Add(s2, 1, wxEXPAND, 8);
   SetSizer(s);
   s->SetSizeHints(this);
 }

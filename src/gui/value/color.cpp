@@ -148,7 +148,7 @@ void ColorValueEditor::draw(RotatedDC& dc) {
   }
 }
 void ColorValueEditor::determineSize(bool) {
-  bounding_box.height = 20;
+  bounding_box.height = max(20, editor().GetCharHeight() + 2);
 }
 
 void ColorValueEditor::change(const Defaultable<Color>& c) {

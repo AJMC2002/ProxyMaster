@@ -87,7 +87,8 @@ void draw_choice_viewer(RotatedDC& dc, ValueViewer& viewer, ChoiceStyle& style, 
       RealSize size;
       img.generateCached(img_options, &style.mask, &combine, &bitmap, &image, &size);
       size = dc.trInvS(size);
-      RealRect rect(align_in_rect(style.alignment, size, dc.getInternalRect()), size);
+      const Alignment alignment = viewer.nativeLook() ? ALIGN_MIDDLE_LEFT : style.alignment;
+      RealRect rect(align_in_rect(alignment, size, dc.getInternalRect()), size);
       if (bitmap.Ok()) {
         // just draw it
         dc.DrawPreRotatedBitmap(bitmap,rect);

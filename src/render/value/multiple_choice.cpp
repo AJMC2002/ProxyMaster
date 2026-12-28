@@ -58,7 +58,8 @@ void MultipleChoiceValueViewer::drawChoice(RotatedDC& dc, RealPoint& pos, const 
   RealSize size; size.height = item_height;
   if (style().render_style & RENDER_CHECKLIST) {
     wxRect rect = dc.trRectToBB(RealRect(pos + RealSize(1,1), RealSize(item_height-2, item_height-2)));
-    draw_checkbox(nullptr, dc.getDC(), rect, active); // TODO
+    // the checkbox of the system, but not on cards, there it should look the same everywhere
+    draw_checkbox(nativeLook() ? dynamic_cast<wxWindow*>(&parent) : nullptr, dc.getDC(), rect, active);
     size = add_horizontal(size, RealSize(item_height, item_height));
   }
   if (style().render_style & RENDER_IMAGE) {

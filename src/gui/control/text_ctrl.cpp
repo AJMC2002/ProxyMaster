@@ -28,7 +28,7 @@ Rotation TextCtrl::getRotation() const {
 void TextCtrl::draw(DC& dc) {
   RotatedDC rdc(dc, getRotation(), QUALITY_LOW);
   if (viewers.empty() || !static_cast<FakeTextValue&>(*viewers.front()->getValue()).editable) {
-    DataViewer::draw(rdc, wxSystemSettings::GetColour(wxSYS_COLOUR_3DFACE));
+    DataViewer::draw(rdc, window_background_color());
   } else {
     DataViewer::draw(rdc, wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW));
   }

@@ -72,9 +72,10 @@ void ColorValueViewer::draw(RotatedDC& dc) {
 }
 
 bool ColorValueViewer::containsPoint(const RealPoint& p) const {
+  if (nativeLook()) return ValueViewer::containsPoint(p);
   // check against mask
   const AlphaMask& alpha_mask = getMask();
-  if (alpha_mask.isLoaded() || nativeLook()) {
+  if (alpha_mask.isLoaded()) {
     // check against mask
     return alpha_mask.isOpaque(p, bounding_box.size());
   } else {

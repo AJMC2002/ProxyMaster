@@ -46,7 +46,10 @@ public:
   virtual bool prepare(RotatedDC& dc) { return false; };
   /// Draw this value
   virtual void draw(RotatedDC& dc) = 0;
-  
+
+  /// Space between a value and the border around it, when using a native look
+  static const int NATIVE_BOX_PADDING = 3;
+
   /// Does this field contian the given point?
   virtual bool containsPoint(const RealPoint& p) const;
   /// Get a bounding rectangle for this field (including any border it may have)

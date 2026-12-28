@@ -87,7 +87,7 @@ void PackTotalsPanel::onPaint(wxPaintEvent&) {
 void PackTotalsPanel::draw(DC& dc) {
   // clear background
   dc.SetPen(*wxTRANSPARENT_PEN);
-  dc.SetBrush(wxSystemSettings::GetColour(wxSYS_COLOUR_3DFACE));
+  dc.SetBrush(window_background_color());
   wxSize size = dc.GetSize();
   dc.DrawRectangle(0,0,size.x,size.y);
   // draw table
@@ -162,7 +162,7 @@ public:
     , buddy(nullptr)
   {}
   void draw(DC& dc) override {
-    Color bg = wxSystemSettings::GetColour(wxSYS_COLOUR_3DFACE);
+    Color bg = window_background_color();
     Color fg = wxSystemSettings::GetColour(wxSYS_COLOUR_BTNTEXT);
     // clear background
     dc.SetPen(*wxTRANSPARENT_PEN);
@@ -430,41 +430,41 @@ void RandomPackPanel::initControls() {
   set_help_text(seed,        _HELP_("seed"));
   // init sizer
   wxSizer* s = new wxBoxSizer(wxHORIZONTAL);
-    s->Add(preview, 0, wxRIGHT,  2);
-    wxSizer* s2 = new wxBoxSizer(wxVERTICAL);
-      wxSizer* s3 = new wxBoxSizer(wxHORIZONTAL);
-        wxSizer* s4 = new wxStaticBoxSizer(wxVERTICAL, this, _LABEL_("pack selection"));
-          wxSizer* s4b = new wxBoxSizer(wxHORIZONTAL);
-            packsWindow = new wxScrolledWindow(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxVSCROLL | wxBORDER_THEME);
-            packsSizer = new wxFlexGridSizer(0, 2, 4, 4);
-            packsSizer->AddGrowableCol(0);
-            wxSizer* packsWindowSizer = new wxBoxSizer(wxHORIZONTAL);
-            packsWindowSizer->Add(packsSizer, 1, wxEXPAND | wxALL, 4);
-            packsWindowSizer->AddSpacer(8);
-            packsWindow->SetSizer(packsWindowSizer);
-            packsWindow->SetScrollRate(0, 10);
-            s4b->Add(packsWindow, 1, wxEXPAND | (wxALL & ~wxTOP & ~wxLEFT), 4);
-          s4->Add(s4b, 1, wxEXPAND | wxLEFT, 2);
-          s4->Add(new wxButton(this, ID_CUSTOM_PACK, _BUTTON_("add custom pack")), 0, wxEXPAND | wxALIGN_TOP | (wxALL & ~wxTOP), 4);
-        s3->Add(s4, 1, wxEXPAND, 8);
-        wxSizer* s5 = new wxStaticBoxSizer(wxHORIZONTAL, this, _LABEL_("pack totals"));
-          s5->Add(totalsWindow, 1, wxEXPAND | wxALL, 4);
-        s3->Add(s5, 1, wxEXPAND | wxLEFT, 8);
-        wxSizer* s6 = new wxBoxSizer(wxVERTICAL);
-          wxSizer* s7 = new wxStaticBoxSizer(wxVERTICAL, this, _LABEL_("seed"));
-            s7->Add(seed_random, 0, wxALL, 4);
-            s7->Add(seed_fixed,  0, wxALL, 4);
-            wxSizer* s8 = new wxBoxSizer(wxHORIZONTAL);
-              s8->Add(seed, 1, wxLEFT, 20);
-            s7->Add(s8,          0, wxALL & ~wxTOP, 4);
-          s6->Add(s7,       0, 0, 8);
-          //s6->AddStretchSpacer();
-          //s6->Add(generate_button, 0, wxTOP | wxALIGN_RIGHT, 8);
-          s6->Add(generate_button, 1, wxTOP | wxEXPAND, 8);
-        s3->Add(s6, 0, wxEXPAND | wxLEFT, 8);
-      s2->Add(s3, 0, wxEXPAND | (wxALL & ~wxTOP), 4);
-      s2->Add(card_list, 1, wxEXPAND);
-    s->Add(s2,      1, wxEXPAND, 8);
+  s->Add(preview, 0, wxRIGHT, 6);
+  wxSizer* s2 = new wxBoxSizer(wxVERTICAL);
+  wxSizer* s3 = new wxBoxSizer(wxHORIZONTAL);
+  wxSizer* s4 = new wxStaticBoxSizer(wxVERTICAL, this, _LABEL_("pack selection"));
+  wxSizer* s4b = new wxBoxSizer(wxHORIZONTAL);
+  packsWindow = new wxScrolledWindow(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxVSCROLL | wxBORDER_THEME);
+  packsSizer = new wxFlexGridSizer(0, 2, 4, 4);
+  packsSizer->AddGrowableCol(0);
+  wxSizer* packsWindowSizer = new wxBoxSizer(wxHORIZONTAL);
+  packsWindowSizer->Add(packsSizer, 1, wxEXPAND | wxALL, 4);
+  packsWindowSizer->AddSpacer(8);
+  packsWindow->SetSizer(packsWindowSizer);
+  packsWindow->SetScrollRate(0, 10);
+  s4b->Add(packsWindow, 1, wxEXPAND | (wxALL & ~wxTOP & ~wxLEFT), 4);
+  s4->Add(s4b, 1, wxEXPAND | wxLEFT, 2);
+  s4->Add(new wxButton(this, ID_CUSTOM_PACK, _BUTTON_("add custom pack")), 0, wxEXPAND | wxALIGN_TOP | (wxALL & ~wxTOP), 4);
+  s3->Add(s4, 1, wxEXPAND, 8);
+  wxSizer* s5 = new wxStaticBoxSizer(wxHORIZONTAL, this, _LABEL_("pack totals"));
+  s5->Add(totalsWindow, 1, wxEXPAND | wxALL, 4);
+  s3->Add(s5, 1, wxEXPAND | wxLEFT, 8);
+  wxSizer* s6 = new wxBoxSizer(wxVERTICAL);
+  wxSizer* s7 = new wxStaticBoxSizer(wxVERTICAL, this, _LABEL_("seed"));
+  s7->Add(seed_random, 0, wxALL, 4);
+  s7->Add(seed_fixed, 0, wxALL, 4);
+  wxSizer* s8 = new wxBoxSizer(wxHORIZONTAL);
+  s8->Add(seed, 1, wxLEFT, 20);
+  s7->Add(s8, 0, wxALL & ~wxTOP, 4);
+  s6->Add(s7, 0, 0, 8);
+  //s6->AddStretchSpacer();
+  //s6->Add(generate_button, 0, wxTOP | wxALIGN_RIGHT, 8);
+  s6->Add(generate_button, 1, wxTOP | wxEXPAND, 8);
+  s3->Add(s6, 0, wxEXPAND | wxLEFT, 8);
+  s2->Add(s3, 0, wxEXPAND | wxBOTTOM, 6);
+  s2->Add(card_list, 1, wxEXPAND);
+  s->Add(s2, 1, wxEXPAND, 8);
   SetSizer(s);
   s->SetSizeHints(this);
 }

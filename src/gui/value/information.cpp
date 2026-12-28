@@ -14,5 +14,6 @@
 IMPLEMENT_VALUE_EDITOR(Info) {}
 
 void InfoValueEditor::determineSize(bool) {
-  bounding_box.height = 26;
+  // some space above, to separate it from the previous section
+  bounding_box.height = editor().GetCharHeight() * 1.3 + 16;
 }

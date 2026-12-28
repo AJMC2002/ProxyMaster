@@ -136,8 +136,9 @@ void DropDownChoiceListBase::drawIcon(DC& dc, int x, int y, size_t item, bool se
   // draw image
   if ((unsigned) image_id < style().thumbnails.size()) {
     auto const& thumbnail = style().thumbnails[image_id];
-    if (thumbnail.status == THUMB_OK)
-    dc.DrawBitmap(thumbnail.bitmap, x, y);
+    if (thumbnail.status == THUMB_OK) {
+      dc.DrawBitmap(thumbnail.bitmap, x, y + ((int)icon_size.height - thumbnail.bitmap.GetHeight()) / 2);
+    }
     //il->Draw(image_id, dc, x, y, itemEnabled(item) ? wxIMAGELIST_DRAW_NORMAL : wxIMAGELIST_DRAW_TRANSPARENT);
   }
 }
@@ -297,7 +298,8 @@ void ChoiceValueEditor::draw(RotatedDC& dc) {
   }
 }
 void ChoiceValueEditor::determineSize(bool) {
-  bounding_box.height = max(bounding_box.height, 16.);
+  // as high as a single line of text, but at least as high as the icons
+  bounding_box.height = max(bounding_box.height, max(16., editor().GetCharHeight() + 2.));
 }
 
 void ChoiceValueEditor::change(const Defaultable<String>& c) {

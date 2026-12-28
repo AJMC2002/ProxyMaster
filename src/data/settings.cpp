@@ -7,6 +7,7 @@
 // ----------------------------------------------------------------------------- : Includes
 
 #include <util/prec.hpp>
+#include <gui/util.hpp>
 #include <data/settings.hpp>
 #include <data/installer.hpp>
 #include <data/game.hpp>
@@ -355,7 +356,7 @@ String Settings::darkModePrefix() {
 }
 
 Color Settings::darkModeColor() {
-  return wxSystemSettings::GetColour(wxSYS_COLOUR_3DFACE);
+  return window_background_color();
 }
 
 IMPLEMENT_REFLECTION_NO_SCRIPT(Settings) {

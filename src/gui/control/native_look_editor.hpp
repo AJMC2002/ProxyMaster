@@ -33,10 +33,9 @@ protected:
   void onInit() override;
   
 private:
-  static const int margin      = 6;
-  static const int margin_left = 4;
-  static const int vspace      = 10;
-  static const int label_margin = 10;
+  static const int margin = 8; ///< Space around everything
+  static const int vspace = 6; ///< Space between the boxes
+  static const int label_margin = 12;
   int              label_width = 0;
   
   int cached_thumb_pos = 0;

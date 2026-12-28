@@ -417,20 +417,24 @@ Color control_border_color() {
   return lerp(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW), wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT), 0.3);
 }
 
-// Draw a basic 3D border
-void draw3DBorder(DC& dc, int x1, int y1, int x2, int y2) {
-  dc.SetPen(wxSystemSettings::GetColour(wxSYS_COLOUR_3DDKSHADOW));
-  dc.DrawLine(x1, y1, x2, y1);
-  dc.DrawLine(x1, y1, x1, y2);
-  dc.SetPen(wxSystemSettings::GetColour(wxSYS_COLOUR_3DSHADOW));
-  dc.DrawLine(x1-1, y1-1, x2+1, y1-1);
-  dc.DrawLine(x1-1, y1-1, x1-1, y2+1);
-  dc.SetPen(wxSystemSettings::GetColour(wxSYS_COLOUR_3DLIGHT));
-  dc.DrawLine(x1, y2, x2, y2);
-  dc.DrawLine(x2, y1, x2, y2+1);
-  dc.SetPen(wxSystemSettings::GetColour(wxSYS_COLOUR_3DHIGHLIGHT));
-  dc.DrawLine(x1-1, y2+1, x2+1, y2+1);
-  dc.DrawLine(x2+1, y1-1, x2+1, y2+2);
+Color window_background_color() {
+#ifdef __WXGTK__
+  GtkWidgetPath* path = gtk_widget_path_new();
+  gtk_widget_path_append_type(path, GTK_TYPE_WINDOW);
+  gtk_widget_path_iter_set_object_name(path, -1, "window");
+  gtk_widget_path_iter_add_class(path, -1, "background");
+  GtkStyleContext* style = gtk_style_context_new();
+  gtk_style_context_set_path(style, path);
+  GdkRGBA* color = nullptr;
+  gtk_style_context_get(style, GTK_STATE_FLAG_NORMAL, "background-color", &color, nullptr);
+  wxColour result;
+  if (color && color->alpha == 1.0) result = wxColour(*color);
+  if (color) gdk_rgba_free(color);
+  g_object_unref(style);
+  gtk_widget_path_unref(path);
+  if (result.IsOk()) return result;
+#endif
+  return wxSystemSettings::GetColour(wxSYS_COLOUR_3DFACE);
 }
 
 void draw_control_box(Window* win, DC& dc, const wxRect& rect, bool focused, bool enabled) {
@@ -464,8 +468,13 @@ void draw_control_box(Window* win, DC& dc, const wxRect& rect, bool focused, boo
     r.bottom = rect.y + rect.height + 2;
     DrawEdge((HDC)dc.GetHDC(), &r, EDGE_SUNKEN, BF_RECT);
   #else
-    // draw a 3D border
-    draw3DBorder(dc, rect.x - 1, rect.y - 1, rect.x + rect.width, rect.y + rect.height);
+  // the highlight color can be hard to see, or transparent, but the border should be clear
+  const wxColour selection = wxSystemSettings::GetColour(wxSYS_COLOUR_HIGHLIGHT);
+  const Color highlight = readable_color(Color(selection.Red(), selection.Green(), selection.Blue()),
+    wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW), 3.0);
+  dc.SetPen(focused ? highlight : control_border_color());
+  dc.SetBrush(*wxTRANSPARENT_BRUSH);
+  dc.DrawRectangle(rect);
   #endif
 }
 
