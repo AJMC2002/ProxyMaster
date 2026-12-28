@@ -861,7 +861,8 @@ label:
 	no version:							none
 
 	load image:							Double click to load image
-	edit symbol:						Double click to edit symbol
+	no symbol:							No symbol
+	symbol hint:						Double click to edit symbol
 	insert symbol:						Click a symbol to insert it, press Esc to close
 	symbol field:						Click to choose symbols, or type them
 	image field:						Double click to choose a picture, or drop a picture here
