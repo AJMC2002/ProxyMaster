@@ -410,6 +410,7 @@ RandomPackPanel::RandomPackPanel(Window* parent, int id)
 void RandomPackPanel::initControls() {
   // init controls
   preview   = new CardViewer(this, wxID_ANY);
+  preview->Hide(); // until there is a card
   card_list = new RandomCardList(this, wxID_ANY);
   generate_button = new wxButton(this, ID_GENERATE_PACK, _BUTTON_("generate pack"));
   seed_random = new wxRadioButton(this, ID_SEED_RANDOM, _BUTTON_("random seed"));
@@ -455,9 +456,7 @@ void RandomPackPanel::initControls() {
   s8->Add(seed, 1, wxLEFT, 20);
   s7->Add(s8, 0, wxALL & ~wxTOP, 4);
   s6->Add(s7, 0, 0, 8);
-  //s6->AddStretchSpacer();
-  //s6->Add(generate_button, 0, wxTOP | wxALIGN_RIGHT, 8);
-  s6->Add(generate_button, 1, wxTOP | wxEXPAND, 8);
+  s6->Add(generate_button, 0, wxTOP | wxEXPAND, 8);
   s3->Add(s6, 0, wxEXPAND | wxLEFT, 8);
   s2->Add(s3, 0, wxEXPAND | wxBOTTOM, 6);
   s2->Add(card_list, 1, wxEXPAND);
@@ -672,6 +671,7 @@ void RandomPackPanel::selectCard(const CardP& card) {
 }
 void RandomPackPanel::onCardSelect(CardSelectEvent& ev) {
   preview->setCard(ev.getCard());
+  if (preview->Show((bool)ev.getCard())) Layout();
   ev.Skip(); // but do change other panels' selection
 }
 
