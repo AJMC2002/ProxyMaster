@@ -370,7 +370,10 @@ void CardsPanel::updateLinkScrollerCap() {
   for (size_t i = 0; i < link_relations.size(); ++i) {
     const bool editing = i == 0 && link_editor->IsShown();
     const int card_width = editing ? link_editor->GetBestSize().x : link_viewers[i]->GetBestSize().x;
-    link_relations[i]->SetMaxSize(wxSize(card_width - link_unlinks[i]->GetBestSize().x - (editing ? link_select->GetBestSize().x : 0) - 8, -1));
+    const int room = card_width - link_unlinks[i]->GetBestSize().x - (editing ? link_select->GetBestSize().x : 0) - 8;
+    // next to a small card a short label is still readable
+    const int text_width = link_relations[i]->GetTextExtent(link_relations[i]->GetLabel()).x + 2;
+    link_relations[i]->SetMaxSize(wxSize(max(room, min(text_width, 12 * GetCharWidth())), -1));
   }
   wxSize box_size(0, 0);
   for (int i = 0; i < LINK_BOX_COLUMNS; ++i) {
@@ -767,6 +770,7 @@ void CardsPanel::selectCard(const CardP& card) {
     }
     link_boxes[i]->Show(true);
     link_relations[i]->SetLabel(linked_cards[i].second);
+    link_relations[i]->SetToolTip(linked_cards[i].second);
     if (i == 0 && count == 1) {
       // exactly one linked card: show the full editor instead of a viewer
       link_editor->setCard(linked_cards[0].first);
