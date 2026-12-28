@@ -82,7 +82,6 @@ void KeywordsPanel::initControls() {
       s3->Add(reminder, 1, wxEXPAND | wxTOP | wxLEFT, 4);
       s3->Add(ref_param, 0, wxALIGN_LEFT | wxTOP | wxLEFT, 4);
       s3->Add(errors,   0, wxEXPAND | wxTOP | wxLEFT, 4);
-      //s3->Add(new wxStaticText(panel, wxID_ANY, _("Example:")), 0, wxTOP, 6);
     sp->Add(s3, 1, wxEXPAND | wxRIGHT, 4);
     sp->Add(new wxStaticLine(panel), 0, wxEXPAND | wxTOP | wxBOTTOM, 16);
     wxSizer* s4 = new wxBoxSizer(wxVERTICAL);
@@ -99,12 +98,7 @@ void KeywordsPanel::initControls() {
     s->Add(splitter, 1, wxEXPAND);
   SetSizer(s);
   s->SetSizeHints(this);
-  
-  //s->Add(new wxStaticText(this, wxID_ANY, _("Sorry, no keywords for now"),wxDefaultPosition,wxDefaultSize,wxALIGN_CENTER), 1, wxALIGN_CENTER); // TODO: Remove
-  /*  wxSizer* s2 = new wxBoxSizer(wxVERTICAL);
-      s2->Add(list_active,   1, wxEXPAND);
-      s2->Add(list_inactive, 1, wxEXPAND);*/
-  
+
   // init menus
   menuKeyword = new wxMenu();
     add_menu_item_tr(menuKeyword, ID_KEYWORD_PREV, nullptr, "previous_keyword");
@@ -146,15 +140,9 @@ void KeywordsPanel::initUI(wxToolBar* tb, wxMenuBar* mb) {
 }
 
 void KeywordsPanel::destroyUI(wxToolBar* tb, wxMenuBar* mb) {
-  // Toolbar
-  tb->DeleteTool(ID_KEYWORD_ADD);
-  tb->DeleteTool(ID_KEYWORD_REMOVE);
-  // remember value of filter control
+  // remember value of filter control, the window removes the tools
   filter_value = filter->getFilterString();
-  tb->DeleteTool(filter->GetId());
   filter = nullptr;
-  // HACK: hardcoded size of rest of toolbar
-  tb->DeleteToolByPos(12); // delete separator
   // Menus
   mb->Remove(2);
   
@@ -232,8 +220,7 @@ void KeywordsPanel::onCommand(int id) {
           KeywordParamP param = set->game->keyword_parameter_types.at(id - ID_PARAM_TYPE_MIN);
           String to_insert = _("<atom-param>") + param->name + _("</atom-param>");
           match->insert(to_insert, _("Insert parameter"));
-        }
-        else {
+        } else {
           throw InternalError(_("type param ID out of bounds!"));
         }
       } else if (id >= ID_PARAM_REF_MIN && id < ID_PARAM_REF_MAX) {

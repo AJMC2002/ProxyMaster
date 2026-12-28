@@ -148,6 +148,9 @@ CardSearchPanel::CardSearchPanel(Window* parent, const std::function<void(const 
   : wxPanel(parent, wxID_ANY)
   , on_add(on_add)
   , requests(new CardSearchRequests) {
+  search_cards = new wxRadioButton(this, wxID_ANY, _BUTTON_("search for cards"), wxDefaultPosition, wxDefaultSize, wxRB_GROUP);
+  search_tokens = new wxRadioButton(this, wxID_ANY, _BUTTON_("search for tokens"));
+  search_cards->SetValue(true);
   text = new wxTextCtrl(this, wxID_ANY, String(), wxDefaultPosition, wxDefaultSize, wxTE_PROCESS_ENTER);
   text->SetHint(_LABEL_("card search hint"));
   names = new wxListBox(this, wxID_ANY, wxDefaultPosition, wxSize(230, PICTURE_SIZE.y), 0, nullptr, wxLB_SINGLE | wxLB_NEEDED_SB);
@@ -159,7 +162,11 @@ CardSearchPanel::CardSearchPanel(Window* parent, const std::function<void(const 
   status = new wxStaticText(this, wxID_ANY, String(), wxDefaultPosition, wxDefaultSize, wxST_NO_AUTORESIZE | wxST_ELLIPSIZE_END);
   add_button = new wxButton(this, wxID_ANY, _BUTTON_("add to list"));
   wxSizer* s = new wxBoxSizer(wxVERTICAL);
-  s->Add(new wxStaticText(this, wxID_ANY, _LABEL_("card search")), 0, wxBOTTOM, 4);
+  wxSizer* s1 = new wxBoxSizer(wxHORIZONTAL);
+  s1->Add(new wxStaticText(this, wxID_ANY, _LABEL_("card search")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
+  s1->Add(search_cards, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 8);
+  s1->Add(search_tokens, 0, wxALIGN_CENTER_VERTICAL);
+  s->Add(s1, 0, wxBOTTOM, 4);
   s->Add(text, 0, wxEXPAND | wxBOTTOM, 8);
   wxSizer* s2 = new wxBoxSizer(wxHORIZONTAL);
   s2->Add(names, 1, wxEXPAND | wxRIGHT, 8);
@@ -176,6 +183,8 @@ CardSearchPanel::CardSearchPanel(Window* parent, const std::function<void(const 
   // Connecting takes longer than getting a picture, so do that while the user is typing. The answer is not important
   requests->get(REQUEST_CONNECT, _("https://cards.scryfall.io/"), [](int, const std::string&) {});
   // Events
+  search_cards->Bind(wxEVT_RADIOBUTTON, [this](wxCommandEvent&) { searchAgain(); });
+  search_tokens->Bind(wxEVT_RADIOBUTTON, [this](wxCommandEvent&) { searchAgain(); });
   text->Bind(wxEVT_TEXT, &CardSearchPanel::onText, this);
   text->Bind(wxEVT_KEY_DOWN, &CardSearchPanel::onTextKey, this);
   text->Bind(wxEVT_TEXT_ENTER, [this](wxCommandEvent&) { addCard(); });
@@ -202,6 +211,14 @@ String CardSearchPanel::query() const {
   return text->GetValue().Trim().Trim(false);
 }
 
+void CardSearchPanel::searchAgain() {
+  requests->cancel(REQUEST_NAMES);
+  searched.clear();
+  setNames({});
+  search();
+  focus();
+}
+
 void CardSearchPanel::search() {
   search_timer.Stop();
   const String query = this->query();
@@ -216,7 +233,7 @@ void CardSearchPanel::search() {
   status->SetLabel(_LABEL_("card search busy"));
   auto show = [this, query](int http_status, const std::string& answer) {
     // It answers with 404 if there are no cards with this name
-    vector<String> found;
+    vector<CardName> found;
     bool ok = http_status == 200 || http_status == 404;
     try {
       if (http_status == 200) found = parse_card_names(answer);
@@ -229,6 +246,10 @@ void CardSearchPanel::search() {
     setNames(found);
     if (!ok) searched.clear(); // so it can be tried again
   };
+  if (search_tokens->GetValue()) {
+    requests->get(REQUEST_NAMES, token_search_url(query), show);
+    return;
+  }
   requests->get(REQUEST_NAMES, card_names_url(query), [this, query, show](int http_status, const std::string& answer) {
     try {
       if (http_status == 200 && parse_card_names(answer).empty()) {
@@ -241,10 +262,11 @@ void CardSearchPanel::search() {
   });
 }
 
-void CardSearchPanel::setNames(const vector<String>& found) {
+void CardSearchPanel::setNames(const vector<CardName>& found) {
   names_for = searched;
+  found_names = found;
   wxArrayString items;
-  for (auto const& name : found) items.Add(name);
+  for (auto const& card : found) items.Add(card.label);
   names->Set(items);
   if (!found.empty()) names->SetSelection(0);
   add_button->Enable(!found.empty());
@@ -280,6 +302,7 @@ void CardSearchPanel::onSelectName(wxCommandEvent&) {
 
 void CardSearchPanel::loadPrintings() {
   printings_timer.Stop();
+  add_when_loaded = false;
   setPrintings({});
   int selected = names->GetSelection();
   if (selected == wxNOT_FOUND) {
@@ -287,8 +310,8 @@ void CardSearchPanel::loadPrintings() {
     loading->stop();
     return;
   }
-  const String name = names->GetString(selected);
-  auto known = known_printings.find(name);
+  const String url = found_names.at(selected).printings_url;
+  auto known = known_printings.find(url);
   if (known != known_printings.end()) {
     status->SetLabel(String());
     setPrintings(known->second);
@@ -297,14 +320,16 @@ void CardSearchPanel::loadPrintings() {
   }
   status->SetLabel(_LABEL_("card search busy"));
   loading->start();
-  requests->get(REQUEST_PRINTINGS, card_printings_url(name), [this, name](int http_status, const std::string& answer) {
+  requests->get(REQUEST_PRINTINGS, url, [this, url](int http_status, const std::string& answer) {
     try {
       if (http_status == 200) {
         String next_url;
         setPrintings(parse_card_printings(answer, next_url));
         if (printings.empty()) loading->stop();
         status->SetLabel(String());
-        loadMorePrintings(name, next_url);
+        if (add_when_loaded && !printings.empty()) addCard();
+        add_when_loaded = false;
+        loadMorePrintings(url, next_url);
         return;
       }
     } catch (const Error&) {}
@@ -313,13 +338,13 @@ void CardSearchPanel::loadPrintings() {
   });
 }
 
-void CardSearchPanel::loadMorePrintings(const String& name, const String& url) {
+void CardSearchPanel::loadMorePrintings(const String& first_url, const String& url) {
   if (url.empty()) {
-    known_printings[name] = printings;
+    known_printings[first_url] = printings;
     return;
   }
   // Basic lands have hundreds. The ones that are already there can be used while waiting for the rest
-  requests->get(REQUEST_PRINTINGS, url, [this, name](int http_status, const std::string& answer) {
+  requests->get(REQUEST_PRINTINGS, url, [this, first_url](int http_status, const std::string& answer) {
     if (http_status != 200) return;
     try {
       String next_url;
@@ -329,7 +354,7 @@ void CardSearchPanel::loadMorePrintings(const String& name, const String& url) {
         items.Add(p.label);
       }
       if (!items.empty()) printing->Append(items);
-      loadMorePrintings(name, next_url);
+      loadMorePrintings(first_url, next_url);
     } catch (const Error&) {} // there are enough others
   });
 }
@@ -376,11 +401,17 @@ void CardSearchPanel::addCard() {
   int selected = names->GetSelection();
   if (selected == wxNOT_FOUND || names_for != query()) return; // still searching
   CardListEntry entry;
-  entry.name = names->GetString(selected);
+  entry.name = found_names.at(selected).name;
   int p = printing->GetSelection();
   if (p >= 0 && p < (int)printings.size()) {
     entry.set_code = printings[p].set_code;
     entry.number = printings[p].number;
+  } else if (search_tokens->GetValue()) {
+    // Many tokens have the same name, only the printing tells which one it is
+    loadPrintings();
+    if (printings.empty()) add_when_loaded = true;
+    else addCard();
+    return;
   }
   on_add(entry);
   focus();

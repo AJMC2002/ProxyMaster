@@ -13,6 +13,7 @@
 #include <gui/set/window.hpp> // for sorting all cardlists in a window
 #include <gui/card_link_window.hpp>
 #include <gui/web_request_window.hpp>
+#include <gui/add_cards.hpp>
 #include <gui/card_lookup_window.hpp>
 #include <gui/util.hpp>
 #include <gui/add_csv_window.hpp>
@@ -265,7 +266,7 @@ bool CardListBase::doAddJSON() {
 }
 
 bool CardListBase::doLookUp() {
-  if (!CardLookupWindow::supports(set)) return false;
+  if (!can_look_up_cards(set)) return false;
   CardLookupWindow wnd(this, set);
   return wnd.ShowModal() == wxID_OK; // The window adds the cards
 }
@@ -300,7 +301,6 @@ void CardListBase::parseImageMetadata(CardP& card, const Image& image) {
         }
         else {
           value->filename = LocalFileName();
-          //queue_message(MESSAGE_WARNING, _("failed to recover image crop for card '") + card->identification() + _("'"));
         }
       }
     }
@@ -324,7 +324,6 @@ void CardListBase::parseImageMetadata(CardP& card) {
         }
         else {
           value->filename = LocalFileName();
-          //queue_message(MESSAGE_WARNING, _("failed to recover image encode for card '") + card->identification() + _("'"));
         }
       }
     }
@@ -492,7 +491,6 @@ bool CardListBase::parseData(bool ignore_cards_from_own_card_list) {
           }
           parseImage(image, new_cards);
         } catch (const std::bad_alloc&) {
-          //queue_message(MESSAGE_ERROR, _("Image couldn't be allocated"));
           return false;
         } catch (...) {
           queue_message(MESSAGE_ERROR, _("Image couldn't be processed"));
@@ -522,7 +520,6 @@ bool CardListBase::parseData(bool ignore_cards_from_own_card_list) {
           Image image = bitmap.ConvertToImage();
           parseImage(image, new_cards);
         } catch (const std::bad_alloc&) {
-          //queue_message(MESSAGE_ERROR, _("Bitmap or Image couldn't be allocated"));
           return false;
         } catch (...) {
           queue_message(MESSAGE_ERROR, _("Bitmap or Image couldn't be processed"));
@@ -848,9 +845,13 @@ void CardListBase::onContextMenu(wxContextMenuEvent&) {
     add_menu_item_tr(&m, wxID_PASTE, "paste", "paste_card");
     m.AppendSeparator();
     add_menu_item_tr(&m, ID_CARD_ADD, "card_add", "add card");
+    if (can_add_tokens(set)) add_menu_item_tr(&m, ID_CARD_ADD_TOKEN, "card_add_token", "add token");
     add_menu_item_tr(&m, ID_CARD_ADD_DOUBLE, "card_add_double", "add card double");
+    if (can_look_up_cards(set)) add_menu_item_tr(&m, ID_CARD_ADD_TOKENS_OF, "card_add_token", "add tokens of card");
+    m.AppendSeparator();
     add_menu_item_tr(&m, ID_CARD_REMOVE, "card_del", "remove card");
     add_menu_item_tr(&m, ID_CARD_LINK, settings.darkModePrefix() + "card_link", "link card");
+    add_menu_item_tr(&m, ID_CARD_BULK, "card_modify_multiple", "bulk modify");
     PopupMenu(&m);
   }
 }

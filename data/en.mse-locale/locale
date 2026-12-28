@@ -54,12 +54,15 @@ menu:
 	next card:							Select &Next Card	PgDn
 	search cards:						&Search Cards	Ctrl+K
 	add card:							&Add Card	Ctrl+Enter
-	add card double:					&Add Double-Faced Card	Ctrl+Shift+Enter
-	add cards:							Add &Multiple Cards
+	add token:							Add &Token	Ctrl+T
+	add card double:					Add Dou&ble-Faced Card	Ctrl+Shift+Enter
+	add tokens of card:					Add Tokens This Card &Makes
+	add cards:							Add Se&veral Cards
+	import cards:						&Import Cards
 	remove card:						&Delete Selected Card
-	look up cards:						Look &Up Magic Cards...
-	add card csv:						Add Cards from CSV or TSV...
-	add card json:						Add Cards from JSON...
+	look up cards:						Look &Up Cards and Tokens...	Ctrl+L
+	add card csv:						From &CSV or TSV...
+	add card json:						From &JSON...
 	link card:							&Link Cards to Selected Card...
 	copy card and links:				Copy Selected Cards and Their Linked Cards	Ctrl+Shift+C
 	bulk modify:						Modi&fy Multiple Cards...
@@ -120,7 +123,6 @@ menu:
 
 	# help menu
 	help:								&Help
-	index:								&Index...	F1
 	website:							&Website...
 	documentation:						&Documentation...
 	about:								&About ProxyMaster...
@@ -164,7 +166,10 @@ help:
 	export html:						Export the set to a web page
 	export image:						Export the selected card to an image file
 	export images:						Export images for all cards
-	look up cards:						Add existing Magic cards by name, or from a decklist
+	look up cards:						Add existing Magic cards and tokens by name, or from a decklist
+	look up images:						Use the art of the real card, so you only have to change what you want
+	look up copies:						A line like "4 Forest" gives 4 cards instead of 1
+	look up tokens:						Add one of each token and emblem that these cards make, linked to those cards
 	add card csv:						Add cards from a Comma Separated Values or Tab Separated Values file
 	add card json:						Add cards from a JSON file
 	check updates:						Download, update or uninstall games and card frames
@@ -199,7 +204,10 @@ help:
 	next card:							Selects the next card in the list
 	search cards:						Filter the card list using search terms
 	add card:							Add a new, blank card to this set
+	add token:							Add a new, blank token to this set
+	add tokens of card:					Add the tokens and emblems that the selected cards make
 	add card double:					Add a new, blank card that has a back face to this set
+	import cards:						Add cards from a file
 	add cards:							Add multiple cards to the set
 	remove card:						Delete the selected card from this set
 	link card:							Link one or more cards to the selected card
@@ -257,7 +265,6 @@ help:
 	console tab:						Shows error messages and allows executing script commands.
 
 	# help menu
-	index:								Open the index
 	website:							Open the website of Magic Set Editor
 	documentation:						Open the documentation of Magic Set Editor
 	about:								Show information about this app
@@ -439,40 +446,41 @@ tooltip:
 	console tab:						Errors and warnings
 
 	# file toolbar
-	new set:							New set
-	open set:							Open set
-	save set:							Save set
+	new set:							New set (Ctrl+N)
+	open set:							Open set (Ctrl+O)
+	save set:							Save set (Ctrl+S)
 	export:								Export set
+	print:								Print cards (Ctrl+P)
 
 	# edit toolbar
-	cut:								Cut
-	copy:								Copy
-	paste:								Paste
+	cut:								Cut (Ctrl+X)
+	copy:								Copy (Ctrl+C)
+	paste:								Paste (Ctrl+V)
 	undo:								Undo%s
 	redo:								Redo%s
 
 	# cards toolbar
-	add card:							Add card
-	add card double:					Add double-faced card
-	remove card:						Remove selected card
+	add card:							Add card (Ctrl+Enter)
+	add token:							Add token (Ctrl+T)
+	look up cards:						Look up cards and tokens (Ctrl+L)
+	remove card:						Delete selected card
 	link card:							Link cards to selected card
 	copy card and links:				Copy selected cards and linked cards
 	rotate card:						Rotate card
 
 	# keywords toolbar
-	add keyword:						Add keyword
+	add keyword:						Add keyword (Ctrl+Enter)
 	remove keyword:						Remove selected keyword
 
 	# format toolbar
-	bold:								Bold
-	italic:								Italic
-	underline:							Underline
+	bold:								Bold (Ctrl+B)
+	italic:								Italic (Ctrl+I)
+	underline:							Underline (Ctrl+U)
 	strikethrough:						Strikethrough
 	color text:							Color
-	bullet point:						Bullet Point
-	symbols:							Symbols
-	insert symbol:						Insert symbol
-	reminder text:						Reminder Text
+	bullet point:						Bullet point
+	insert symbol:						Insert symbol (Ctrl+Shift+M)
+	reminder text:						Reminder text (Ctrl+R)
 	font:								Font
 
 	# graph toolbar
@@ -555,7 +563,6 @@ label:
 	custom link:						Custom...
 	custom link selected:				Generator, Front Face, Meld Component, etc...
 	custom link linked:					Token, Back Face, Meld Result, etc...
-	custom link undefined:				Undefined
 	linked cards relation:				Choose the type of relation between the selected card ('%s') and the linked cards:
 	selected card:						Selected Card:
 	linked cards:						Linked Cards:
@@ -657,18 +664,21 @@ label:
 	look up cards example:
 		You can also paste a decklist or a CSV from Moxfield,
 		Archidekt, MTG Arena, MTGO and most other sites.
-	card search:						Search for a card:
-	card search hint:					Type a card name
+	card search:						Search for:
+	card search hint:					Type a part of the name
 	card search busy:					Searching...
-	card search none:					No cards found
+	card search none:					Nothing found
 	card search failed:					Could not reach scryfall.com
 	card list files:					Card lists
 	look up cards source:				The cards are looked up on scryfall.com
 	looking up cards:					Looking up %s cards
+	looking up tokens:					Looking up the tokens they make
+	no tokens found:					The selected cards don't make tokens, or there is no official card with this name.
+	token frame missing:				You don't have a card frame for tokens yet. Download it now?
 	downloading card images:			Downloading %s images
 	look up missing frames:
-		%s of these cards need a card frame that you don't have yet,
-		for example for planeswalkers or split cards.
+		The card frame is missing for %s of these cards,
+		for example for planeswalkers or tokens.
 		
 		Download these frames now?
 	look up other printing:				These printings could not be found, another one is used:%s
@@ -687,8 +697,6 @@ label:
 	add card json file:					Path of the file:
 
 	# image slicer dialog
-	original:							Original:
-	result:								Result:
 	original with dimensions:			Original (%s x %s):
 	result with dimensions:				Result (%s x %s):
 	size:								Size
@@ -859,7 +867,6 @@ label:
 	image field:						Double click to choose a picture, or drop a picture here
 
 	# print dialog
-	put space between cards:			Put space between cards?
 	spacing print:						Space between cards (mm):
 	paper print:						Paper size:
 	bleed print:						Extra edge around cards, for cutting (mm):
@@ -910,7 +917,6 @@ button:
 
 	# console panel
 	evaluate:							&Evaluate
-	clear:								&Clear
 
 	# welcome
 	new set:							New set
@@ -948,19 +954,12 @@ button:
 		Hide back faces
 		from the card list
 	check now:							Check &Now
-	always:								Always
-	every 5 startups:					Every 5 startups
-	every 10 startups:					Every 10 startups
 	every 7 days:						Every 7 days
 	every 30 days:						Every 30 days
-	if internet connection exists:		If internet connection exists
 	never:								Never
 	check app:							Application only
 	check games:						Application, games and styles
 	check everything:					Everything
-	internal image extension:
-		Store images internally
-		with file extension
 	allow image download:
 		Allow downloading of images.
 		This may significantly increase the
@@ -1031,12 +1030,14 @@ button:
 	open card list:						&Open File...
 	look up images:						Also download the art
 	look up copies:						Add a separate card for each copy
+	look up tokens:						Also add the tokens they make
+	search for cards:					Cards
+	search for tokens:					Tokens
 
 ############################################################## Titles in the GUI
 title:
 	# window titles
 	magic set editor:					ProxyMaster
-	magic set editor updater:			Updater
 	%s - magic set editor:				%s - ProxyMaster
 	untitled:							Untitled
 	about:								About ProxyMaster
@@ -1052,6 +1053,7 @@ title:
 	save changes:						Save Changes?
 	select stylesheet:					Card Frame Not Installed
 	link cards:							Link Cards to Selected Card
+	add token:							Add Token
 	bulk modify:						Modify Multiple Cards
 	web request:						Downloading
 	open image file:					Open Image File
@@ -1084,12 +1086,11 @@ title:
 
 	# export
 	export images:						Export Images
-	export cancelled:					Export Cancelled
 	export html:						Export to HTML
 	save html:							Export to HTML
 
 	# import
-	look up cards:						Look Up Magic Cards
+	look up cards:						Look Up Cards and Tokens
 	open card list:						Open Card List
 	add card csv:						Add Cards from CSV or TSV File
 	add card csv file:					Open CSV or TSV File
@@ -1236,9 +1237,6 @@ error:
 
 	# image import
 	import not found:					File not found: '%s'
-	can't import image without set:		Must first save or load a set file before importing file: '%s'
-	can't download image without set:	Must first save or load a set file before downloading file: '%s'
-	can't create file stream:			Failed to create file stream: '%s'
 	can't write image to set:			Failed to write image to set: '%s'
 	can't import image:					Failed to import image: '%s'
 	can't download image:				Failed to download image: '%s'
@@ -1329,8 +1327,6 @@ error:
 	pack type not found:				The pack type "%s" was not found (from a pack type)
 
 	# printing
-	h margin too small for cutter:		Horizontal margin too small to add cutter lines
-	v margin too small for cutter:		Vertical margin too small to add cutter lines
 
 	# update checking
 	checking updates failed:			Checking updates failed.
@@ -1338,8 +1334,6 @@ error:
 
 	# card linking
 	not enough free links:				Card '%s' does not have enough free links available. Can only link up to 32 cards.
-	not enough free links for copy:		Card '%s' does not have enough free links available for copy. Can only link up to 32 cards.
-	could not link:						The following cards could not be linked, as they already have 32 links:
 	missing free links:					Card only has %s free links available. Select less cards.
 	link duplicate:						Duplicate localized link name. '%s' maps both to '%s' and to '%s'.
 	multiple front faces:				Card '%s' has multiple cards linked as front faces.
@@ -1363,7 +1357,6 @@ error:
 	bulk modify success:				Number of cards modified successfully: %s.
 
 	# web request
-	web request failed:					Web request failed.
 	web request cant create:			Could not create web request object.
 	web request corrupted:				Download successful, but data is corrupted.
 	web request unsupported format:		Download successful, but data is of unsupported format.
@@ -1377,7 +1370,6 @@ error:
 		Please choose a different name.
 
 	# package update window
-	checking updates:					Checking for updates.
 	can't download installer:
 		Unable to download installer for package %s from %s.
 		Nothing has been installed.

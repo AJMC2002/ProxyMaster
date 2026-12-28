@@ -46,7 +46,8 @@ private:
   vector<SetWindowPanel*> panels;        ///< All panels on this window
   SetWindowPanel*         current_panel;
   wxMenu*                 export_menu = nullptr;
-  
+  size_t own_tools = 0; ///< Number of tools in the toolbar that are not from a panel
+
   // data for find/replace
   unique_ptr<wxDialog> find_dialog;
   wxFindReplaceData find_data;
@@ -57,7 +58,9 @@ private:
   /** The position only determines the order in which events will be send.
    */
   void addPanel(wxMenu* windowMenu, wxToolBar* tabBar, SetWindowPanel* panel, UInt pos, const String& image_name, const String& name);
-  
+
+  /// Remove the menus and tools of the current panel
+  void destroyPanelUI();
   /// Select a panel, based on a tab id
   void selectPanel(int id);
   
@@ -128,7 +131,6 @@ private:
   void onFileSave            (wxCommandEvent&);
   void onFileSaveAs          (wxCommandEvent&);
   void onFileSaveAsDirectory (wxCommandEvent&);
-//  void onFileInspect         (wxCommandEvent&);
   void onFileExportMenu      (wxCommandEvent&);
   void onFileExportImage     (wxCommandEvent&);
   void onFileExportImages    (wxCommandEvent&);
@@ -167,7 +169,6 @@ private:
   void onWindowSelect        (wxCommandEvent&);
   // --------------------------------------------------- : Window events - menu - help
   
-  void onHelpIndex           (wxCommandEvent&);
   void onHelpWebsite         (wxCommandEvent&);
   void onHelpDocumentation   (wxCommandEvent&);
   void onHelpAbout           (wxCommandEvent&);

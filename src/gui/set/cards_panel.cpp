@@ -13,6 +13,7 @@
 #include <gui/control/text_ctrl.hpp>
 #include <gui/control/filter_ctrl.hpp>
 #include <gui/about_window.hpp> // for HoverButton
+#include <gui/add_cards.hpp>
 #include <gui/util.hpp>
 #include <data/set.hpp>
 #include <data/game.hpp>
@@ -23,7 +24,6 @@
 #include <util/find_replace.hpp>
 #include <util/tagged_string.hpp>
 #include <util/window_id.hpp>
-#include <gui/card_lookup_window.hpp>
 #include <wx/splitter.h>
 #include <wx/gbsizer.h>
 #include <wx/scrolwin.h>
@@ -121,50 +121,74 @@ CardsPanel::CardsPanel(Window* parent, int id)
           SetSizer(s);
           s->SetSizeHints(this);
 
-          // init menus
-          menuCard = new wxMenu();
-          add_menu_item_tr(menuCard, ID_CARD_PREV, nullptr, "previous card");
-          add_menu_item_tr(menuCard, ID_CARD_NEXT, nullptr, "next card");
-          add_menu_item_tr(menuCard, ID_CARD_SEARCH, nullptr, "search cards");
-          menuCard->AppendSeparator();
-          add_menu_item_tr(menuCard, ID_CARD_ADD, "card_add", "add_card");
-          add_menu_item_tr(menuCard, ID_CARD_ADD_DOUBLE, "card_add_double", "add_card_double");
-          insertManyCardsMenu = add_menu_item_tr(menuCard, ID_CARD_ADD_MULT, "card_add_multiple", "add cards", wxITEM_NORMAL, new wxMenu());
-          add_menu_item(menuCard, ID_CARD_LOOK_UP, "card_add_multiple", _MENU_("look up cards") + _(" "), _HELP_("look up cards"));
-          // NOTE: space after "Del" prevents wx from making del an accellerator
-          // otherwise we delete a card when delete is pressed inside the editor
-          // Adding a space never hurts, please keep it just to be safe.
-          add_menu_item(menuCard, ID_CARD_ADD_CSV, "card_add_multiple", _MENU_("add card csv") + _(" "), _HELP_("add card csv"));
-          add_menu_item(menuCard, ID_CARD_ADD_JSON, "card_add_multiple", _MENU_("add card json") + _(" "), _HELP_("add card json"));
-          add_menu_item(menuCard, ID_CARD_REMOVE, "card_del", _MENU_("remove card") + _(" "), _HELP_("remove card"));
-          add_menu_item(menuCard, ID_CARD_LINK, settings.darkModePrefix() + "card_link", _MENU_("link card") + _(" "), _HELP_("link card"));
-          add_menu_item(menuCard, ID_CARD_AND_LINK_COPY, "card_copy", _MENU_("copy card and links") + _(" "), _HELP_("copy card and links"));
-          add_menu_item(menuCard, ID_CARD_BULK, "card_modify_multiple", _MENU_("bulk modify") + _(" "), _HELP_("bulk modify"));
-          menuCard->AppendSeparator();
-          auto menuRotate = new wxMenu();
-          add_menu_item_tr(menuRotate, ID_CARD_ROTATE_0, "card_rotate_0", "rotate_0", wxITEM_CHECK);
-          add_menu_item_tr(menuRotate, ID_CARD_ROTATE_270, "card_rotate_270", "rotate_270", wxITEM_CHECK);
-          add_menu_item_tr(menuRotate, ID_CARD_ROTATE_180, "card_rotate_180", "rotate_180", wxITEM_CHECK);
-          add_menu_item_tr(menuRotate, ID_CARD_ROTATE_90, "card_rotate_90", "rotate_90", wxITEM_CHECK);
-          add_menu_item_tr(menuCard, wxID_ANY, "card_rotate", "orientation", wxITEM_NORMAL, menuRotate);
-          menuCard->AppendSeparator();
-          // This probably belongs in the window menu, but there we can't remove the separator once it is added
-          add_menu_item_tr(menuCard, ID_SELECT_COLUMNS, nullptr, "card_list_columns");
+          menuCard = makeCardMenu();
+          menuFormat = FormatTools::makeMenu();
+          Bind(wxEVT_IDLE, &CardsPanel::onIdle, this);
+}
 
-          menuFormat = new wxMenu();
-          add_menu_item_tr(menuFormat, ID_FORMAT_FONT, settings.darkModePrefix() + "font", "font", wxITEM_CHECK);
-          add_menu_item_tr(menuFormat, ID_FORMAT_BOLD, settings.darkModePrefix() + "bold", "bold", wxITEM_CHECK);
-          add_menu_item_tr(menuFormat, ID_FORMAT_ITALIC, settings.darkModePrefix() + "italic", "italic", wxITEM_CHECK);
-          add_menu_item_tr(menuFormat, ID_FORMAT_UNDERLINE, settings.darkModePrefix() + "underline", "underline", wxITEM_CHECK);
-          add_menu_item_tr(menuFormat, ID_FORMAT_STRIKETHROUGH, settings.darkModePrefix() + "strikethrough", "strikethrough", wxITEM_CHECK);
-          add_menu_item_tr(menuFormat, ID_FORMAT_COLOR, "color_text", "color_text", wxITEM_CHECK);
-          add_menu_item_tr(menuFormat, ID_FORMAT_BULLETPOINT, settings.darkModePrefix() + "bullet_point", "bullet_point", wxITEM_CHECK);
-          add_menu_item_tr(menuFormat, ID_FORMAT_SYMBOL, settings.darkModePrefix() + "symbol", "symbols", wxITEM_CHECK);
-          add_menu_item_tr(menuFormat, ID_FORMAT_REMINDER, settings.darkModePrefix() + "reminder", "reminder_text", wxITEM_CHECK);
-          menuFormat->AppendSeparator();
-          add_menu_item_tr(menuFormat, ID_INSERT_SYMBOL, settings.darkModePrefix() + "symbol", "insert_symbol");
+wxMenu* CardsPanel::makeCardMenu() const {
+  auto menu = new wxMenu();
+  add_menu_item_tr(menu, ID_CARD_PREV, nullptr, "previous card");
+  add_menu_item_tr(menu, ID_CARD_NEXT, nullptr, "next card");
+  add_menu_item_tr(menu, ID_CARD_SEARCH, nullptr, "search cards");
+  menu->AppendSeparator();
+  addAddItems(menu);
+  if (set && !set->game->add_cards_scripts.empty()) {
+    auto menuScripts = new wxMenu();
+    addScriptItems(menuScripts);
+    add_menu_item_tr(menu, wxID_ANY, "card_add_multiple", "add cards", wxITEM_NORMAL, menuScripts);
+  }
+  auto menuImport = new wxMenu();
+  add_menu_item_tr(menuImport, ID_CARD_ADD_CSV, nullptr, "add card csv");
+  add_menu_item_tr(menuImport, ID_CARD_ADD_JSON, nullptr, "add card json");
+  add_menu_item_tr(menu, wxID_ANY, nullptr, "import cards", wxITEM_NORMAL, menuImport);
+  menu->AppendSeparator();
+  // NOTE: the space prevents wx from making Del an accelerator, otherwise we delete a card when delete is pressed inside the editor
+  add_menu_item(menu, ID_CARD_REMOVE, "card_del", _MENU_("remove card") + _(" "), _HELP_("remove card"));
+  add_menu_item_tr(menu, ID_CARD_LINK, settings.darkModePrefix() + "card_link", "link card");
+  add_menu_item_tr(menu, ID_CARD_AND_LINK_COPY, "card_copy", "copy card and links");
+  add_menu_item_tr(menu, ID_CARD_BULK, "card_modify_multiple", "bulk modify");
+  menu->AppendSeparator();
+  add_menu_item_tr(menu, wxID_ANY, "card_rotate", "orientation", wxITEM_NORMAL, makeRotateMenu());
+  // This probably belongs in the window menu, but there we can't remove the separator once it is added
+  add_menu_item_tr(menu, ID_SELECT_COLUMNS, nullptr, "card_list_columns");
+  return menu;
+}
 
-          toolAddCard = nullptr;
+wxMenu* CardsPanel::makeAddMenu() const {
+  auto menu = new wxMenu();
+  addAddItems(menu);
+  if (set && !set->game->add_cards_scripts.empty()) {
+    menu->AppendSeparator();
+    addScriptItems(menu);
+  }
+  return menu;
+}
+
+wxMenu* CardsPanel::makeRotateMenu() {
+  auto menu = new wxMenu();
+  add_menu_item_tr(menu, ID_CARD_ROTATE_0, "card_rotate_0", "rotate_0", wxITEM_CHECK);
+  add_menu_item_tr(menu, ID_CARD_ROTATE_270, "card_rotate_270", "rotate_270", wxITEM_CHECK);
+  add_menu_item_tr(menu, ID_CARD_ROTATE_180, "card_rotate_180", "rotate_180", wxITEM_CHECK);
+  add_menu_item_tr(menu, ID_CARD_ROTATE_90, "card_rotate_90", "rotate_90", wxITEM_CHECK);
+  return menu;
+}
+
+void CardsPanel::addAddItems(wxMenu* menu) const {
+  add_menu_item_tr(menu, ID_CARD_ADD, "card_add", "add_card");
+  if (has_tokens) add_menu_item_tr(menu, ID_CARD_ADD_TOKEN, "card_add_token", "add token");
+  add_menu_item_tr(menu, ID_CARD_ADD_DOUBLE, "card_add_double", "add_card_double");
+  if (can_look_up_cards(set)) {
+    add_menu_item_tr(menu, ID_CARD_LOOK_UP, settings.darkModePrefix() + "card_look_up", "look up cards");
+    add_menu_item_tr(menu, ID_CARD_ADD_TOKENS_OF, "card_add_token", "add tokens of card");
+  }
+}
+
+void CardsPanel::addScriptItems(wxMenu* menu) const {
+  int id = ID_ADD_CARDS_MENU_MIN;
+  FOR_EACH(script, set->game->add_cards_scripts) {
+    menu->Append(id++, script->name, script->description);
+  }
 }
 
 void CardsPanel::updateCardCounts() {
@@ -244,7 +268,6 @@ void CardsPanel::updateEditorScrollerSize() {
 }
 
 CardsPanel::~CardsPanel() {
-//  settings.card_notes_height = splitter->GetSashPosition();
   // delete menus
   delete menuCard;
   delete menuFormat;
@@ -259,28 +282,26 @@ void CardsPanel::onChangeSet() {
   notes->setSet(set);
   card_list->setSet(set);
   updateLinkScrollerCap();
-  
-  menuCard->Enable(ID_CARD_LOOK_UP, CardLookupWindow::supports(set));
-  // change insertManyCardsMenu. it seems Remove()ing and re-Insert()ing a wxMenuItem into
-  // menuCard mid-list is buggy, so instead empty the submenu and rebuild it
-  {
-    wxMenu* add_cards_menu = insertManyCardsMenu->GetSubMenu();
-    while (add_cards_menu->GetMenuItemCount() > 0) {
-      add_cards_menu->Destroy(add_cards_menu->FindItemByPosition(0));
-    }
-    if (set && set->game && !set->game->add_cards_scripts.empty()) {
-      int id = ID_ADD_CARDS_MENU_MIN;
-      FOR_EACH(script, set->game->add_cards_scripts) {
-        add_cards_menu->Append(id++, script->name, script->description);
-      }
-    }
+
+  rebuildUI();
+}
+
+void CardsPanel::onPackageListChange() {
+  if (set && can_add_tokens(set) != has_tokens) rebuildUI();
+}
+
+void CardsPanel::rebuildUI() {
+  // The things you can add depend on the game
+  has_tokens = can_add_tokens(set);
+  wxToolBar* tb = toolbar;
+  wxMenuBar* mb = tb ? static_cast<wxFrame*>(GetParent())->GetMenuBar() : nullptr;
+  if (tb) {
+    destroyUI(tb, mb);
+    delete_tools_from(tb, first_tool);
   }
-  // also for the toolbar dropdown menu
-  if (toolAddCard) {
-    // Originally this was using the menu directly, but there are compatibility issues apparently.
-    // At this point it might be possible to just store a reference to the toolbar directly instead.
-    toolAddCard->GetToolBar()->SetDropdownMenu(ID_CARD_ADD, makeAddCardsSubmenu(true));
-  }
+  delete menuCard;
+  menuCard = makeCardMenu();
+  if (tb) initUI(tb, mb);
 }
 
 void CardsPanel::updateLinkScrollerCap() {
@@ -297,55 +318,21 @@ void CardsPanel::updateLinkScrollerCap() {
   link_scroller->SetMaxSize(wxSize(box_size.x * LINK_BOX_COLUMNS + scrollbar_width, box_size.y * 2));
 }
 
-wxMenu* CardsPanel::makeAddCardsSubmenu(bool add_single_card_option) {
-  wxMenu* cards_scripts_menu = nullptr;
-  // default item?
-  if (add_single_card_option) {
-    cards_scripts_menu = new wxMenu();
-    add_menu_item_tr(cards_scripts_menu, ID_CARD_ADD, "card_add", "add_card");
-    add_menu_item_tr(cards_scripts_menu, ID_CARD_ADD_DOUBLE, "card_add_double", "add_card_double");
-    if (CardLookupWindow::supports(set)) {
-      add_menu_item(cards_scripts_menu, ID_CARD_LOOK_UP, "card_add_multiple", _MENU_("look up cards"), _HELP_("look up cards"));
-    }
-    cards_scripts_menu->AppendSeparator();
-  }
-  // create menu for add_cards_scripts
-  if (set && set->game && !set->game->add_cards_scripts.empty()) {
-    int id = ID_ADD_CARDS_MENU_MIN;
-    if (!cards_scripts_menu) cards_scripts_menu = new wxMenu();
-    FOR_EACH(cs, set->game->add_cards_scripts) {
-      cards_scripts_menu->Append(id++, cs->name, cs->description);
-    }
-  }
-  return cards_scripts_menu;
-}
-
 // ----------------------------------------------------------------------------- : UI
 
 void CardsPanel::initUI(wxToolBar* tb, wxMenuBar* mb) {
   // Toolbar
-  add_tool_tr(tb, ID_FORMAT_FONT,          settings.darkModePrefix() + "font",          "font",          false, wxITEM_CHECK);
-  add_tool_tr(tb, ID_FORMAT_BOLD,          settings.darkModePrefix() + "bold",          "bold",          false, wxITEM_CHECK);
-  add_tool_tr(tb, ID_FORMAT_ITALIC,        settings.darkModePrefix() + "italic",        "italic",        false, wxITEM_CHECK);
-  add_tool_tr(tb, ID_FORMAT_UNDERLINE,     settings.darkModePrefix() + "underline",     "underline",     false, wxITEM_CHECK);
-  add_tool_tr(tb, ID_FORMAT_STRIKETHROUGH, settings.darkModePrefix() + "strikethrough", "strikethrough", false, wxITEM_CHECK);
-  add_tool_tr(tb, ID_FORMAT_COLOR,                                     "color_text",    "color_text",    false, wxITEM_CHECK);
-  add_tool_tr(tb, ID_FORMAT_BULLETPOINT,   settings.darkModePrefix() + "bullet_point",  "bullet_point",  false, wxITEM_CHECK);
-  add_tool_tr(tb, ID_INSERT_SYMBOL,        settings.darkModePrefix() + "symbol",        "insert_symbol", false);
-  add_tool_tr(tb, ID_FORMAT_REMINDER,      settings.darkModePrefix() + "reminder",      "reminder_text", false, wxITEM_CHECK);
+  toolbar = tb;
+  first_tool = tb->GetToolsCount();
+  add_tool_tr(tb, ID_CARD_ADD, "card_add", "add_card", false, wxITEM_DROPDOWN);
+  tb->SetDropdownMenu(ID_CARD_ADD, makeAddMenu());
+  if (has_tokens) add_tool_tr(tb, ID_CARD_ADD_TOKEN, "card_add_token", "add token");
+  if (can_look_up_cards(set)) add_tool_tr(tb, ID_CARD_LOOK_UP, settings.darkModePrefix() + "card_look_up", "look up cards");
   tb->AddSeparator();
-  toolAddCard = add_tool_tr(tb, ID_CARD_ADD, "card_add", "add_card", false, wxITEM_DROPDOWN);
-  tb->SetDropdownMenu(ID_CARD_ADD, makeAddCardsSubmenu(true));
   add_tool_tr(tb, ID_CARD_REMOVE, "card_del", "remove_card");
   add_tool_tr(tb, ID_CARD_LINK, settings.darkModePrefix() + "card_link", "link_card");
-  tb->AddSeparator();
   add_tool_tr(tb, ID_CARD_ROTATE, "card_rotate", "rotate_card", false, wxITEM_DROPDOWN);
-  auto menuRotate = new wxMenu();
-    add_menu_item_tr(menuRotate, ID_CARD_ROTATE_0, "card_rotate_0", "rotate_0", wxITEM_CHECK);
-    add_menu_item_tr(menuRotate, ID_CARD_ROTATE_270, "card_rotate_270", "rotate_270", wxITEM_CHECK);
-    add_menu_item_tr(menuRotate, ID_CARD_ROTATE_180, "card_rotate_180", "rotate_180", wxITEM_CHECK);
-    add_menu_item_tr(menuRotate, ID_CARD_ROTATE_90, "card_rotate_90", "rotate_90", wxITEM_CHECK);
-  tb->SetDropdownMenu(ID_CARD_ROTATE, menuRotate);
+  tb->SetDropdownMenu(ID_CARD_ROTATE, makeRotateMenu());
   // Filter/search textbox
   tb->AddSeparator();
   assert(!filter);
@@ -356,44 +343,38 @@ void CardsPanel::initUI(wxToolBar* tb, wxMenuBar* mb) {
   updateCardCounts();
   tb->AddControl(counts);
   tb->Realize();
+  format_tools.init(tb, ID_CARD_FILTER);
   // Menus
   mb->Insert(2, menuCard,   _MENU_("cards"));
   mb->Insert(3, menuFormat, _MENU_("format"));
 }
 
 void CardsPanel::destroyUI(wxToolBar* tb, wxMenuBar* mb) {
-  // Toolbar
-  tb->DeleteTool(ID_FORMAT_FONT);
-  tb->DeleteTool(ID_FORMAT_BOLD);
-  tb->DeleteTool(ID_FORMAT_ITALIC);
-  tb->DeleteTool(ID_FORMAT_UNDERLINE);
-  tb->DeleteTool(ID_FORMAT_STRIKETHROUGH);
-  tb->DeleteTool(ID_FORMAT_COLOR);
-  tb->DeleteTool(ID_FORMAT_BULLETPOINT);
-  tb->DeleteTool(ID_INSERT_SYMBOL);
-  tb->DeleteTool(ID_FORMAT_REMINDER);
-  tb->DeleteTool(ID_CARD_ADD);
-  tb->DeleteTool(ID_CARD_REMOVE);
-  tb->DeleteTool(ID_CARD_LINK);
-  tb->DeleteTool(ID_CARD_ROTATE);
-  tb->DeleteTool(ID_CARD_COUNTER);
+  // The window removes the tools, and with them these controls
+  toolbar = nullptr;
+  format_tools.destroy();
   counts = nullptr;
-  // remember the value in the filter control, because the card list remains filtered
-  // the control is destroyed by DeleteTool
+  // the card list remains filtered
   filter_value = filter->getFilterString();
-  tb->DeleteTool(filter->GetId());
   filter = nullptr;
-  // HACK: hardcoded size of rest of toolbar
-  tb->DeleteToolByPos(12); // delete separator
-  tb->DeleteToolByPos(12); // delete separator
-  tb->DeleteToolByPos(12); // delete separator
   // Menus
   mb->Remove(3);
   mb->Remove(2);
-  toolAddCard = nullptr;
+}
+
+DataEditor* CardsPanel::activeEditor() const {
+  int id = focused_control(this);
+  return id == ID_EDITOR ? editor : id == ID_CARD_LINK_EDITOR ? link_editor
+                                                              : nullptr;
+}
+
+void CardsPanel::onIdle(wxIdleEvent& ev) {
+  format_tools.update(activeEditor());
+  ev.Skip();
 }
 
 void CardsPanel::onUpdateUI(wxUpdateUIEvent& ev) {
+  if (FormatTools::onUpdateUI(ev, activeEditor())) return;
   switch (ev.GetId()) {
     case ID_CARD_PREV:        ev.Enable(card_list->canSelectPrevious()); break;
     case ID_CARD_NEXT:        ev.Enable(card_list->canSelectNext());     break;
@@ -406,35 +387,16 @@ void CardsPanel::onUpdateUI(wxUpdateUIEvent& ev) {
       ev.Check(ss.card_angle() == a);
       break;
     }
-    case ID_CARD_ADD_MULT: {
-      wxMenu* add_cards_menu = insertManyCardsMenu->GetSubMenu();
-      ev.Enable(add_cards_menu && add_cards_menu->GetMenuItemCount() > 0);
-      break;
-    }
     case ID_CARD_REMOVE:        ev.Enable(card_list->canDelete());      break;
     case ID_CARD_LINK:          ev.Enable(card_list->canLink());        break;
+    case ID_CARD_ADD_TOKENS_OF: ev.Enable(card_list->canCopy()); break;
     case ID_CARD_AND_LINK_COPY: ev.Enable(card_list->canCopy());        break;
-    case ID_FORMAT_FONT: case ID_FORMAT_BOLD: case ID_FORMAT_ITALIC: case ID_FORMAT_UNDERLINE: case ID_FORMAT_STRIKETHROUGH:
-    case ID_FORMAT_COLOR: case ID_FORMAT_BULLETPOINT: case ID_FORMAT_SYMBOL: case ID_FORMAT_REMINDER: {
-      if (focused_control(this) == ID_EDITOR) {
-        ev.Enable(editor->canFormat(ev.GetId()));
-        ev.Check (editor->hasFormat(ev.GetId()));
-      } else if (focused_control(this) == ID_CARD_LINK_EDITOR) {
-        ev.Enable(link_editor->canFormat(ev.GetId()));
-        ev.Check (link_editor->hasFormat(ev.GetId()));
-      } else {
-        ev.Enable(false);
-        ev.Check(false);
-      }
-      break;
-    }
     case ID_COLLAPSE_NOTES: {
       bool collapse = notes->GetSize().y > 0;
       collapse_notes->loadBitmaps(settings.darkModePrefix() + (collapse ? _("btn_collapse") : _("btn_expand")));
       collapse_notes->SetHelpText(collapse ? _HELP_("collapse notes") : _HELP_("expand notes"));
       break;
     }
-    case ID_INSERT_SYMBOL: ev.Enable(focused_editor->canFormat(ID_INSERT_SYMBOL)); break;
   }
   updateCardCounts();
 }
@@ -460,12 +422,21 @@ void CardsPanel::onCommand(int id) {
       vector<CardP> cards;
       cards.push_back(make_intrusive<Card>(*set->game));
       cards.push_back(make_intrusive<Card>(*set->game));
-      cards[0]->linked_card_1 = cards[1]->uid;
-      cards[1]->linked_card_1 = cards[0]->uid;
-      cards[0]->linked_relation_1 = "Back Face";
-      cards[1]->linked_relation_1 = "Front Face";
+      link_faces(*set, cards[0], cards[1]);
       set->actions.addAction(make_unique<AddCardAction>(ADD, *set, cards));
       editName();
+      break;
+    }
+    case ID_CARD_ADD_TOKEN:
+      if (CardP token = make_token(this, set)) {
+        set->actions.addAction(make_unique<AddCardAction>(ADD, *set, vector<CardP>{token}));
+        editName();
+      }
+      break;
+    case ID_CARD_ADD_TOKENS_OF: {
+      vector<CardP> cards;
+      card_list->getSelection(cards);
+      add_tokens_of_cards(this, set, cards);
       break;
     }
     case ID_CARD_LOOK_UP:
@@ -511,16 +482,6 @@ void CardsPanel::onCommand(int id) {
       card_list->selectColumns();
       break;
     }
-    case ID_FORMAT_FONT: case ID_FORMAT_BOLD: case ID_FORMAT_ITALIC: case ID_FORMAT_UNDERLINE: case ID_FORMAT_STRIKETHROUGH:
-    case ID_FORMAT_COLOR: case ID_FORMAT_BULLETPOINT: case ID_FORMAT_SYMBOL: case ID_FORMAT_REMINDER: {
-      if (focused_control(this) == ID_EDITOR) {
-        editor->doFormat(id);
-      }
-      else if (focused_control(this) == ID_CARD_LINK_EDITOR) {
-        link_editor->doFormat(id);
-      }
-      break;
-    }
     case ID_COLLAPSE_NOTES: {
       bool collapse = notes->GetSize().y > 0;
       if (collapse) {
@@ -543,7 +504,9 @@ void CardsPanel::onCommand(int id) {
       break;
     }
     default: {
-      if (id >= ID_ADD_CARDS_MENU_MIN && id <= ID_ADD_CARDS_MENU_MAX) {
+      if (FormatTools::isFormatCommand(id)) {
+        if (DataEditor* active = activeEditor()) active->doFormat(id);
+      } else if (id >= ID_ADD_CARDS_MENU_MIN && id <= ID_ADD_CARDS_MENU_MAX) {
         // add multiple cards
         if (id - ID_ADD_CARDS_MENU_MIN < set->game->add_cards_scripts.size()) {
           AddCardsScriptP script = set->game->add_cards_scripts.at(id - ID_ADD_CARDS_MENU_MIN);
@@ -622,27 +585,12 @@ void CardsPanel::doSelectAll() {
 // ----------------------------------------------------------------------------- : Resetting
 
 bool CardsPanel::canDefaultReset() const {
-  int id = focused_control(this); if (id == ID_EDITOR) {
-    return editor->canDefaultReset();
-  }
-  else if (id == ID_CARD_LINK_EDITOR) {
-    return link_editor->canDefaultReset();
-  }
-  else {
-    return false;
-  }
+  const DataEditor* active = activeEditor();
+  return active && active->canDefaultReset();
 }
 
 void CardsPanel::doDefaultReset() {
-  int id = focused_control(this); if (id == ID_EDITOR) {
-    return (void)editor->doDefaultReset();
-  }
-  else if (id == ID_CARD_LINK_EDITOR) {
-    return (void)link_editor->doDefaultReset();
-  }
-  else {
-    return (void)false;
-  }
+  if (DataEditor* active = activeEditor()) active->doDefaultReset();
 }
 
 // ----------------------------------------------------------------------------- : Searching
@@ -721,7 +669,6 @@ void CardsPanel::selectCard(const CardP& card) {
 
   updating_card = true;
 
-  //card_list->SetFocus(); // I don't rememeber what bug this was solving, but it is preventing the search dialog from highlighting what it finds, so until I remember, this gets turned off
   card_list->setCard(card);
 
   editor->setCard(card);

@@ -66,8 +66,6 @@ SetWindow::SetWindow(Window* parent, const SetP& set)
     #if USE_SCRIPT_PROFILING
     add_menu_item_tr(menuFile, ID_FILE_PROFILER, nullptr, "show_profiler");
     #endif
-//    menuFile->Append(ID_FILE_INSPECT,          _("Inspect Internal Data..."),  _("Shows a the data in the set using a tree structure"));
-//    menuFile->AppendSeparator();
     add_menu_item_tr(menuFile, ID_FILE_RELOAD, "reload_data", "reload_data");
     menuFile->AppendSeparator();
     add_menu_item_tr(menuFile, ID_FILE_PRINT_PREVIEW, "print_preview", "print_preview");
@@ -104,7 +102,6 @@ SetWindow::SetWindow(Window* parent, const SetP& set)
   menuBar->Append(menuWindow, _MENU_("window"));
   
   auto menuHelp = new wxMenu();
-    //add_menu_item_tr(menuHelp, ID_HELP_INDEX, "help", "index"); // not implemented
     add_menu_item_tr(menuHelp, ID_HELP_WEBSITE, nullptr, "website");
     add_menu_item_tr(menuHelp, ID_HELP_DOCUMENTATION, nullptr, "documentation");
     add_menu_item_tr(menuHelp, ID_HELP_ABOUT, nullptr, "about");
@@ -125,6 +122,7 @@ SetWindow::SetWindow(Window* parent, const SetP& set)
   add_tool_tr(tb, ID_FILE_SAVE, "save", "save_set");
   tb->AddSeparator();
   add_tool_tr(tb, ID_FILE_EXPORT, "export", "export");
+  add_tool_tr(tb, ID_FILE_PRINT, settings.darkModePrefix() + "print", "print");
   tb->AddSeparator();
   add_tool_tr(tb, ID_EDIT_CUT, settings.darkModePrefix() + "cut", "cut");
   add_tool_tr(tb, ID_EDIT_COPY, "copy", "copy");
@@ -134,7 +132,8 @@ SetWindow::SetWindow(Window* parent, const SetP& set)
   add_tool(tb, ID_EDIT_REDO, settings.darkModePrefix() + "redo", {}, _TOOLTIP_1_("redo", {}), _HELP_("redo"));
   tb->AddSeparator();
   tb->Realize();
-  
+  own_tools = tb->GetToolsCount();
+
   // tab bar, sizer
   wxToolBar* tabBar = new wxToolBar(this, ID_TAB_BAR, wxDefaultPosition, wxDefaultSize, wxTB_FLAT | wxNO_BORDER | wxTB_HORIZONTAL | wxTB_HORZ_TEXT | wxTB_NOALIGN);
   tabBar->SetToolBitmapSize(wxSize(18,18));
@@ -173,7 +172,7 @@ SetWindow::SetWindow(Window* parent, const SetP& set)
     // clean up!
     // if we don't destroy the panel we could crash in ~CardsPanel, since it expected
     // its menus to be removed by destroyUI but not deleted.
-    current_panel->destroyUI(GetToolBar(), GetMenuBar());
+    destroyPanelUI();
     set_windows.erase(remove(set_windows.begin(), set_windows.end(), this), set_windows.end());
     throw;
   }
@@ -188,9 +187,9 @@ SetWindow::SetWindow(Window* parent, const SetP& set)
 
 wxMenu* SetWindow::makeExportMenu() {
   auto menuExport = new wxMenu();
-  add_menu_item_tr(menuExport, ID_FILE_EXPORT_HTML, "export_html", "export_html");
   add_menu_item_tr(menuExport, ID_FILE_EXPORT_IMAGE, "export_image", "export_image");
   add_menu_item_tr(menuExport, ID_FILE_EXPORT_IMAGES, "export_images", "export_images");
+  add_menu_item_tr(menuExport, ID_FILE_EXPORT_HTML, "export_html", "export_html");
   return menuExport;
 }
 
@@ -203,7 +202,7 @@ SetWindow::~SetWindow() {
     settings.set_window_height = s.GetHeight();
   }
   // destroy ui of selected panel
-  current_panel->destroyUI(GetToolBar(), GetMenuBar());
+  destroyPanelUI();
   // cleanup (see find stuff)
   delete export_menu;
   // remove from list of set windows
@@ -232,6 +231,11 @@ void SetWindow::addPanel(wxMenu* windowMenu, wxToolBar* tabBar, SetWindowPanel* 
   GetSizer()->Add(panel, 1, wxEXPAND | wxALL, 6);
 }
 
+void SetWindow::destroyPanelUI() {
+  current_panel->destroyUI(GetToolBar(), GetMenuBar());
+  delete_tools_from(GetToolBar(), own_tools);
+}
+
 void SetWindow::selectPanel(int id) {
   SetWindowPanel* toSelect = panels.at(id - ID_WINDOW_MIN);
   if (current_panel == toSelect) {
@@ -244,7 +248,7 @@ void SetWindow::selectPanel(int id) {
     return;
   }
   // destroy & create menus
-  if (current_panel) current_panel->destroyUI(GetToolBar(), GetMenuBar());
+  if (current_panel) destroyPanelUI();
   current_panel = toSelect;
   current_panel->initUI(GetToolBar(), GetMenuBar());
   // show/hide panels and select tabs
@@ -260,32 +264,17 @@ void SetWindow::selectPanel(int id) {
   }
   // fix sizer stuff
   fixMinWindowSize();
+  // the help is for a field on the previous panel
+  SetStatusText(String());
   // select something
   current_panel->SetFocus();
-}
-
-void toolbar_SetToolNormalBitmap(wxToolBar* toolbar, int id, wxBitmap const& bitmap) {
-  #if wxVERSION_NUMBER < 2800
-    // copied from wx2.8.11, tbar95.cpp
-    wxToolBarToolBase* tool = wx_static_cast(wxToolBarToolBase*, toolbar->FindById(id));
-    if (tool) {
-      tool->SetNormalBitmap(bitmap);
-      toolbar->Realize();
-    }
-  #else
-    toolbar->SetToolNormalBitmap(id, bitmap);
-  #endif
 }
 
 void SetWindow::setPanelIcon(SetWindowPanel* panel, wxBitmap const& icon) {
   for (size_t i = 0 ; i < panels.size() ; ++i) {
     if (panels[i] == panel) {
       wxToolBar* tabBar = (wxToolBar*)FindWindow(ID_TAB_BAR);
-      toolbar_SetToolNormalBitmap(tabBar, ID_WINDOW_MIN+(int)i, icon);
-      #if wxVERSION_NUMBER < 2800
-        // This is needed at least in wx2.6, other versions seem not to need it, but maybe they do
-        Layout();
-      #endif
+      tabBar->SetToolNormalBitmap(ID_WINDOW_MIN + (int)i, icon);
       // TODO: this could be done better, wx requires a full new Realize of the toolbar, but on win32 a single message would do
       // if only we could set up the imagelist correctly.
       return;
@@ -332,12 +321,6 @@ void SetWindow::onAction(const Action& action, bool undone) {
       }
     }
   }
-/*  TYPE_CASE_(action, DisplayChangeAction) {
-    // The style changed, maybe also the size of card viewers
-    if (current_panel) current_panel->Layout();
-    fixMinWindowSize();
-  }
-*/
 }
 
 void SetWindow::updateTitle() {
@@ -546,8 +529,6 @@ void SetWindow::onUpdateUI(wxUpdateUIEvent& ev) {
     // windows
     case ID_WINDOW_KEYWORDS: ev.Enable(set->game->has_keywords);  break;
     case ID_WINDOW_RANDOM_PACK: ev.Enable(!set->game->pack_types.empty());  break;
-    // help
-    //case ID_HELP_INDEX     : ev.Enable(false);            break; // not implemented
     // other
     default:
       // items created by the panel, and cut/copy/paste and find/replace
@@ -639,12 +620,6 @@ void SetWindow::onFileSaveAsDirectory(wxCommandEvent&) {
   }
 }
 
-/*
-void SetWindow::onFileInspect(wxCommandEvent&) {
-  var wnd = new TreeGridWindow(&this, set);
-  wnd.show();
-}*/
-
 #if defined(__WXMSW__)
 #include "wx/msw/wrapcctl.h"
 #endif
@@ -706,7 +681,6 @@ void SetWindow::onFileExportHTML(wxCommandEvent&) {
 void SetWindow::onFileCheckUpdates(wxCommandEvent&) {
   if (!askSaveAndContinue()) return;
   (new DownloadsWindow(this))->Show();
-  //Destroy();
 }
 
 #if USE_SCRIPT_PROFILING
@@ -843,12 +817,6 @@ void SetWindow::onWindowSelect(wxCommandEvent& ev) {
 
 // ----------------------------------------------------------------------------- : Window events - menu - help
 
-void SetWindow::onHelpIndex(wxCommandEvent&) {
-  // TODO : context sensitive
-//  HelpWindow* wnd = new HelpWindow(this);
-//  wnd->Show();
-}
-
 void SetWindow::onHelpWebsite(wxCommandEvent&) {
   wxLaunchDefaultBrowser(settings.website_url);
 }
@@ -900,7 +868,6 @@ BEGIN_EVENT_TABLE(SetWindow, wxFrame)
 #if USE_SCRIPT_PROFILING
   EVT_MENU      (ID_FILE_PROFILER,    SetWindow::onFileProfiler)
 #endif
-//  EVT_MENU      (ID_FILE_INSPECT,    SetWindow::onFileInspect)
   EVT_MENU      (ID_FILE_PRINT,      SetWindow::onFilePrint)
   EVT_MENU      (ID_FILE_PRINT_PREVIEW,  SetWindow::onFilePrintPreview)
   EVT_MENU      (ID_FILE_RELOAD,    SetWindow::onFileReload)
@@ -920,7 +887,6 @@ BEGIN_EVENT_TABLE(SetWindow, wxFrame)
   EVT_MENU      (ID_EDIT_PREFERENCES,  SetWindow::onEditPreferences)
   EVT_MENU      (ID_WINDOW_NEW,      SetWindow::onWindowNewWindow)
   EVT_TOOL_RANGE    (ID_WINDOW_MIN, ID_WINDOW_MAX, SetWindow::onWindowSelect)
-  //EVT_MENU      (ID_HELP_INDEX,      SetWindow::onHelpIndex) // not implemented
   EVT_MENU      (ID_HELP_WEBSITE,    SetWindow::onHelpWebsite)
   EVT_MENU      (ID_HELP_DOCUMENTATION, SetWindow::onHelpDocumentation)
   EVT_MENU      (ID_HELP_ABOUT,      SetWindow::onHelpAbout)

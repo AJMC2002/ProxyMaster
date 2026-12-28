@@ -67,9 +67,11 @@ wxMenuItem* add_menu_item_tr(wxMenu*, int id, const char* resource, const String
 
 // toolbars with images loaded from resource
 // resource may be nullptr
-wxToolBarToolBase* add_tool(wxToolBar*, int id, const char* resource, const String& label, const String& tooltip, const String& help, wxItemKind kind = wxITEM_NORMAL);
-// add a tool to a toolbar, translate tooltip and help using locale
-wxToolBarToolBase* add_tool_tr(wxToolBar*, int id, const char* resource, const String& locale_key, bool label = false, wxItemKind kind = wxITEM_NORMAL);
+wxToolBarToolBase* add_tool(wxToolBar*, int id, const char* resource, const String& label, const String& tooltip, const String& help, wxItemKind kind = wxITEM_NORMAL, int pos = wxNOT_FOUND);
+// add a tool to a toolbar, translate tooltip and help using locale. It is added at the end if pos is wxNOT_FOUND
+wxToolBarToolBase* add_tool_tr(wxToolBar*, int id, const char* resource, const String& locale_key, bool label = false, wxItemKind kind = wxITEM_NORMAL, int pos = wxNOT_FOUND);
+// remove everything after the first tools
+void delete_tools_from(wxToolBar*, size_t first);
 
 // ----------------------------------------------------------------------------- : Resource related
 
@@ -117,9 +119,6 @@ void draw_checkbox(const Window* win, DC& dc, const wxRect& rect, bool checked, 
 
 /// Draws a radio button
 void draw_radiobox(const Window* win, DC& dc, const wxRect& rect, bool checked, bool enabled = true);
-
-/// Draws a (fancy) selection rectangle
-void draw_selection_rectangle(Window* win, DC& dc, const wxRect& rect, bool selected = true, bool focused = true, bool hot = false);
 
 /// Enable fancy themed selection rectangle on windows
 void enable_themed_selection_rectangle(Window* win);

@@ -275,6 +275,18 @@ static String find_image(const json::object& object, const char* version = "art_
 static FoundCard convert_card(const json::object& card) {
   FoundCard out;
   out.found = true;
+  out.same_as = from_utf8(get_string(card, "oracle_id"));
+  const json::value* parts = card.if_contains("all_parts");
+  // tokens list themselves, sometimes a different printing
+  if (parts && parts->is_array() && !has_text(get_string(card, "type_line"), "Token")) {
+    for (auto const& p : parts->as_array()) {
+      const json::object& part = p.as_object();
+      // this also lists the card itself, and for tokens the cards that make them
+      bool emblem = has_text(get_string(part, "type_line"), "Emblem");
+      if (!emblem && get_string(part, "component") != "token") continue;
+      if (get_string(part, "id") != get_string(card, "id")) out.tokens.push_back({from_utf8(get_string(part, "id")), emblem});
+    }
+  }
   std::string layout = get_string(card, "layout");
   bool aftermath = array_contains(card, "keywords", "Aftermath");
   const json::value* faces = card.if_contains("card_faces");
@@ -337,30 +349,16 @@ static bool is_name_of(const json::object& card, const String& name) {
   return has_text(simplify_name(get_string(card, "name")), simplify_name(to_utf8(name)).c_str());
 }
 
-bool find_magic_cards(const vector<CardListEntry>& entries, vector<FoundCard>& out, const DownloadProgressCallback& progress) {
-  out.assign(entries.size(), FoundCard());
+/// Look up cards by their exact identifiers, many at the same time. Calls on_found with the position in the list and the card
+static bool find_collection(const json::array& identifiers, const DownloadProgressCallback& progress, const function<void(size_t, const json::object&)>& on_found) {
   DownloadDirectory temp;
   const String filename = temp.path + _("/cards.json");
-  bool first = true;
-  // Look for exact names, many at the same time
-  for (size_t start = 0 ; start < entries.size() ; start += MAX_CARDS_PER_REQUEST) {
-    size_t end = min(entries.size(), start + MAX_CARDS_PER_REQUEST);
-    json::array identifiers;
-    for (size_t i = start ; i < end ; ++i) {
-      json::object identifier;
-      if (!entries[i].set_code.empty() && !entries[i].number.empty()) {
-        identifier["collector_number"] = to_utf8(entries[i].number);
-      } else {
-        identifier["name"] = to_utf8(entries[i].name);
-      }
-      if (!entries[i].set_code.empty()) identifier["set"] = to_utf8(entries[i].set_code);
-      identifiers.push_back(identifier);
-    }
-    if (!first && !wait_for_next_request(progress)) return false;
-    first = false;
+  const String url = String(SCRYFALL_API) + _("/cards/collection");
+  for (size_t start = 0; start < identifiers.size(); start += MAX_CARDS_PER_REQUEST) {
+    size_t end = min(identifiers.size(), start + MAX_CARDS_PER_REQUEST);
+    if (start > 0 && !wait_for_next_request(progress)) return false;
     json::object request;
-    request["identifiers"] = identifiers;
-    String url = String(SCRYFALL_API) + _("/cards/collection");
+    request["identifiers"] = json::array(identifiers.begin() + start, identifiers.begin() + end);
     if (!download_files({{url, filename, -1, from_utf8(json::serialize(request))}}, progress)) return false;
     try {
       json::value answer = json::parse(read_whole_file(filename));
@@ -369,14 +367,51 @@ bool find_magic_cards(const vector<CardListEntry>& entries, vector<FoundCard>& o
       // The cards are in the same order as we asked for them
       size_t next = 0;
       for (size_t i = start ; i < end ; ++i) {
-        if (std::find(missing.begin(), missing.end(), identifiers[i - start]) != missing.end()) continue;
-        const json::object& card = cards.at(next++).as_object();
-        if (is_name_of(card, entries[i].name)) out[i] = convert_card(card);
+        if (std::find(missing.begin(), missing.end(), identifiers[i]) != missing.end()) continue;
+        on_found(i, cards.at(next++).as_object());
       }
     } catch (const std::exception&) {
       throw Error(_("Unexpected answer from ") + url);
     }
   }
+  return true;
+}
+
+bool find_magic_tokens(const vector<FoundCard>& cards, map<String, FoundCard>& out, const DownloadProgressCallback& progress) {
+  json::array identifiers;
+  vector<String> ids;
+  for (auto const& card : cards) {
+    for (auto const& token : card.tokens) {
+      if (out.count(token.id)) continue;
+      out[token.id] = FoundCard();
+      ids.push_back(token.id);
+      json::object identifier;
+      identifier["id"] = to_utf8(token.id);
+      identifiers.push_back(identifier);
+    }
+  }
+  return find_collection(identifiers, progress, [&](size_t i, const json::object& card) { out[ids[i]] = convert_card(card); });
+}
+
+bool find_magic_cards(const vector<CardListEntry>& entries, vector<FoundCard>& out, const DownloadProgressCallback& progress, bool exact_names) {
+  out.assign(entries.size(), FoundCard());
+  json::array identifiers;
+  for (auto const& entry : entries) {
+    json::object identifier;
+    if (!entry.set_code.empty() && !entry.number.empty()) {
+      identifier["collector_number"] = to_utf8(entry.number);
+    } else {
+      identifier["name"] = to_utf8(entry.name);
+    }
+    if (!entry.set_code.empty()) identifier["set"] = to_utf8(entry.set_code);
+    identifiers.push_back(identifier);
+  }
+  if (!find_collection(identifiers, progress, [&](size_t i, const json::object& card) {
+        if (is_name_of(card, entries[i].name)) out[i] = convert_card(card);
+      })) return false;
+  if (exact_names) return true;
+  DownloadDirectory temp;
+  const String filename = temp.path + _("/card.json");
   // Look for the rest one by one, this also finds names with small mistakes
   for (size_t i = 0 ; i < entries.size() ; ++i) {
     if (out[i].found) continue;
@@ -411,18 +446,48 @@ String card_search_url(const String& text) {
   return String(SCRYFALL_API) + _("/cards/search?unique=cards&q=") + query_encode(text);
 }
 
-String card_printings_url(const String& name) {
-  return String(SCRYFALL_API) + _("/cards/search?unique=prints&order=released&include_extras=true&q=") + query_encode(_("!\"") + name + _("\""));
+String token_search_url(const String& text) {
+  // tokens with something else on the back are only combinations of others
+  return String(SCRYFALL_API) + _("/cards/search?unique=cards&include_extras=true&q=") + query_encode(text + _(" (t:token or t:emblem) -layout:double_faced_token"));
 }
 
-vector<String> parse_card_names(const std::string& answer) {
-  vector<String> names;
+static String card_printings_url(const String& query) {
+  return String(SCRYFALL_API) + _("/cards/search?unique=prints&order=released&include_extras=true&q=") + query_encode(query);
+}
+
+/// Describe a token, for example "Bird 1/1 blue, Flying"
+static String describe_token(const json::object& card) {
+  static const char* const COLORS[][2] = {{"W", "white"}, {"U", "blue"}, {"B", "black"}, {"R", "red"}, {"G", "green"}};
+  std::string type = get_string(card, "type_line");
+  String label = from_utf8(get_string(card, "name"));
+  if (!has_text(type, "Creature")) return label;
+  label += _(" ") + from_utf8(get_string(card, "power")) + _("/") + from_utf8(get_string(card, "toughness"));
+  String colors;
+  for (auto const& color : COLORS) {
+    if (array_contains(card, "colors", color[0])) colors += (colors.empty() ? _(" ") : _("-")) + String(color[1]);
+  }
+  label += colors.empty() ? _(" colorless") : colors;
+  if (has_text(type, "Artifact")) label += _(" artifact");
+  if (has_text(type, "Enchantment")) label += _(" enchantment");
+  if (const json::value* keywords = card.if_contains("keywords")) {
+    for (auto const& keyword : keywords->as_array()) label += _(", ") + from_utf8(std::string(keyword.as_string()));
+  }
+  return label;
+}
+
+vector<CardName> parse_card_names(const std::string& answer) {
+  vector<CardName> names;
   try {
     json::value value = json::parse(answer);
     // These are names or complete cards
     for (auto const& item : value.at("data").as_array()) {
-      String name = from_utf8(item.is_string() ? std::string(item.as_string()) : get_string(item.as_object(), "name"));
-      if (!name.empty()) names.push_back(name);
+      CardName card;
+      card.name = card.label = from_utf8(item.is_string() ? std::string(item.as_string()) : get_string(item.as_object(), "name"));
+      if (card.name.empty()) continue;
+      std::string id = item.is_object() ? get_string(item.as_object(), "oracle_id") : std::string();
+      if (item.is_object() && has_text(get_string(item.as_object(), "type_line"), "Token")) card.label = describe_token(item.as_object());
+      card.printings_url = card_printings_url(id.empty() ? _("!\"") + card.name + _("\"") : _("oracleid:") + from_utf8(id));
+      names.push_back(card);
     }
   } catch (const std::exception&) {
     throw Error(_("Unexpected answer from ") + String(SCRYFALL_API));
@@ -445,7 +510,7 @@ static bool is_normal_printing(const json::object& card) {
     !array_contains(card, "frame_effects", "showcase") && !array_contains(card, "frame_effects", "extendedart") && !array_contains(card, "frame_effects", "inverted");
 }
 
-void sort_card_names(vector<String>& names, const String& text) {
+void sort_card_names(vector<CardName>& names, const String& text) {
   auto words_match = [&](const String& name) {
     const String lower = _(" ") + name.Lower();
     wxStringTokenizer words(text.Lower(), _(" "));
@@ -454,9 +519,9 @@ void sort_card_names(vector<String>& names, const String& text) {
     }
     return true;
   };
-  std::stable_partition(names.begin(), names.end(), words_match);
+  std::stable_partition(names.begin(), names.end(), [&](const CardName& card) { return words_match(card.name); });
   // the first name of cards with two names is the most important one
-  std::stable_partition(names.begin(), names.end(), [&](const String& name) { return words_match(name.BeforeFirst(_('/'))); });
+  std::stable_partition(names.begin(), names.end(), [&](const CardName& card) { return words_match(card.name.BeforeFirst(_('/'))); });
 }
 
 vector<CardPrinting> parse_card_printings(const std::string& answer, String& next_url) {

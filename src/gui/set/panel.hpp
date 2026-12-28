@@ -28,15 +28,11 @@ public:
   virtual void onSetChange() {}
   virtual void onPackageListChange() {}
   
-//  // --------------------------------------------------- : Meta information
-//  
-//  virtual String helpFile()    { return _(""); } ///< help file to use when this panel is active
-  
   // --------------------------------------------------- : UI
   
   /// Init extra toolbar items and menus needed for this panel.
   virtual void initUI   (wxToolBar* tb, wxMenuBar* mb) {}
-  /// Destroy the extra items added by initUI.
+  /// Destroy the extra menus added by initUI. The window removes the tools after this
   virtual void destroyUI(wxToolBar* tb, wxMenuBar* mb) {}
   /// Update the UI by enabling/disabling items.
   /** Note: copy/paste and find/replace are not handled here.

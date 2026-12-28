@@ -10,6 +10,7 @@
 
 #include <util/prec.hpp>
 #include <gui/set/panel.hpp>
+#include <gui/format_tools.hpp>
 
 class SetInfoEditor;
 
@@ -42,5 +43,10 @@ protected:
   
 private:
   SetInfoEditor* editor;
+  FormatTools format_tools;
+
+  /// The editor if the user is typing in it, or null
+  DataEditor* activeEditor() const;
+  void onIdle(wxIdleEvent&);
 };
 

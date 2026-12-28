@@ -18,8 +18,6 @@ class GraphControl;
 class FilteredCardList;
 
 // Pick the style here:
-#define USE_DIMENSION_LISTS 1
-#define USE_SEPARATE_DIMENSION_LISTS 0
 
 // ----------------------------------------------------------------------------- : StatsPanel
 
@@ -48,13 +46,7 @@ public:
 private:
   DECLARE_EVENT_TABLE();
   
-  #if USE_SEPARATE_DIMENSION_LISTS
-    StatDimensionList* dimensions[3];
-  #elif USE_DIMENSION_LISTS
     StatDimensionList* dimensions = nullptr;
-  #else
-    StatCategoryList* categories;
-  #endif
   GraphControl*     graph = nullptr;
   FilteredCardList* card_list = nullptr;
   wxMenu*           menuGraph;

@@ -16,6 +16,7 @@ It is a fork of [Magic Set Editor 2](https://github.com/G-e-n-e-v-e-n-s-i-S/Magi
  * Fixed symbol editor: subtract, intersect and difference work on Linux
  * Pick a game at the first start, and its card frames, fonts and spelling dictionary are downloaded for you
  * Look up Magic cards by name or from a decklist, with their text, art and matching card frame
+ * Add tokens and emblems: a blank one, one you search for, or all the ones that your cards make
  * Pick mana symbols from a window with pictures, and drop or paste art right on the card
  * Templates made on Windows also work when they mix up upper and lower case in file names
  * All downloaded fonts work, instead of only the first one
@@ -57,7 +58,7 @@ It needs glibc 2.36 or newer (Debian 12, Ubuntu 24.04, Fedora 37, or newer), GTK
 
  1. The first time, ProxyMaster asks which game you want to make cards for. Select one and press **Download** to get it with a few card frames and the fonts that belong on the cards. There is Magic, Pokémon, Yu-Gi-Oh!, Digimon, Cardfight!! Vanguard, Force of Will, World of Warcraft, Legend of the Five Rings, Star Wars, VS System, Munchkin and Wingspan. More games can be added later.
  2. Most games have more card frames, for Magic there are hundreds, such as showcase, borderless and retro ones. They are in **Manage downloads** in the first window (or **File > Manage Downloads**), in groups below the game. Click on one to see what it looks like. You can download, update or uninstall a whole game, a group, or a single card frame. **Open Folder** shows the files.
- 3. Create a new set and add your cards. To start from existing Magic cards, choose **Cards > Look Up Magic Cards**. Type a part of the name to see the card and choose a printing, or paste a decklist or CSV from Moxfield, Archidekt, MTG Arena, MTGO and most other sites. You can change everything on the cards afterwards.
+ 3. Create a new set and add your cards. To start from existing Magic cards, choose **Cards > Look Up Cards and Tokens**. Type a part of the name to see the card and choose a printing, or paste a decklist or CSV from Moxfield, Archidekt, MTG Arena, MTGO and most other sites. You can change everything on the cards afterwards. **Cards > Add Token** adds a blank token, and **Cards > Add Tokens This Card Makes** finds the tokens and emblems of the selected cards.
  4. Use **File > Print** to print them, or **File > Export** to save images.
 
 When you add more Magic card frames, the fonts that they use are downloaded as well.
