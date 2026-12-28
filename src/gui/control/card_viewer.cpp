@@ -10,6 +10,7 @@
 #include <gui/control/card_viewer.hpp>
 #include <gui/control/image_card_list.hpp>
 #include <gui/set/cards_panel.hpp>
+#include <gui/util.hpp>
 #include <data/stylesheet.hpp>
 #include <data/settings.hpp>
 #include <render/value/viewer.hpp>
@@ -122,9 +123,14 @@ void CardViewer::onPaint(wxPaintEvent&) {
     up_to_date = true;
     full_repaint = true;
     try {
-      draw(dc);
+      const Color window_color = wxSystemSettings::GetColour(wxSYS_COLOUR_3DFACE);
+      if (nativeLook() || getCard()) {
+        draw(dc);
+      } else {
+        // there is no card, a white box would be out of place in a dark theme
+        clearDC(dc, window_color);
+      }
       if (!nativeLook()) {
-        const Color window_color = wxSystemSettings::GetColour(wxSYS_COLOUR_3DFACE);
         color_rounded_corners(dc, wxRect(cs), &window_color);
       }
     } CATCH_ALL_ERRORS(false); // don't show message boxes in onPaint!

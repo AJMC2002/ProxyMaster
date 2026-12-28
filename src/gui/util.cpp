@@ -16,6 +16,9 @@
 #include <wx/mstream.h>
 #include <gfx/gfx.hpp>
 
+#ifdef __WXGTK__
+  #include <gtk/gtk.h>
+#endif
 #if wxUSE_UXTHEME && defined(__WXMSW__)
   #include <wx/msw/uxtheme.h>
   #if defined(HAVE_VSSYM32)
@@ -113,11 +116,11 @@ void clearDC_black(DC& dc) {
   #endif
 }
 
-void draw_checker(RotatedDC& dc, const RealRect& rect) {
+void draw_checker(RotatedDC& dc, const RealRect& rect, bool dark) {
   dc.SetPen(*wxTRANSPARENT_PEN);
-  dc.SetBrush(*wxWHITE_BRUSH);
+  dc.SetBrush(dark ? Color(88, 88, 88) : Color(255, 255, 255));
   dc.DrawRectangle(rect);
-  dc.SetBrush(Color(235,235,235));
+  dc.SetBrush(dark ? Color(104, 104, 104) : Color(235, 235, 235));
   const double checker_size = 10;
   int odd = 0;
   for (double y = 0 ; y < rect.height ; y += checker_size) {
@@ -216,6 +219,10 @@ private:
   wxFileOffset pos = 0; // position taking into account any seeking done.
   size_t last_read = 0;
 };
+
+Color checker_text_color(bool dark) {
+  return dark ? Color(255, 255, 255) : Color(0, 0, 0);
+}
 
 // ----------------------------------------------------------------------------- : Image related
 
@@ -390,6 +397,25 @@ RECT msw_rect(wxRect const& rect, int dl = 0, int dt = 0, int dr = 0, int db=0) 
   return r;
 }
 #endif
+
+void init_system_font() {
+#ifdef __WXGTK__
+  GdkScreen* screen = gdk_screen_get_default();
+  if (!screen) return;
+  GtkCssProvider* css = gtk_css_provider_new();
+  gtk_css_provider_load_from_data(css, "* { font-weight: normal; }", -1, nullptr);
+  gtk_style_context_add_provider_for_screen(screen, GTK_STYLE_PROVIDER(css), GTK_STYLE_PROVIDER_PRIORITY_USER + 1);
+  // wxWidgets remembers this font
+  wxSystemSettings::GetFont(wxSYS_DEFAULT_GUI_FONT);
+  // buttons should still look like the theme wants
+  gtk_style_context_remove_provider_for_screen(screen, GTK_STYLE_PROVIDER(css));
+  g_object_unref(css);
+#endif
+}
+
+Color control_border_color() {
+  return lerp(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW), wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT), 0.3);
+}
 
 // Draw a basic 3D border
 void draw3DBorder(DC& dc, int x1, int y1, int x2, int y2) {

@@ -18,6 +18,7 @@
 #include <data/font.hpp>
 #include <cli/cli_main.hpp>
 #include <cli/text_io_handler.hpp>
+#include <gui/util.hpp>
 #include <gui/welcome_window.hpp>
 #include <gui/packages_window.hpp>
 #include <gui/downloadable_installers.hpp>
@@ -99,6 +100,7 @@ int MSE::OnRun() {
     package_manager.init();
     settings.read();
     SetAppearance((Appearance)settings.dark_mode_type);
+    init_system_font();
     the_locale = Locale::byName(settings.locale);
     nag_about_ascii_version();
 

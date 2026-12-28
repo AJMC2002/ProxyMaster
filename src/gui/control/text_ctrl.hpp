@@ -28,7 +28,7 @@ DECLARE_POINTER_TYPE(FakeTextValue);
  */
 class TextCtrl : public DataEditor {
 public:
-  TextCtrl(Window* parent, int id, bool multi_line, long style = wxBORDER_THEME);
+  TextCtrl(Window* parent, int id, bool multi_line, long style = wxBORDER_NONE);
   ~TextCtrl();
   
   /// Set the value that is being edited
@@ -63,7 +63,8 @@ protected:
   
 private:
   bool multi_line; ///< Multi line text control?
-  
+  static const int margin = 3; ///< Space around the text, includes the border
+
   DECLARE_EVENT_TABLE();
   
   void onSize(wxSizeEvent&);
