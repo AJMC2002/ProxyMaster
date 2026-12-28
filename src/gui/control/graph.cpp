@@ -1025,6 +1025,7 @@ GraphControl::GraphControl(Window* parent, int id)
 void GraphControl::setLayout(GraphType type, bool force) {
   if (!force && graph && type == layout) return;
   GraphDataP data = graph ? graph->getData() : GraphDataP();
+  const int label_height = GetCharHeight() + 6; // below the graph
   switch (type) {
     case GRAPH_TYPE_BAR: {
       intrusive_ptr<GraphContainer> combined(new GraphContainer());
@@ -1032,7 +1033,7 @@ void GraphControl::setLayout(GraphType type, bool force) {
       combined->add(make_intrusive<GraphLabelAxis>(0, HORIZONTAL));
       combined->add(make_intrusive<BarGraph>(0));
       combined->add(make_intrusive<GraphStats>(0, ALIGN_TOP_RIGHT));
-      graph = make_intrusive<GraphWithMargins>(combined, 23,8,7,20);
+      graph = make_intrusive<GraphWithMargins>(combined, 23,8,7,label_height);
       break;
     } case GRAPH_TYPE_PIE: {
       intrusive_ptr<GraphContainer> combined(new GraphContainer());
@@ -1046,21 +1047,21 @@ void GraphControl::setLayout(GraphType type, bool force) {
       combined->add(make_intrusive<GraphLabelAxis>(0, HORIZONTAL));
       combined->add(make_intrusive<BarGraph2D>(0,1));
       combined->add(make_intrusive<GraphLegend>(1, ALIGN_TOP_RIGHT, true));
-      graph = make_intrusive<GraphWithMargins>(combined, 23,8,7,20);
+      graph = make_intrusive<GraphWithMargins>(combined, 23,8,7,label_height);
       break;
     } case GRAPH_TYPE_SCATTER: {
       intrusive_ptr<GraphContainer> combined(new GraphContainer());
       combined->add(make_intrusive<GraphLabelAxis>(0, HORIZONTAL, false, DRAW_LINES_MID));
       combined->add(make_intrusive<GraphLabelAxis>(1, VERTICAL,   false, DRAW_LINES_MID));
       combined->add(make_intrusive<ScatterGraph>(0,1));
-      graph = make_intrusive<GraphWithMargins>(combined, 80,8,7,20);
+      graph = make_intrusive<GraphWithMargins>(combined, 80,8,7,label_height);
       break;
     } case GRAPH_TYPE_SCATTER_PIE: {
       intrusive_ptr<GraphContainer> combined(new GraphContainer());
       combined->add(make_intrusive<GraphLabelAxis>(0, HORIZONTAL, false, DRAW_LINES_MID));
       combined->add(make_intrusive<GraphLabelAxis>(1, VERTICAL,   false, DRAW_LINES_MID));
       combined->add(make_intrusive<ScatterPieGraph>(0,1,2));
-      graph = make_intrusive<GraphWithMargins>(combined, 80,8,7,20);
+      graph = make_intrusive<GraphWithMargins>(combined, 80,8,7,label_height);
       break;
     } default:
       graph = GraphP();

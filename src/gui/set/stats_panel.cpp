@@ -114,9 +114,13 @@ private:
   bool show_empty;
   vector<StatsDimensionP> dimensions; ///< Dimensions, sorted by position_hint
 
-  static const int NAME_COLUMN_WIDTH = 210;
+  static const int NAME_COLUMN_WIDTH = 210; ///< At least
   static const int DIMENSION_COLUMN_WIDTH = 18;
   static const int COLUMN_HEIGHT = 23;
+  static const int NAME_LEFT = 28; ///< Room for the icon
+  
+  /// Make the column with the names wide enough
+  void updateNameWidth();
 
   DECLARE_EVENT_TABLE();
 
@@ -143,6 +147,7 @@ void StatDimensionList::show(const GameP& game) {
   this->game = game;
   dimensions = game->statistics_dimensions;
   stable_sort(dimensions.begin(), dimensions.end(), ComparePositionHint2());
+  updateNameWidth();
   update();
   // select first item
   if (dimension_count > 0) {
@@ -155,13 +160,24 @@ void StatDimensionList::show(const GameP& game) {
   }
 }
 
+void StatDimensionList::updateNameWidth() {
+  int width = NAME_COLUMN_WIDTH;
+  FOR_EACH(dim, dimensions) {
+    width = max(width, NAME_LEFT + GetTextExtent(capitalize(dim->name)).x + 8);
+  }
+  const int change = width - subcolumns[0].size.x;
+  subcolumns[0].size.x = width;
+  for (size_t j = 1 ; j < subcolumns.size() ; ++j) subcolumns[j].offset.x += change;
+  item_size.x += change;
+}
+
 size_t StatDimensionList::itemCount() const {
   return dimensions.size() + show_empty;
 }
 
 void StatDimensionList::drawItem(DC& dc, int x, int y, size_t item) {
   if (show_empty && item == 0) {
-    RealRect rect(RealPoint(x + 24, y), RealSize(item_size.x - 30, item_size.y));
+    RealRect rect(RealPoint(x + NAME_LEFT, y), RealSize(item_size.x - NAME_LEFT - 6, item_size.y));
     String str = _("None");
     dc.SetFont(*wxNORMAL_FONT);
     int w, h;
@@ -191,7 +207,7 @@ void StatDimensionList::drawItem(DC& dc, int x, int y, size_t item) {
     dc.DrawBitmap(dim.icon, x+1, y+1);
   }
   // draw name
-  RealRect rect(RealPoint(x + 24, y), RealSize(item_size.x - 30, item_size.y));
+  RealRect rect(RealPoint(x + NAME_LEFT, y), RealSize(item_size.x - NAME_LEFT - 6, item_size.y));
   String str = capitalize(dim.name);
   dc.SetFont(*wxNORMAL_FONT);
   int w, h;
@@ -261,6 +277,7 @@ void StatsPanel::onChangeSet() {
   if (!isInitialized()) return;
   card_list->setSet(set);
     dimensions->show(set->game);
+  Layout(); // the width of the list depends on the game
   card = CardP();
   onChange();
 }
@@ -455,7 +472,10 @@ public:
 };
 
 void StatsPanel::filterCards() {
-  intrusive_ptr<StatsFilter> filter(new StatsFilter(*graph->getData(), graph->getSelectionIndices()));
+  vector<int> selection = graph->getSelectionIndices();
+  // all cards until you click on something in the graph
+  if (selection.empty()) selection.assign(graph->getData()->axes.size(), -1);
+  intrusive_ptr<StatsFilter> filter(new StatsFilter(*graph->getData(), selection));
   card_list->setFilter(filter);
 }
 
