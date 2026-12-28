@@ -537,7 +537,6 @@ void ConsolePanel::selectCard(const CardP& card) {
 // ----------------------------------------------------------------------------- : UI
 
 void ConsolePanel::initUI(wxToolBar* tb, wxMenuBar* mb) {
-  // Menus
   // focus on entry
   entry->SetFocus();
   
@@ -552,8 +551,6 @@ void ConsolePanel::initUI(wxToolBar* tb, wxMenuBar* mb) {
 }
 
 void ConsolePanel::destroyUI(wxToolBar* tb, wxMenuBar* mb) {
-  // Toolbar
-  tb->DeleteTool(ID_CLEAR_CONSOLE);
   // Menus
   mb->Remove(2);
 

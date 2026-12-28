@@ -22,79 +22,6 @@
 #include <wx/splitter.h>
 
 // ----------------------------------------------------------------------------- : StatCategoryList
-#if !USE_DIMENSION_LISTS
-
-/// A list of fields of which the statistics can be shown
-class StatCategoryList : public GalleryList {
-public:
-  StatCategoryList(Window* parent, int id)
-    : GalleryList(parent, id, wxVERTICAL)
-  {
-    item_size = subcolumns[0].size = wxSize(NAME_COLUMN_WIDTH, COLUMN_HEIGHT);
-  }
-  
-  void show(const GameP&);
-  
-  /// The selected category
-  inline StatsCategory& getSelection() {
-    return *categories.at(subcolumns[0].selection);
-  }
-  
-protected:
-  virtual size_t itemCount() const;
-  virtual void drawItem(DC& dc, int x, int y, size_t item);
-  
-private:
-  GameP game;
-  vector<StatsCategoryP> categories; ///< Categories, sorted by position_hint
-};
-
-struct ComparePositionHint{
-  inline bool operator () (const StatsCategoryP& a, const StatsCategoryP& b) {
-    return a->position_hint < b->position_hint;
-  }
-};
-
-void StatCategoryList::show(const GameP& game) {
-  this->game = game;
-  categories = game->statistics_categories;
-  stable_sort(categories.begin(), categories.end(), ComparePositionHint());
-  update();
-  // select first item
-  subcolumns[0].selection = itemCount() > 0 ? 0 : NO_SELECTION;
-}
-
-size_t StatCategoryList::itemCount() const {
-  return categories.size();
-}
-
-void StatCategoryList::drawItem(DC& dc, int x, int y, size_t item) {
-  StatsCategory& cat = *categories.at(item);
-  // draw icon
-  if (!cat.icon_filename.empty() && !cat.icon.Ok()) {
-    InputStreamP file = game->openIn(cat.icon_filename);
-    Image img(*file);
-    if (img.HasMask()) img.InitAlpha(); // we can't handle masks
-    if (img.Ok()) {
-      cat.icon = Bitmap(resample_preserve_aspect(img, 21, 21));
-    }
-  }
-  if (cat.icon.Ok()) {
-    dc.DrawBitmap(cat.icon, x+1, y+1);
-  }
-  // draw name
-  RealRect rect(RealPoint(x + 24, y), RealSize(item_size.x - 30, item_size.y));
-  String str = capitalize(cat.name);
-  dc.SetFont(*wxNORMAL_FONT);
-  int w, h;
-  dc.GetTextExtent(str, &w, &h);
-  RealSize size = RealSize(w,h);
-  RealPoint pos = align_in_rect(ALIGN_MIDDLE_LEFT, size, rect);
-  dc.DrawText(str, (int)pos.x, (int)pos.y);
-}
-
-// ----------------------------------------------------------------------------- : StatDimensionList
-#else
 
 /// A list of fields of which the statistics can be shown
 class StatDimensionList : public GalleryList {
@@ -289,7 +216,6 @@ void StatDimensionList::drawItem(DC& dc, int x, int y, size_t item) {
   }
 }
 
-#endif
 // ----------------------------------------------------------------------------- : StatsPanel
 
 StatsPanel::StatsPanel(Window* parent, int id)
@@ -303,15 +229,7 @@ StatsPanel::StatsPanel(Window* parent, int id)
 void StatsPanel::initControls() {
   // init controls
   wxSplitterWindow* splitter;
-  #if USE_SEPARATE_DIMENSION_LISTS
-    for (int i = 0 ; i < 3 ; ++i) {
-      dimensions[i] = new StatDimensionList(this, ID_FIELD_LIST, i > 0);
-    }
-  #elif USE_DIMENSION_LISTS
     dimensions = new StatDimensionList(this, ID_FIELD_LIST, false, 3);
-  #else
-    categories = new StatCategoryList(this, ID_FIELD_LIST);
-  #endif
   splitter   = new wxSplitterWindow(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxTAB_TRAVERSAL);
   graph      = new GraphControl    (splitter, wxID_ANY);
   card_list  = new FilteredCardList(splitter, wxID_ANY);
@@ -321,17 +239,7 @@ void StatsPanel::initControls() {
   splitter->SplitHorizontally(graph, card_list, -170);
   // init sizer
   wxSizer* s = new wxBoxSizer(wxHORIZONTAL);
-  #if USE_SEPARATE_DIMENSION_LISTS
-    wxSizer* s2 = new wxBoxSizer(wxVERTICAL);
-      s2->Add(dimensions[0], 1, wxBOTTOM, 2);
-      s2->Add(dimensions[1], 1, wxBOTTOM, 2);
-      s2->Add(dimensions[2], 1);
-      s->Add(s2, 0, wxEXPAND | wxRIGHT, 6);
-  #elif USE_DIMENSION_LISTS
   s->Add(dimensions, 0, wxEXPAND | wxRIGHT, 6);
-  #else
-  s->Add(categories, 0, wxEXPAND | wxRIGHT, 6);
-  #endif
   s->Add(splitter,   1, wxEXPAND);
   SetSizer(s);
   s->SetSizeHints(this);
@@ -352,13 +260,7 @@ StatsPanel::~StatsPanel() {
 void StatsPanel::onChangeSet() {
   if (!isInitialized()) return;
   card_list->setSet(set);
-  #if USE_SEPARATE_DIMENSION_LISTS
-    for (int i = 0 ; i < 3 ; ++i) dimensions[i]->show(set->game);
-  #elif USE_DIMENSION_LISTS
     dimensions->show(set->game);
-  #else
-    categories->show(set->game);
-  #endif
   card = CardP();
   onChange();
 }
@@ -385,7 +287,6 @@ void StatsPanel::initUI   (wxToolBar* tb, wxMenuBar* mb) {
   active = true;
   if (!up_to_date) showCategory();
   // Toolbar
-  #if USE_DIMENSION_LISTS || USE_SEPARATE_DIMENSION_LISTS
     add_tool_tr(tb, ID_GRAPH_PIE, "graph_pie", "pie");
     add_tool_tr(tb, ID_GRAPH_BAR, "graph_bar", "bar");
     add_tool_tr(tb, ID_GRAPH_STACK, "graph_stack", "stack");
@@ -394,20 +295,11 @@ void StatsPanel::initUI   (wxToolBar* tb, wxMenuBar* mb) {
     tb->Realize();
     // Menu
     mb->Insert(2, menuGraph, _MENU_("graph"));
-  #endif
 }
 void StatsPanel::destroyUI(wxToolBar* tb, wxMenuBar* mb) {
   active = false;
-  #if USE_DIMENSION_LISTS || USE_SEPARATE_DIMENSION_LISTS
-    // Toolbar
-    tb->DeleteTool(ID_GRAPH_PIE);
-    tb->DeleteTool(ID_GRAPH_BAR);
-    tb->DeleteTool(ID_GRAPH_STACK);
-    tb->DeleteTool(ID_GRAPH_SCATTER);
-    tb->DeleteTool(ID_GRAPH_SCATTER_PIE);
     // Menus
     mb->Remove(2);
-  #endif
 }
 
 void StatsPanel::onUpdateUI(wxUpdateUIEvent& ev) {
@@ -416,9 +308,6 @@ void StatsPanel::onUpdateUI(wxUpdateUIEvent& ev) {
     case ID_GRAPH_PIE: case ID_GRAPH_BAR: case ID_GRAPH_STACK: case ID_GRAPH_SCATTER: case ID_GRAPH_SCATTER_PIE: {
       GraphType type = (GraphType)(ev.GetId() - ID_GRAPH_PIE);
       ev.Check(graph->getLayout() == type);
-      #if USE_SEPARATE_DIMENSION_LISTS
-        ev.Enable(graph->getDimensionality() == dimensionality(type));
-      #endif
       break;
     }
   }
@@ -452,20 +341,12 @@ void StatsPanel::onChange() {
 void StatsPanel::showCategory(const GraphType* prefer_layout) {
   up_to_date = true;
   // find dimensions and layout
-  #if USE_DIMENSION_LISTS || USE_SEPARATE_DIMENSION_LISTS
     // dimensions
     vector<StatsDimensionP> dims;
-    #if USE_SEPARATE_DIMENSION_LISTS
-      for (int i = 0 ; i < 3 ; ++i) {
-        StatsDimensionP dim = dimensions[i]->getSelection();
-        if (dim) dims.push_back(dim);
-      }
-    #else // USE_DIMENSION_LISTS
       for (size_t i = 0 ; i < dimensions->prefered_dimension_count ; ++i) {
         StatsDimensionP dim = dimensions->getSelection(i);
         if (dim) dims.push_back(dim);
       }
-    #endif
     // layout
     GraphType layout = prefer_layout ? *prefer_layout : graph->getLayout();
     if (dimensionality(layout) != dims.size()) {
@@ -475,15 +356,6 @@ void StatsPanel::showCategory(const GraphType* prefer_layout) {
                                     ? GRAPH_TYPE_SCATTER : GRAPH_TYPE_STACK)
              :                    GRAPH_TYPE_SCATTER_PIE;
     }
-  #else
-    if (!categories->hasSelection()) return
-    StatsCategory& cat = categories->getSelection();
-    // dimensions
-    cat.find_dimensions(set->game->statistics_dimensions);
-    vector<StatsDimensionP>& dims = cat.dimensions;
-    // layout
-    GraphType layout = cat.type;
-  #endif
   // create axes
   GraphDataPre d;
   FOR_EACH(dim, dims) {
@@ -552,14 +424,12 @@ void StatsPanel::showCategory(const GraphType* prefer_layout) {
   filterCards();
 }
 void StatsPanel::showLayout(GraphType layout) {
-  #if USE_DIMENSION_LISTS && !USE_SEPARATE_DIMENSION_LISTS
     // make sure we have the right number of data dimensions
     if (dimensions->prefered_dimension_count != dimensionality(layout)) {
       dimensions->restrictDimensions(dimensionality(layout));
       showCategory(&layout); // full update
       return;
     }
-  #endif
   graph->setLayout(layout);
   graph->Refresh(false);
 }
@@ -595,12 +465,10 @@ BEGIN_EVENT_TABLE(StatsPanel, wxPanel)
   EVT_GRAPH_SELECT(wxID_ANY, StatsPanel::onGraphSelect)
 END_EVENT_TABLE()
 
-#if USE_DIMENSION_LISTS
 BEGIN_EVENT_TABLE(StatDimensionList, GalleryList)
   EVT_MOTION(StatDimensionList::onMotion)
   EVT_LEAVE_WINDOW(StatDimensionList::onMouseLeave)
 END_EVENT_TABLE()
-#endif
 
 // ----------------------------------------------------------------------------- : Selection
 

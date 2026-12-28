@@ -10,6 +10,7 @@
 
 #include <util/prec.hpp>
 #include <gui/set/panel.hpp>
+#include <gui/format_tools.hpp>
 
 class wxSplitterWindow;
 class wxScrolledWindow;
@@ -33,7 +34,8 @@ public:
   ~CardsPanel();
   
   void onChangeSet() override;
-  
+  void onPackageListChange() override;
+
   // --------------------------------------------------- : UI
   
   void initUI   (wxToolBar* tb, wxMenuBar* mb) override;
@@ -140,9 +142,22 @@ private:
   
   // --------------------------------------------------- : Menus & tools
   wxMenu* menuCard, *menuFormat;
-  wxToolBarToolBase* toolAddCard;
-  wxMenuItem* insertManyCardsMenu; // owned my menuCard, but submenu can be changed
-  
-  wxMenu* makeAddCardsSubmenu(bool add_single_card_option);
+  FormatTools format_tools;
+  wxToolBar* toolbar = nullptr;  ///< Only while this panel is shown
+  size_t first_tool = 0;     ///< Position of the first tool of this panel
+  bool has_tokens = false; ///< Can tokens be added to this set?
+
+  /// Make the menu and tools again, because what they contain has changed
+  void rebuildUI();
+  wxMenu* makeCardMenu() const;
+  /// The menu for the button that adds a card
+  wxMenu* makeAddMenu() const;
+  static wxMenu* makeRotateMenu();
+  void addAddItems(wxMenu* menu) const;
+  void addScriptItems(wxMenu* menu) const;
+
+  /// The editor that the user is typing in, or null
+  DataEditor* activeEditor() const;
+  void onIdle(wxIdleEvent&);
 };
 

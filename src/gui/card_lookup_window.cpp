@@ -9,26 +9,20 @@
 #include <util/prec.hpp>
 #include <gui/card_lookup_window.hpp>
 #include <gui/card_search_panel.hpp>
-#include <gui/package_install.hpp>
-#include <gui/packages_window.hpp>
+#include <gui/add_cards.hpp>
 #include <data/action/set.hpp>
 #include <data/card.hpp>
 #include <data/game.hpp>
+#include <data/field/image.hpp>
+#include <data/field/text.hpp>
 #include <data/set.hpp>
 #include <data/settings.hpp>
-#include <data/stylesheet.hpp>
-#include <script/functions/construction_helper.hpp>
 #include <util/download.hpp>
-#include <util/io/package_manager.hpp>
 #include <util/uid.hpp>
 #include <wx/filedlg.h>
 #include <wx/tokenzr.h>
 
 // ----------------------------------------------------------------------------- : CardLookupWindow
-
-bool CardLookupWindow::supports(const SetP& set) {
-  return set && set->game && set->game->name() == _("magic");
-}
 
 CardLookupWindow::CardLookupWindow(Window* parent, const SetP& set)
   : wxDialog(parent, wxID_ANY, _TITLE_("look up cards"), wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER)
@@ -42,6 +36,10 @@ CardLookupWindow::CardLookupWindow(Window* parent, const SetP& set)
   with_images->Enable(settings.allow_image_download);
   all_copies = new wxCheckBox(this, wxID_ANY, _BUTTON_("look up copies"));
   all_copies->SetValue(true);
+  with_tokens = new wxCheckBox(this, wxID_ANY, _BUTTON_("look up tokens"));
+  with_images->SetToolTip(_HELP_("look up images"));
+  all_copies->SetToolTip(_HELP_("look up copies"));
+  with_tokens->SetToolTip(_HELP_("look up tokens"));
   wxSizer* s = new wxBoxSizer(wxVERTICAL);
   wxSizer* s2 = new wxBoxSizer(wxHORIZONTAL);
   s2->Add(search, 1, wxEXPAND | wxRIGHT, 16);
@@ -51,7 +49,8 @@ CardLookupWindow::CardLookupWindow(Window* parent, const SetP& set)
   s3->Add(new wxStaticText(this, wxID_ANY, _LABEL_("look up cards example")), 0, wxBOTTOM, 8);
   s3->Add(open_file, 0, wxBOTTOM, 12);
   s3->Add(with_images, 0, wxBOTTOM, 8);
-  s3->Add(all_copies, 0);
+  s3->Add(all_copies, 0, wxBOTTOM, 8);
+  s3->Add(with_tokens, 0);
   s2->Add(s3, 1, wxEXPAND);
   s->Add(s2, 1, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 12);
   s->Add(new wxStaticText(this, wxID_ANY, _LABEL_("look up cards source")), 0, wxLEFT | wxRIGHT | wxTOP, 12);
@@ -105,77 +104,6 @@ void CardLookupWindow::onOpenFile(wxCommandEvent&) {
   }
 }
 
-bool CardLookupWindow::installFrames(const vector<FoundCard>& found) {
-  vector<String> missing;
-  int count = 0;
-  for (auto const& card : found) {
-    for (auto const& face : card.faces) {
-      Version version;
-      if (face.stylesheet.empty() || package_manager.installedVersion(face.stylesheet, version)) continue;
-      ++count;
-      if (find(missing.begin(), missing.end(), face.stylesheet) == missing.end()) missing.push_back(face.stylesheet);
-    }
-  }
-  if (missing.empty()) return true;
-  int answer = wxMessageBox(_LABEL_1_("look up missing frames", String() << count), _TITLE_("look up cards"),
-                            wxYES_NO | wxCANCEL | wxICON_QUESTION, this);
-  if (answer == wxCANCEL) return false;
-  return answer != wxYES || install_packages(this, missing);
-}
-
-void CardLookupWindow::setImage(Card& card, String field, const Image& img) {
-  ImageValue* value = dynamic_cast<ImageValue*>(get_card_field_container(*set->game, card.data, field, true));
-  if (!value) return;
-  LocalFileName filename = set->newFileName(_("image"), _(".png"));
-  if (!img.SaveFile(set->nameOut(filename), wxBITMAP_TYPE_PNG)) {
-    throw Error(_ERROR_1_("can't write image to set", filename.toStringForKey()));
-  }
-  value->filename = filename;
-}
-
-vector<CardP> CardLookupWindow::makeCards(const FoundCard& found, const map<String,String>& images) {
-  vector<CardP> cards;
-  for (auto const& face : found.faces) {
-    CardP card = make_intrusive<Card>(*set->game);
-    Version version;
-    if (!face.stylesheet.empty() && package_manager.installedVersion(face.stylesheet, version)) {
-      ScriptValueP stylesheet = to_script(face.stylesheet);
-      set_stylesheet_container(*set->game, card, stylesheet, _("stylesheet"), true);
-      if (card->stylesheet) {
-        for (auto const& option : face.styling) {
-          Value* value = get_container(card->styling_data, _("styling"), canonical_name_form(option.first), true);
-          if (!value) continue;
-          ScriptValueP script_value = to_script(option.second);
-          set_container(set.get(), value, _("styling"), script_value, option.first);
-          card->has_styling = true;
-        }
-      }
-    }
-    for (auto const& field : face.fields) {
-      String name = field.first;
-      Value* value = get_card_field_container(*set->game, card->data, name, true);
-      if (!value) continue; // this can be a different version of the template
-      ScriptValueP script_value = to_script(field.second);
-      set_container(set.get(), value, _("card"), script_value, name);
-    }
-    auto image = images.find(face.image_url);
-    if (image != images.end()) {
-      Image img;
-      if (image_load_file(img, image->second) && img.IsOk()) {
-        int split = lround(img.GetWidth() * face.second_image);
-        if (split > 0 && split < img.GetWidth()) {
-          setImage(*card, _("image"),   img.GetSubImage(wxRect(0, 0, split, img.GetHeight())));
-          setImage(*card, _("image 2"), img.GetSubImage(wxRect(split, 0, img.GetWidth() - split, img.GetHeight())));
-        } else {
-          setImage(*card, _("image"), img);
-        }
-      }
-    }
-    cards.push_back(card);
-  }
-  return cards;
-}
-
 /// Did the user not change anything on this card?
 static bool is_unused(const Card& card) {
   if (!card.notes.empty() || card.has_styling) return false;
@@ -189,74 +117,43 @@ static bool is_unused(const Card& card) {
   return true;
 }
 
-/// Link the front and back of a card
-static void link_faces(vector<CardP>& cards) {
-  if (cards.size() != 2) return;
-  cards[0]->linked_card_1 = cards[1]->uid;
-  cards[1]->linked_card_1 = cards[0]->uid;
-  cards[0]->linked_relation_1 = "Back Face";
-  cards[1]->linked_relation_1 = "Front Face";
-}
-
 bool CardLookupWindow::addCards(vector<CardListEntry>& entries, vector<String>& other_printings) {
-  vector<FoundCard> found;
-  unique_ptr<DownloadDirectory> temp;
-  map<String,String> images;
-  {
-    PackagesProgressDialog progress(this, 0, 1);
-    progress.SetTitle(_TITLE_("look up cards"));
-    progress.setOverall(0, _LABEL_1_("looking up cards", String() << entries.size()));
-    bool ok = find_magic_cards(entries, found, [&](long long, long long) {
-      return progress.setDetail(0, -1, _LABEL_("connecting updates"));
-    });
-    progress.finish();
-    if (!ok) return false;
-  }
-  if (!installFrames(found)) return false;
-  if (with_images->GetValue()) {
-    temp = make_unique<DownloadDirectory>();
-    vector<Download> files;
-    for (auto const& card : found) {
-      for (auto const& face : card.faces) {
-        if (face.image_url.empty() || images.count(face.image_url)) continue;
-        String target = temp->path + _("/") + (String() << files.size()) + _(".jpg");
-        images[face.image_url] = target;
-        files.push_back({face.image_url, target});
-      }
-    }
-    PackagesProgressDialog progress(this, 0, 1);
-    progress.SetTitle(_TITLE_("look up cards"));
-    progress.setOverall(0, _LABEL_1_("downloading card images", String() << files.size()));
-    bool ok = download_files(files, [&](long long, long long) {
-      return progress.setDetail(0, -1, _LABEL_("connecting updates"));
-    });
-    progress.finish();
-    if (!ok) return false;
-  }
+  FoundCardMaker maker(this, set);
+  if (!maker.findCards(entries)) return false;
+  if (with_tokens->GetValue() && !maker.findTokens()) return false;
+  if (!maker.prepare(with_images->GetValue())) return false;
   // Add them to the set
   wxBusyCursor wait;
-  vector<CardP> cards;
+  vector<CardP> cards, tokens;
   vector<CardListEntry> not_found;
   for (size_t i = 0 ; i < entries.size() ; ++i) {
-    if (!found[i].found) {
+    const FoundCard& found = maker.found[i];
+    if (!found.found) {
       not_found.push_back(entries[i]);
       continue;
     }
-    if (found[i].other_printing) other_printings.push_back(entries[i].line);
-    vector<CardP> originals = makeCards(found[i], images);
+    if (found.other_printing) other_printings.push_back(entries[i].line);
+    vector<CardP> originals = maker.makeCards(found);
+    const size_t first = cards.size();
+    cards.insert(cards.end(), originals.begin(), originals.end());
     int count = all_copies->GetValue() ? entries[i].count : 1;
-    for (int copy = 0 ; copy < count ; ++copy) {
+    for (int copy = 1; copy < count; ++copy) {
       vector<CardP> copies;
       FOR_EACH(card, originals) {
         // The copies use the same image file
-        CardP new_card = copy == 0 ? card : make_intrusive<Card>(set.get(), card);
-        if (copy > 0) new_card->uid = generate_uid();
-        copies.push_back(new_card);
+        copies.push_back(make_intrusive<Card>(set.get(), card));
+        copies.back()->uid = generate_uid();
       }
-      link_faces(copies);
+      if (copies.size() == 2) {
+        // these were linked to the original
+        for (auto const& card : copies) card->getLinkedUID(0).clear();
+        link_faces(*set, copies[0], copies[1]);
+      }
       cards.insert(cards.end(), copies.begin(), copies.end());
     }
+    maker.makeTokens(found, cards.at(first), tokens);
   }
+  cards.insert(cards.end(), tokens.begin(), tokens.end());
   if (!cards.empty()) {
     // A new set has a single empty card, that would be printed as well
     vector<CardP> empty_cards;

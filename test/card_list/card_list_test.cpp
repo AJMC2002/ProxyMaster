@@ -30,6 +30,7 @@ int main() {
   check("windows line endings", "About\r\nName Example\r\n\r\nDeck\r\n1 Opt\r\n2 Duress\r\n", {"1 Opt", "2 Duress"});
   check("moxfield", "1 Sol Ring (C21) 263 *F*\n1 Lim-D\xC3\xBBl's Vault (ALL) 107 *E* #Tutor #Draw\n1 Arcane Signet (PLST) ELD-331\nSIDEBOARD:\n1 Opt (XLN) 65",
     {"1 Sol Ring (C21) 263", "1 Lim-D\xC3\xBBl's Vault (ALL) 107", "1 Arcane Signet (PLST) ELD-331", "1 Opt (XLN) 65"});
+  check("tokens", "1 Soldier (TM14) 5\n1 Cat Soldier (PLST) TBNG-2\n2 Bird (WC02) G4", {"1 Soldier (TM14) 5", "1 Cat Soldier (PLST) TBNG-2", "2 Bird (WC02) G4"});
   check("moxfield collection", "\"Count\",\"Tradelist Count\",\"Name\",\"Edition\",\"Condition\",\"Language\",\"Foil\",\"Tags\",\"Last Modified\",\"Collector Number\"\r\n"
                                "\"2\",\"0\",\"Atraxa, Praetors' Voice\",\"2x2\",\"Near Mint\",\"English\",\"foil\",\"\",\"2024-01-01\",\"190\"\r\n"
                                "\"1\",\"1\",\"Kongming, \"\"Sleeping Dragon\"\"\",\"cma\",\"Near Mint\",\"English\",\"\",\"\",\"2024-01-01\",\"16\"\r\n",

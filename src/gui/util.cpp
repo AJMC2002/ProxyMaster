@@ -278,29 +278,34 @@ wxMenuItem* add_menu_item_tr(wxMenu* menu, int id, const char* resource, const S
   return item;
 }
 
-wxToolBarToolBase* add_tool(wxToolBar* toolbar, int id, const char* resource, const String& label, const String& tooltip, const String& help, wxItemKind kind) {
+wxToolBarToolBase* add_tool(wxToolBar* toolbar, int id, const char* resource, const String& label, const String& tooltip, const String& help, wxItemKind kind, int pos) {
+  if (pos == wxNOT_FOUND) pos = (int)toolbar->GetToolsCount();
   if (resource) {
     // Note: the bitmap must match the toolbar bitmap size, otherwise disabled and normal bitmap look different
     // if the size doesn't match, we center the image
     auto size = toolbar->GetToolBitmapSize();
     Image bitmap = load_resource_tool_image(resource);
     if (bitmap.GetSize() != size) {
-      wxPoint pos((size.GetWidth() - bitmap.GetWidth()) / 2, (size.GetHeight() - bitmap.GetHeight()) / 2);
-      bitmap.Resize(size, pos);
+      wxPoint offset((size.GetWidth() - bitmap.GetWidth()) / 2, (size.GetHeight() - bitmap.GetHeight()) / 2);
+      bitmap.Resize(size, offset);
     }
     #if defined(__WXGTK__)
       wxBitmap disabled_bitmap = wxNullBitmap; // gtk can produce decent disabled bitmaps by itself
     #else
       Image disabled_bitmap = generate_disabled_image(bitmap);
     #endif
-    return toolbar->AddTool(id, label, bitmap, disabled_bitmap, kind, tooltip, help);
+      return toolbar->InsertTool(pos, id, label, bitmap, disabled_bitmap, kind, tooltip, help);
   } else {
-    return toolbar->AddTool(id, label, wxNullBitmap, wxNullBitmap, kind, tooltip,  help);
+    return toolbar->InsertTool(pos, id, label, wxNullBitmap, wxNullBitmap, kind, tooltip, help);
   }
 }
 
-wxToolBarToolBase* add_tool_tr(wxToolBar* toolbar, int id, const char* resource, const String& locale_key, bool label, wxItemKind kind) {
-  return add_tool(toolbar, id, resource, label ? tr(LOCALE_CAT_TOOL,locale_key) : String(), tr(LOCALE_CAT_TOOLTIP, locale_key), tr(LOCALE_CAT_HELP, locale_key), kind);
+wxToolBarToolBase* add_tool_tr(wxToolBar* toolbar, int id, const char* resource, const String& locale_key, bool label, wxItemKind kind, int pos) {
+  return add_tool(toolbar, id, resource, label ? tr(LOCALE_CAT_TOOL, locale_key) : String(), tr(LOCALE_CAT_TOOLTIP, locale_key), tr(LOCALE_CAT_HELP, locale_key), kind, pos);
+}
+
+void delete_tools_from(wxToolBar* toolbar, size_t first) {
+  while (toolbar->GetToolsCount() > first) toolbar->DeleteToolByPos(toolbar->GetToolsCount() - 1);
 }
 
 // ----------------------------------------------------------------------------- : Resource related
@@ -550,33 +555,13 @@ void draw_radiobox(const Window* win, DC& dc, const wxRect& rect, bool checked, 
     // so use rounded rectangles instead
     dc.SetPen(wxSystemSettings::GetColour(enabled ? wxSYS_COLOUR_WINDOWTEXT: wxSYS_COLOUR_GRAYTEXT));
     dc.SetBrush(*wxTRANSPARENT_BRUSH);
-    //dc.DrawEllipse(rect.x, rect.y, rect.width, rect.height);
     dc.DrawRoundedRectangle(rect.x, rect.y, rect.width, rect.height, rect.width*0.5-1);
     if (checked) {
       dc.SetBrush(wxSystemSettings::GetColour(enabled ? wxSYS_COLOUR_WINDOWTEXT: wxSYS_COLOUR_GRAYTEXT));
       dc.SetPen(*wxTRANSPARENT_PEN);
-      //dc.DrawEllipse(rect.x+2,rect.y+2,rect.width-4,rect.height-4);
       dc.DrawRoundedRectangle(rect.x+3, rect.y+3, rect.width-6, rect.height-6, rect.width*0.5-4);
     }
   }
-}
-
-void draw_selection_rectangle(Window* win, DC& dc, const wxRect& rect, bool selected, bool focused, bool hot) {
-  #if wxUSE_UXTHEME && defined(__WXMSW__)
-    HTHEME hTheme = (HTHEME)::OpenThemeData(GetHwndOf(win), VSCLASS_LISTVIEW);
-    if (hTheme) {
-      RECT r = msw_rect(rect);
-      ::DrawThemeBackground(
-        hTheme,
-        (HDC)dc.GetHDC(),
-        LVP_LISTITEM,
-        hot&&selected ? LISS_HOTSELECTED : hot ? LISS_HOT :selected&&focused ? LISS_SELECTED : selected ? LISS_SELECTEDNOTFOCUS : LISS_NORMAL,
-        &r,
-        NULL
-      );
-      return;
-    }
-  #endif
 }
 
 void enable_themed_selection_rectangle(Window* win) {
