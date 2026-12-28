@@ -847,7 +847,10 @@ void CardListBase::onContextMenu(wxContextMenuEvent&) {
     add_menu_item_tr(&m, ID_CARD_ADD, "card_add", "add card");
     if (can_add_tokens(set)) add_menu_item_tr(&m, ID_CARD_ADD_TOKEN, "card_add_token", "add token");
     add_menu_item_tr(&m, ID_CARD_ADD_DOUBLE, "card_add_double", "add card double");
-    if (can_look_up_cards(set)) add_menu_item_tr(&m, ID_CARD_ADD_TOKENS_OF, "card_add_token", "add tokens of card");
+    if (can_look_up_cards(set)) {
+      add_menu_item_tr(&m, ID_CARD_LOOK_UP, settings.darkModePrefix() + "card_look_up", "look up cards");
+      add_menu_item_tr(&m, ID_CARD_ADD_TOKENS_OF, "card_add_token", "add tokens of card");
+    }
     m.AppendSeparator();
     add_menu_item_tr(&m, ID_CARD_REMOVE, "card_del", "remove card");
     add_menu_item_tr(&m, ID_CARD_LINK, settings.darkModePrefix() + "card_link", "link card");
