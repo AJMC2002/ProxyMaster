@@ -15,11 +15,13 @@
 #include <gui/util.hpp>
 #include <util/window_id.hpp>
 #include <data/set.hpp>
+#include <data/settings.hpp>
 #include <data/game.hpp>
 #include <data/card.hpp>
 #include <data/stylesheet.hpp>
 #include <data/action/set.hpp>
 #include <data/action/value.hpp>
+#include <wx/tglbtn.h>
 
 // ----------------------------------------------------------------------------- : StylePanel : initialization
 
@@ -53,7 +55,16 @@ void StylePanel::initControls() {
   // use_custom_options and editor are created as children of the wxStaticBoxSizer otherwise they may be drawn underneath it
   use_custom_options = new wxCheckBox(styling_box, ID_STYLE_USE_CUSTOM, _BUTTON_("use custom styling options"));
   editor = new StylingEditor(styling_box, ID_EDITOR, wxNO_BORDER);
-  s4->Add(use_custom_options, 0, wxEXPAND | wxALL, 4);
+  option_filter = new FilterCtrl(styling_box, ID_STYLE_OPTION_FILTER, _LABEL_("search styling options"), _HELP_("search styling options"));
+  option_filter->clearFilter();
+  wxSizer* s5 = new wxBoxSizer(wxHORIZONTAL);
+  s5->Add(option_filter, 0, wxALIGN_CENTER_VERTICAL);
+  all_options = new wxToggleButton(styling_box, wxID_ANY, _BUTTON_("more styling options"));
+  all_options->SetToolTip(_HELP_("more styling options"));
+  all_options->Bind(wxEVT_TOGGLEBUTTON, [this](wxCommandEvent&) { editor->showAll(all_options->GetValue()); });
+  s5->Add(all_options, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, 8);
+  s5->Add(use_custom_options, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, 12);
+  s4->Add(s5, 0, wxEXPAND | wxALL, 4);
   s4->Add(editor, 2, wxEXPAND, 0);
   s2->Add(s4, 1, wxEXPAND);
   s->Add(s2, 1, wxEXPAND, 8);
@@ -88,8 +99,20 @@ void StylePanel::updateListSize() {
   list_size_already_initialized = true;
 }
 
+wxSize StylePanel::minimumSize() const {
+  wxSize size = SetWindowPanel::minimumSize();
+  if (isInitialized() && settings.card_fit_window) {
+    // the card gets smaller when there is less room
+    const wxSize card_size = preview->GetBestSize();
+    size.x -= max(0, card_size.x - 300);
+    size.y  = max(min(size.y, 400), GetSizer()->GetItem(1)->GetMinSize().y);
+  }
+  return size;
+}
+
 bool StylePanel::Layout() {
   updateListSize();
+  if (isInitialized() && set) preview->setZoom(settings.card_fit_window ? fit_zoom(*preview, wxSize(GetClientSize().x * 2 / 5, GetClientSize().y)) : 0);
   return SetWindowPanel::Layout();
 }
 
@@ -162,6 +185,10 @@ void StylePanel::onStylesheetFilterUpdate(wxCommandEvent&) {
   onFilterChange();
 }
 
+void StylePanel::onOptionFilterUpdate(wxCommandEvent&) {
+  editor->setOptionFilter(option_filter->getFilterString());
+}
+
 // ----------------------------------------------------------------------------- : Selection
 
 CardP StylePanel::selectedCard() const {
@@ -229,6 +256,7 @@ void StylePanel::onUseCustom(wxCommandEvent&) {
 BEGIN_EVENT_TABLE(StylePanel, wxPanel)
   EVT_GALLERY_SELECT(wxID_ANY,             StylePanel::onStyleSelect)
   EVT_COMMAND_RANGE(ID_STYLESHEET_FILTER, ID_STYLESHEET_FILTER, wxEVT_COMMAND_TEXT_UPDATED, StylePanel::onStylesheetFilterUpdate)
+  EVT_COMMAND_RANGE(ID_STYLE_OPTION_FILTER, ID_STYLE_OPTION_FILTER, wxEVT_COMMAND_TEXT_UPDATED, StylePanel::onOptionFilterUpdate)
   EVT_BUTTON        (ID_STYLE_USE_FOR_ALL, StylePanel::onUseForAll)
   EVT_CHECKBOX      (ID_STYLE_USE_CUSTOM,  StylePanel::onUseCustom)
 END_EVENT_TABLE()

@@ -36,16 +36,52 @@ wxSize CardViewer::DoGetBestSize() const {
   wxSize ws = GetSize(), cs = GetClientSize();
   if (set) {
     if (!stylesheet) stylesheet = set->stylesheet;
-    StyleSheetSettings& ss = settings.stylesheetSettingsFor(*stylesheet);
-    double dpi_factor = stylesheet->card_dpi <= 150.0 ? 1.0 : 150.0 / stylesheet->card_dpi;
-    double width = stylesheet->card_width * dpi_factor * ss.card_zoom();
-    double height = stylesheet->card_height * dpi_factor * ss.card_zoom();
-    double link_factor = GetId() == ID_CARD_LINK_VIEWER ? (height * 0.5 - 41.0) / height : GetId() == ID_CARD_LINK_EDITOR ? (height * 0.96 - 41.0) / height : 1.0; // Subtract 41 pixels for the link title
-    wxSize size(int(link_factor * width), int(link_factor * height));
-    if (is_sideways(deg_to_rad(ss.card_angle()))) swap(size.x, size.y);
-    return size + ws - cs;
+    return cardSize(getZoom()) + ws - cs;
   }
   return cs;
+}
+
+/// The size of cards doesn't depend on the resolution of their images
+static double dpi_factor(const StyleSheet& stylesheet) {
+  return stylesheet.card_dpi <= 150.0 ? 1.0 : 150.0 / stylesheet.card_dpi;
+}
+
+/// Linked cards are shown smaller, height is that of the selected card
+static double link_factor(int id, double height) {
+  const double title_height = 41.0;
+  return id == ID_CARD_LINK_VIEWER ? (height * 0.5  - title_height) / height
+       : id == ID_CARD_LINK_EDITOR ? (height * 0.96 - title_height) / height
+       :                             1.0;
+}
+
+wxSize CardViewer::cardSize(double zoom) const {
+  if (!set) return wxSize(0, 0);
+  if (!stylesheet) stylesheet = set->stylesheet;
+  const double scale = dpi_factor(*stylesheet) * zoom;
+  const double link = link_factor(GetId(), stylesheet->card_height * scale);
+  wxSize size(int(link * stylesheet->card_width * scale), int(link * stylesheet->card_height * scale));
+  if (is_sideways(deg_to_rad(settings.stylesheetSettingsFor(*stylesheet).card_angle()))) swap(size.x, size.y);
+  return size;
+}
+
+double fit_zoom(const CardViewer& viewer, const wxSize& room) {
+  const double min_zoom = 0.5, max_zoom = 1.6;
+  const double step = 0.05; // drawing a card in a new size is slow, so don't do that for each pixel
+  const wxSize size = viewer.cardSize(1.0);
+  if (size.x <= 0 || size.y <= 0) return 1.0;
+  const double zoom = min(room.x / (double)size.x, room.y / (double)size.y);
+  return max(min_zoom, min(max_zoom, floor(zoom / step) * step));
+}
+
+double CardViewer::getZoom() const {
+  return own_zoom > 0 ? own_zoom : settings.stylesheetSettingsFor(*stylesheet).card_zoom();
+}
+
+void CardViewer::setZoom(double zoom) {
+  if (almost_equal(zoom, own_zoom)) return;
+  own_zoom = zoom;
+  InvalidateBestSize();
+  redraw(true);
 }
 
 void CardViewer::redraw(const ValueViewer& v, bool force) {
@@ -207,10 +243,8 @@ Rotation CardViewer::getRotation() const {
   StyleSheetSettings& ss = settings.stylesheetSettingsFor(*stylesheet);
   int dx = CanScroll(wxHORIZONTAL) ? GetScrollPos(wxHORIZONTAL) : 0;
   int dy = CanScroll(wxVERTICAL) ? GetScrollPos(wxVERTICAL) : 0;
-  double dpi_factor = stylesheet->card_dpi <= 150.0 ? 1.0 : 150.0 / stylesheet->card_dpi;
-  double height = stylesheet->card_height * dpi_factor * ss.card_zoom();
-  double link_factor = GetId() == ID_CARD_LINK_VIEWER ? (height * 0.5 - 41.0) / height : GetId() == ID_CARD_LINK_EDITOR ? (height * 0.96 - 41.0) / height : 1.0; // Subtract 41 pixels for the link title
-  return Rotation(deg_to_rad(ss.card_angle()), stylesheet->getCardRect().move(-dx,-dy,0,0), link_factor * dpi_factor * ss.card_zoom(), 1.0, ROTATION_ATTACH_TOP_LEFT);
+  const double scale = dpi_factor(*stylesheet) * getZoom();
+  return Rotation(deg_to_rad(ss.card_angle()), stylesheet->getCardRect().move(-dx,-dy,0,0), link_factor(GetId(), stylesheet->card_height * scale) * scale, 1.0, ROTATION_ATTACH_TOP_LEFT);
 }
 
 // ----------------------------------------------------------------------------- : Event table

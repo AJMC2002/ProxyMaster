@@ -51,7 +51,7 @@ public:
 private:
   DECLARE_EVENT_TABLE();
   
-  wxCheckBox* high_quality, *borders, *draw_editing, *spellcheck_enabled, *hide_back_faces;
+  wxCheckBox* high_quality, *borders, *draw_editing, *spellcheck_enabled, *hide_back_faces, *fit_window;
   
   wxComboBox* zoom;
   int zoom_int;
@@ -214,6 +214,7 @@ DisplayPreferencesPage::DisplayPreferencesPage(Window* parent)
   draw_editing       = new wxCheckBox(this, wxID_ANY, _BUTTON_("show editing hints"));
   spellcheck_enabled = new wxCheckBox(this, wxID_ANY, _BUTTON_("spellcheck enabled"));
   hide_back_faces    = new wxCheckBox(this, wxID_ANY, _BUTTON_("hide back faces"));
+  fit_window         = new wxCheckBox(this, wxID_ANY, _BUTTON_("fit card to window"));
   zoom               = new wxComboBox(this, ID_ZOOM);
 
   // set values
@@ -222,6 +223,9 @@ DisplayPreferencesPage::DisplayPreferencesPage(Window* parent)
   draw_editing->      SetValue( settings.default_stylesheet_settings.card_draw_editing());
   spellcheck_enabled->SetValue( settings.default_stylesheet_settings.card_spellcheck_enabled());
   hide_back_faces->   SetValue( settings.default_stylesheet_settings.list_hide_back_faces());
+  fit_window->SetValue(settings.card_fit_window);
+  zoom->Enable(!settings.card_fit_window);
+  fit_window->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent&) { zoom->Enable(!fit_window->GetValue()); });
   zoom_int = static_cast<int>(  settings.default_stylesheet_settings.card_zoom() * 100);
   zoom->SetValue(String::Format(_("%d%%"),zoom_int));
   for (int i : Settings::scale_choices) {
@@ -235,6 +239,7 @@ DisplayPreferencesPage::DisplayPreferencesPage(Window* parent)
   s2->Add(borders,            0, wxEXPAND | wxALL, 4);
   s2->Add(draw_editing,       0, wxEXPAND | wxALL, 4);
   s2->Add(spellcheck_enabled, 0, wxEXPAND | wxALL, 4);
+  s2->Add(fit_window,         0, wxEXPAND | wxALL, 4);
   wxSizer* s3 = new wxBoxSizer(wxHORIZONTAL);
   s3->Add(new wxStaticText(this, wxID_ANY, _LABEL_("zoom")),             0, wxALL & ~wxLEFT,  4);
   s3->AddSpacer(2);
@@ -255,6 +260,7 @@ void DisplayPreferencesPage::store() {
   settings.default_stylesheet_settings.card_spellcheck_enabled = spellcheck_enabled->GetValue();
   settings.default_stylesheet_settings.list_hide_back_faces    = hide_back_faces->GetValue();
 
+  settings.card_fit_window = fit_window->GetValue();
   updateZoom();
   settings.default_stylesheet_settings.card_zoom   = zoom_int / 100.0;
 }

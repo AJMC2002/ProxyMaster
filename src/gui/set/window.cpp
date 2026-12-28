@@ -337,7 +337,7 @@ void SetWindow::updateTitle() {
 
 void SetWindow::fixMinWindowSize() {
   if (!current_panel) return;
-  current_panel->SetMinSize(current_panel->GetSizer()->GetMinSize());
+  current_panel->SetMinSize(current_panel->minimumSize());
   Layout();
   current_panel->Layout();
   wxSize s  = GetSizer()->GetMinSize();
@@ -798,6 +798,7 @@ void SetWindow::onEditPreferences(wxCommandEvent&) {
     // render settings may have changed, notify all windows since some settings are global
     FOR_EACH(w, set_windows) {
       w->set->actions.tellListeners(GlobalDisplayChangeAction(), true);
+      w->fixMinWindowSize(); // the size of the card may have changed
     }
   }
 }

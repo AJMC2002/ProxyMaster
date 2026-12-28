@@ -14,7 +14,10 @@
 #include <data/export_template.hpp>
 #include <data/field/multiple_choice.hpp>
 #include <data/field/text.hpp>
+#include <data/field/information.hpp>
 #include <data/settings.hpp>
+#include <wx/renderer.h>
+#include <wx/tokenzr.h>
 
 // ----------------------------------------------------------------------------- : NativeLookEditor
 
@@ -41,10 +44,18 @@ void NativeLookEditor::drawViewer(RotatedDC& dc, ValueViewer& v) {
     // draw label
     dc.SetFont(*wxNORMAL_FONT);
     dc.SetTextForeground(wxSystemSettings::GetColour(wxSYS_COLOUR_BTNTEXT));
-    dc.DrawText(v.getField()->caption.get(), RealPoint(margin - v.bounding_box.x, 1));
+    dc.DrawText(wxControl::Ellipsize(v.getField()->caption.get(), dc.getDC(), wxELLIPSIZE_END, max(1, (int)labelWidth(v))), labelPosition(v));
   }
   // draw viewer
   v.draw(dc);
+}
+
+RealPoint NativeLookEditor::labelPosition(const ValueViewer& v) const {
+  return RealPoint(margin - v.bounding_box.x, 1);
+}
+
+double NativeLookEditor::labelWidth(const ValueViewer&) const {
+  return label_width;
 }
 
 /// Fields don't get wider than what is useful for what you type in them
@@ -67,6 +78,7 @@ void NativeLookEditor::resizeViewers() {
     wxClientDC dc(this);
     dc.SetFont(*wxNORMAL_FONT);
     FOR_EACH(v, viewers) {
+      if (v->hidden) continue;
       ValueEditor* e = v->getEditor();
       if (!e || e->drawLabel()) {
         // width of the label string
@@ -81,9 +93,11 @@ void NativeLookEditor::resizeViewers() {
   FOR_EACH(v, viewers) {
     StyleP s = v->getStyle();
     ValueEditor* e = v->getEditor();
+    if (e) e->onShow(!v->hidden);
+    if (v->hidden) continue;
     const bool has_box = !e || e->drawLabel();
     const int box_padding = has_box ? padding : 0;
-    v->bounding_box.x = margin + (has_box ? label_width : 0) + box_padding;
+    v->bounding_box.x = margin + (has_box ? label_width : headerIndent()) + box_padding;
     v->bounding_box.y = y + box_padding;
     v->bounding_box.width = w - v->bounding_box.x - margin - box_padding;
     if (has_box) v->bounding_box.width = min(v->bounding_box.width, max_box_width(*v->getField()));
@@ -91,19 +105,21 @@ void NativeLookEditor::resizeViewers() {
     if (e) e->determineSize();
     y += v->bounding_box.height + 2 * box_padding + vspace;
   }
-  y = y - vspace + margin;
-  SetVirtualSize(w, (int)y);
+  updateScrollbar((int)(y - vspace + margin));
+}
+
+void NativeLookEditor::updateScrollbar(int height) {
+  const wxSize size = GetClientSize();
+  SetVirtualSize(size.x, height);
   if (CanScroll(wxVERTICAL)) {
-    SetScrollbar(wxVERTICAL, cached_scroll, h, (int)y);
+    cached_scroll = max(0, min(cached_scroll, height - size.y));
+    SetScrollbar(wxVERTICAL, cached_scroll, size.y, height);
   }
 }
 
 void NativeLookEditor::onInit() {
   DataEditor::onInit();
-  // Give viewers a chance to show/hide controls (scrollbar) when selecting other editors
-  FOR_EACH_EDITOR {
-    e->onShow(true);
-  }
+  // this also shows/hides the controls (scrollbar) of the viewers
   resizeViewers();
 }
 
@@ -174,7 +190,7 @@ void NativeLookEditor::scrollTo(int direction, int pos) {
       // move child controls
       FOR_EACH(v, viewers) {
         ValueEditor* e = v->getEditor();
-        if (e) e->determineSize();
+        if (e && !v->hidden) e->determineSize();
       }
     }
     // redraw
@@ -226,6 +242,105 @@ void StylingEditor::showCard(const CardP& card) {
 void StylingEditor::onChangeSet() {
   showStylesheet(set->stylesheet);
 }
+
+static bool is_header(const ValueViewer& v) {
+  return dynamic_cast<const InfoField*>(v.getField().get());
+}
+
+void StylingEditor::onInit() {
+  // The text fields are for fine tuning, put them below the other options of the section
+  auto header = [](const ValueViewerP& v) { return is_header(*v); };
+  auto is_choice = [](const ValueViewerP& v) { return !dynamic_cast<const TextField*>(v->getField().get()); };
+  for (auto begin = viewers.begin(); begin != viewers.end(); ) {
+    auto end = find_if(begin, viewers.end(), header);
+    stable_partition(begin, end, is_choice);
+    begin = end == viewers.end() ? end : end + 1;
+  }
+  NativeLookEditor::onInit();
+}
+
+void StylingEditor::setOptionFilter(const String& filter) {
+  filter_words.clear();
+  wxStringTokenizer words(filter.Lower(), _(" "));
+  while (words.HasMoreTokens()) filter_words.push_back(words.GetNextToken());
+  resizeViewers();
+  redraw(true);
+}
+
+void StylingEditor::showAll(bool new_all) {
+  all = new_all;
+  resizeViewers();
+  redraw(true);
+}
+
+/// Text fields without a header are for fine tuning, don't bother people with those until they use one
+static bool is_fine_tuning(const ValueViewer& v) {
+  auto value = dynamic_cast<const TextValue*>(v.getValue().get());
+  return value && value->value().empty();
+}
+
+bool StylingEditor::matchesFilter(const Field& field) const {
+  String text = field.caption.get() + _(" ") + field.description.get();
+  if (auto choice = dynamic_cast<const ChoiceField*>(&field)) {
+    for (int i = 0; i < choice->choices->lastId(); ++i) text += _(" ") + choice->choices->choiceName(i);
+  }
+  text.MakeLower();
+  return all_of(filter_words.begin(), filter_words.end(), [&](const String& word) { return text.Contains(word); });
+}
+
+void StylingEditor::updateHidden() {
+  ValueViewer* header = nullptr;
+  FOR_EACH(v, viewers) {
+    if (is_header(*v)) {
+      header = v.get();
+      v->hidden = true; // unless there is something in this section
+    } else if (!filter_words.empty()) {
+      v->hidden = !matchesFilter(*v->getField());
+      if (header && !v->hidden) header->hidden = false;
+    } else {
+      v->hidden = header ? !open_sections.count(header->getField()->name) : !all && is_fine_tuning(*v);
+      if (header) header->hidden = false;
+    }
+  }
+  if (current_viewer && current_viewer->hidden) select(nullptr);
+}
+
+void StylingEditor::resizeViewers() {
+  updateHidden();
+  NativeLookEditor::resizeViewers();
+}
+
+int StylingEditor::headerIndent() const {
+  return GetCharHeight() + 4; // room for the arrow
+}
+
+void StylingEditor::drawViewer(RotatedDC& dc, ValueViewer& v) {
+  NativeLookEditor::drawViewer(dc, v);
+  if (is_header(v) && shouldDraw(v)) {
+    const int size = GetCharHeight();
+    const wxRect box = dc.getExternalRect();
+    const bool open = !filter_words.empty() || open_sections.count(v.getField()->name);
+    wxRendererNative::Get().DrawTreeItemButton(this, dc.getDC(), wxRect(box.x - size - 4, box.GetBottom() - size - 2, size, size), open ? wxCONTROL_EXPANDED : 0);
+  }
+}
+
+void StylingEditor::onLeftDown(wxMouseEvent& ev) {
+  const RealPoint pos = getRotation().trInv(RealPoint(ev.GetX(), ev.GetY()));
+  FOR_EACH(v, viewers) {
+    if (is_header(*v) && v->isVisible() && filter_words.empty() && pos.y >= v->bounding_box.top() && pos.y < v->bounding_box.bottom()) {
+      const String& name = v->getField()->name;
+      if (!open_sections.erase(name)) open_sections.insert(name);
+      resizeViewers();
+      redraw(true);
+      return;
+    }
+  }
+  ev.Skip();
+}
+
+BEGIN_EVENT_TABLE(StylingEditor, NativeLookEditor)
+  EVT_LEFT_DOWN(StylingEditor::onLeftDown)
+END_EVENT_TABLE()
 
 // ----------------------------------------------------------------------------- : ExportOptionsEditor
 

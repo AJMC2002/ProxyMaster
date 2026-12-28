@@ -39,7 +39,8 @@ RealRect ValueViewer::boundingBoxBorder() const {
   return bounding_box.grow(nativeLook() ? NATIVE_BOX_PADDING + 1 : 1);
 }
 bool ValueViewer::isVisible() const {
-  return getStyle()->visible
+  return !hidden
+    && getStyle()->visible
     && bounding_box.width > 0
     && bounding_box.height > 0
     && fabs(bounding_box.x) < 100000

@@ -44,6 +44,11 @@ public:
 
   bool AcceptsFocus() const override { return false; }
   
+  /// Use this zoom instead of the one from the settings, 0 to use the settings
+  void setZoom(double zoom);
+  /// Size of the current card on the screen, for the given zoom
+  wxSize cardSize(double zoom) const;
+  
 protected:
   /// Return the desired size of control
   wxSize DoGetBestSize() const override;
@@ -58,6 +63,10 @@ protected:
   
 private:
   DECLARE_EVENT_TABLE();
+
+  /// Zoom factor to use for the current card
+  double getZoom() const;
+  double own_zoom = 0;    ///< See setZoom
 
   void onPaint(wxPaintEvent&);
 
@@ -75,4 +84,7 @@ private:
   class OverdrawDC;
   class OverdrawDC_aux;
 };
+
+/// The zoom with which a card fits in the given room, but not so large that the pictures get very blurry
+double fit_zoom(const CardViewer& viewer, const wxSize& room);
 

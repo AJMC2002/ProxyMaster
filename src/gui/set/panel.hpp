@@ -84,6 +84,9 @@ public:
 
   virtual bool isUpdating() const { return false; }
 
+  /// Smallest size in which everything still fits
+  virtual wxSize minimumSize() const { return GetSizer()->GetMinSize(); }
+
 protected:
   /// Have any controls been created?
   bool isInitialized() const;

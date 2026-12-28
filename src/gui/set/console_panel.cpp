@@ -257,7 +257,8 @@ private:
       draw(dc, *msg);
     }
     if (messages.empty()) {
-      // Say something about no messages?
+      dc.SetTextForeground(wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT));
+      dc.DrawLabel(_LABEL_("console empty"), wxRect(GetClientSize()).Deflate(8));
     }
   }
   

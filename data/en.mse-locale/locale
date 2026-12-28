@@ -271,6 +271,10 @@ help:
 
 	# new set window
 	search game list control:			Filter the game list. Use - to exclude games. Use field: to search in a specific field. Use quotes for literal search. Separate multiple queries with a space.
+	search styling options:				Type a word to only show the frame options that contain it.
+	more styling options:				Also show the options for fine tuning, such as offsets and font sizes.
+	more card choices:					Show or hide the other choices on this card.
+	change card frame:					Choose another frame for this card, and change the options of the frame.
 	search stylesheet list control:		Filter the stylesheet list. Use - to exclude styles. Use field: to search in a specific field. Use quotes for literal search. Separate multiple queries with a space.
 
 	# card select / image export
@@ -550,7 +554,13 @@ label:
 		If you make a copy of the keyword your copy will take precedence.
 
 	# style panel
-	styling options:					Styling options
+	styling options:					Frame options
+	search styling options:				Find an option
+
+	# console panel
+	console empty:
+		Messages about problems appear here.
+		You can also type a script below to see its result, for example: set.title
 
 	# random pack panel
 	pack selection:						Pack selection
@@ -611,6 +621,7 @@ label:
 	# preferences dialog
 	language:							Language
 	windows:							Open sets
+	text size:							Text size
 	dark mode:							Dark Mode
 	dark mode system:					Use system setting
 	dark mode no:						Light mode
@@ -621,7 +632,6 @@ label:
 	zoom:								&Zoom:
 	import:								Import
 	export:								Export
-	text size:							Text size
 	clipboard:							Clipboard
 	scale:								Use the following scale:
 	use export scale:					Use Export Scale
@@ -898,10 +908,13 @@ button:
 	# cards panel
 	unlink:								Unlink
 	link select:						Select
+	more card choices:					More choices
+	change card frame:					Change frame
 
 	# style panel
 	use for all cards:					Use for &all cards
-	use custom styling options:			Options &specific to this card
+	more styling options:				More options
+	use custom styling options:			Use these options for this card &only
 
 	# set info panel
 	edit symbol:						Edit
@@ -931,7 +944,8 @@ button:
 	select:								&Select...
 	browse:								&Browse...
 	high quality:						&High quality rendering
-	show lines:							Show &lines around fields
+	show lines:							Show &lines around fields while pointing at the card
+	fit card to window:					Make the card as large as &fits in the window
 	show editing hints:					Show boxes and hints for &editing
 	rotation export:
 		Use the card preview
