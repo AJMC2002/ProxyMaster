@@ -81,7 +81,7 @@ AutoReplaceList::AutoReplaceList(Window* parent, int id, const Game& game)
   // Add columns
   InsertColumn(0, _(""),                   wxLIST_FORMAT_LEFT,    0); // dummy, prevent the image from taking up space
   InsertColumn(1, _LABEL_("auto match"),   wxLIST_FORMAT_LEFT,  100);
-  InsertColumn(2, _LABEL_("auto replace"), wxLIST_FORMAT_LEFT,  200);
+  InsertColumn(2, _LABEL_("auto replace"), wxLIST_FORMAT_LEFT,  400);
   // grey for disabled items
   item_attr.SetTextColour(lerp(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW),
                                wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT),0.5));
@@ -102,7 +102,7 @@ void AutoReplaceList::removeSelected() {
       items.erase(items.begin() + i);
       // select next
       refreshList();
-      selectItem(items.empty() ? VoidP() : static_pointer_cast<IntrusivePtrVirtualBase>(items[min(i, items.size())]),
+      selectItem(items.empty() ? VoidP() : static_pointer_cast<IntrusivePtrVirtualBase>(items[min(i, items.size() - 1)]),
                  true, true);
       return;
     }
@@ -156,7 +156,7 @@ wxListItemAttr* AutoReplaceList::OnGetItemAttr(long pos) const {
 // ----------------------------------------------------------------------------- : AutoReplaceWindow
 
 AutoReplaceWindow::AutoReplaceWindow(Window* parent, const Game& game)
-  : wxDialog(parent, wxID_ANY, _TITLE_("auto replaces"))
+  : wxDialog(parent, wxID_ANY, _TITLE_("auto replaces"), wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER)
   , in_event(false)
 {
   // Create controls
@@ -202,7 +202,7 @@ AutoReplaceWindow::AutoReplaceWindow(Window* parent, const Game& game)
   SetSizer(s);
   s->SetSizeHints(this);
   // Set default size
-  SetSize(350, 450);
+  SetSize(560, 600);
   // initialize values
   use_auto_replace->SetValue(list->gs.use_auto_replace);
   enable();
@@ -278,9 +278,9 @@ void AutoReplaceWindow::refreshItem() {
 
 void AutoReplaceWindow::updateItem() {
   if (in_event) return;
-  in_event = true;
   AutoReplaceP ar = list->getSelected();
   if (!ar) return;
+  in_event = true;
   ar->match      = match->GetValue();
   ar->replace    = replace->GetValue();
   ar->enabled    = enabled->GetValue();
