@@ -13,6 +13,7 @@
 #include <gui/control/filter_ctrl.hpp>
 
 class CardViewer;
+class wxToggleButton;
 class PackageList;
 class StylingEditor;
 
@@ -45,6 +46,7 @@ public:
   
   // --------------------------------------------------- : Selection
   
+  wxSize minimumSize() const override;
   CardP selectedCard() const override;
   void selectCard(const CardP& card) override;
   
@@ -57,6 +59,8 @@ private:
   wxButton*      use_for_all = nullptr;
   wxCheckBox*    use_custom_options = nullptr;
   FilterCtrl* stylesheet_filter = nullptr;
+  FilterCtrl* option_filter = nullptr;
+  wxToggleButton* all_options = nullptr;
   String stylesheet_filter_value;
   CardP          card;    ///< Card we are working on
   bool list_size_already_initialized = false;
@@ -66,6 +70,7 @@ private:
   void onUseCustom(wxCommandEvent&);
 
   void onStylesheetFilterUpdate(wxCommandEvent&);
+  void onOptionFilterUpdate(wxCommandEvent&);
 
   /// Determine the best size for the list of stylesheets based on available space
   void updateListSize();

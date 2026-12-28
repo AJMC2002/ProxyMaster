@@ -79,6 +79,7 @@ public:
 public:
   DataViewer& parent; ///< Our parent object
   RealRect bounding_box; ///< The bounding box of this viewer. Corresponds to styleP->getExternalRect(), except for native look editor
+  bool hidden = false;   ///< Is this viewer left out? For example because it is not in the search results
 protected:
   ValueP valueP; ///< The value we are currently viewing
   
