@@ -101,7 +101,7 @@ DropDownList& MultipleChoiceValueEditor::initDropDown() {
 
 void MultipleChoiceValueEditor::determineSize(bool force_fit) {
   if (!nativeLook()) return;
-  double h = 18;
+  double h = 18, text_width = 0;
   if (style().render_style & RENDER_TEXT) {
     wxClientDC dc(&editor());
     dc.SetFont(style().font.toWxFont(1.0));
@@ -112,20 +112,30 @@ void MultipleChoiceValueEditor::determineSize(bool force_fit) {
       wxCoord w, th;
       dc.GetTextExtent(text, &w, &th);
       h = max(h, (double)th);
+      text_width = max(text_width, (double)w);
     }
   }
   item_height = h + 4; // some space between the checkboxes
   int item_count = field().choices->lastId();
-  bounding_box.height = item_count * item_height;
+  rows = item_count;
+  if (style().render_style & RENDER_CHECKLIST) {
+    // Long lists get multiple columns, if there is room for them. The size of images is not known here
+    const int MIN_ROWS = 6;
+    column_width = style().render_style & RENDER_IMAGE ? bounding_box.width : item_height + text_width + 24;
+    int columns = max(1, min((item_count + MIN_ROWS - 1) / MIN_ROWS, (int)(bounding_box.width / column_width + 0.01)));
+    rows = (item_count + columns - 1) / columns;
+    bounding_box.width = columns * column_width;
+  }
+  bounding_box.height = rows * item_height;
 }
 
 bool MultipleChoiceValueEditor::onLeftDown(const RealPoint& pos, wxMouseEvent& ev) {
   // find item under cursor
   if (style().render_style & RENDER_CHECKLIST) {
-    // TODO: determine actual item height
     if (item_height == 0) item_height = 16;
     
     int id = (int)(pos.y / item_height);
+    if (rows > 0) id = pos.y < 0 || id >= rows ? -1 : id + rows * (int)(pos.x / column_width);
     int end = field().choices->lastId();
     if (id >= 0 && id < end) {
       toggle(id);

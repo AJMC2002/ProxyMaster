@@ -42,6 +42,10 @@ void MultipleChoiceValueViewer::draw(RotatedDC& dc) {
       String choice = field().choices->choiceName(i);
       bool active = select_it != selected.end() && *select_it == choice;
       if (active) select_it++;
+      if (rows > 0) {
+        const int column = i / rows, row = i % rows;
+        pos = RealPoint(column * column_width, row * item_height);
+      }
       drawChoice(dc, pos, choice, active);
     }
   } else if (style().render_style & RENDER_LIST) {

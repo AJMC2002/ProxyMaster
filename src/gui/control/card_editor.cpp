@@ -403,10 +403,11 @@ void DataEditor::updateStatusText() {
 }
 
 void DataEditor::updateToolTip() {
-  if (nativeLook()) return; // there are labels
   String tip;
   if (hovered_viewer && !viewerIsCurrent(hovered_viewer)) { // don't cover what the user is editing
-    tip = hovered_viewer->getField()->description.get();
+    const Field& field = *hovered_viewer->getField();
+    tip = field.description.get();
+    if (nativeLook() && tip == field.caption.get()) tip.clear(); // that is already next to it
     ValueEditor* e = hovered_viewer->getEditor();
     String hint = e ? e->hint() : String();
     if (!tip.empty() && !hint.empty()) tip += _("\n");
