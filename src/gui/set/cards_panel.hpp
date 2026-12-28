@@ -103,6 +103,7 @@ private:
   wxSplitterWindow*      splitter;
   DataEditor*            editor, *link_editor, *focused_editor;
   CardLookEditor*        look_editor;      ///< The colors and other choices of the selected card
+  wxButton*              look_style;       ///< Go to the frames of the card
   wxToggleButton*        look_all;         ///< Show all choices in the look_editor?
   wxSizer*               look_sizer;       ///< look_editor and the buttons below it
   FilteredImageCardList* card_list;

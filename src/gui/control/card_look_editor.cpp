@@ -14,6 +14,7 @@
 #include <data/card.hpp>
 #include <data/stylesheet.hpp>
 #include <data/action/set.hpp>
+#include <data/action/value.hpp>
 #include <data/field/choice.hpp>
 #include <data/field/color.hpp>
 
@@ -49,7 +50,11 @@ vector<FieldP> CardLookEditor::chooseFields() {
 }
 
 void CardLookEditor::showCard(const CardP& new_card) {
-  if (!set || !new_card) return;
+  if (!set) return;
+  if (!new_card) {
+    clear();
+    return;
+  }
   const StyleSheetP new_stylesheet = set->stylesheetForP(new_card);
   const bool same_stylesheet = stylesheet == new_stylesheet;
   card = new_card;
@@ -85,7 +90,18 @@ void CardLookEditor::showAll(bool new_all) {
   showCard(card);
 }
 
+void CardLookEditor::updateFields() {
+  update_pending = false;
+  if (!set || !card || chooseFields() == fields) return;
+  showCard(card);
+  GetParent()->Layout();
+}
+
 void CardLookEditor::onChangeSet() {
+  clear();
+}
+
+void CardLookEditor::clear() {
   card = CardP();
   stylesheet = StyleSheetP();
   viewers.clear();
@@ -101,6 +117,13 @@ void CardLookEditor::onAction(const Action& action, bool undone) {
     return;
   }
   NativeLookEditor::onAction(action, undone);
+  TYPE_CASE(action, ValueAction) {
+    // not now, because the action can come from one of our own editors
+    if (action.card == card.get() && !update_pending) {
+      update_pending = true;
+      CallAfter(&CardLookEditor::updateFields);
+    }
+  }
 }
 
 // ----------------------------------------------------------------------------- : Layout
@@ -130,11 +153,12 @@ wxSize CardLookEditor::DoGetBestSize() const {
 
 void CardLookEditor::resizeViewers() {
   const double column_width = (GetClientSize().x + GAP) / (double)COLUMNS;
-  size_t i = 0;
+  int i = 0;
   FOR_EACH(v, viewers) {
+    const int row = i / COLUMNS;
     v->bounding_box = RealRect(
       (i % COLUMNS) * column_width + PADDING,
-      (i / COLUMNS + 1) * rowHeight() - GAP - PADDING - boxHeight(),
+      (row + 1) * rowHeight() - GAP - PADDING - boxHeight(),
       column_width - GAP - 2 * PADDING,
       boxHeight());
     if (ValueEditor* e = v->getEditor()) e->determineSize();

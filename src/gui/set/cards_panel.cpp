@@ -69,11 +69,11 @@ CardsPanel::CardsPanel(Window* parent, int id)
     // GTK is still busy with the button, moving things now doesn't always work
     CallAfter([this] { Layout(); });
   });
-  wxButton* look_style = new wxButton(this, ID_CARD_LOOK_STYLE, _BUTTON_("change card frame"));
+  look_style      = new wxButton(this, ID_CARD_LOOK_STYLE, _BUTTON_("change card frame"));
   look_style->SetToolTip(_HELP_("change card frame"));
   look_style->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
     // not directly, because this panel gets hidden
-    wxQueueEvent(GetParent(), new wxCommandEvent(wxEVT_MENU, ID_WINDOW_STYLE));
+    wxPostEvent(GetParent(), wxCommandEvent(wxEVT_MENU, ID_WINDOW_STYLE));
   });
   splitter        = new wxSplitterWindow(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxTAB_TRAVERSAL);
   card_list       = new FilteredImageCardList(splitter, ID_CARD_LIST);
@@ -234,7 +234,7 @@ void CardsPanel::updateCardCounts() {
     filtered_back_cards_count = back;
     total_cards_count = total;
 
-    String selected_string = selected > 1 ?            _TOOL_1_("card counts selecteds", wxString::Format(wxT("%i"), selected)) :
+    String selected_string = selected != 1 ?           _TOOL_1_("card counts selecteds", wxString::Format(wxT("%i"), selected)) :
                                                        _TOOL_("card counts selected");
     String filtered_string = filtered > 1 ? _(", ") + _TOOL_1_("card counts hiddens", wxString::Format(wxT("%i"), filtered)) : filtered > 0 ? _(", ") + _TOOL_("card counts hidden")
                                                                                                                                             : _("");
@@ -276,6 +276,7 @@ bool CardsPanel::notesCollapsed() const {
 bool CardsPanel::Layout() {
   if (updating_card) return false;
   updateCardZoom();
+  updateLinkScrollerCap();
   updateEditorScrollerSize();
   updateNotesPosition();
   return SetWindowPanel::Layout();
@@ -731,9 +732,11 @@ void CardsPanel::selectCard(const CardP& card) {
   card_list->setCard(card);
 
   editor->setCard(card);
+  editor_scroller->Show((bool)card); // there is no card after deleting all of them
   editor->InvalidateBestSize();
   look_editor->showCard(card);
-  look_sizer->Show(look_all, look_editor->hasMore() || look_all->GetValue(), true);
+  look_sizer->Show(look_style, (bool)card, true);
+  look_sizer->Show(look_all, card && (look_editor->hasMore() || look_all->GetValue()), true);
   updateCardZoom();
   vector<pair<CardP, String>> linked_cards = card ? card->getLinkedCards(*set) : vector<pair<CardP, String>>();
   int count = (int)linked_cards.size();
