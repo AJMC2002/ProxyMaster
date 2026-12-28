@@ -30,7 +30,7 @@ void PackageManager::init() {
   local.init(true);
   global.init(false);
   if (!(local.valid() || global.valid()))
-    throw Error(_("The MSE data files can not be found, there should be a directory called 'data' with these files. ")
+    throw Error(_("The ProxyMaster data files can not be found, there should be a directory called 'data' with these files. ")
                 _("The expected place to find it in was either ") + wxStandardPaths::Get().GetDataDir() + _(" or ") +
                 wxStandardPaths::Get().GetUserDataDir());
 #ifndef __WXMSW__

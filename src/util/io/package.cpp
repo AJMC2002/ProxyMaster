@@ -578,7 +578,7 @@ void Package::saveToZipfile(const String& saveAs, bool remove_unused, bool is_co
           _("Unable to save to\n'") + saveAs + _("'\n") +
           _("The existing backup file\n'") + bakFile + _("'\n") +
           _("could not be accessed, likely because it is in use by another program\n") +
-          _("(for example another MSE instance, a virus scanner, cloud sync, etc...).\n\n") +
+          _("(for example another ProxyMaster window, a virus scanner, cloud sync, etc...).\n\n") +
           _("Your changes have not been lost, but the save did not complete.\n") +
           _("Please try saving to a different file name (use 'Save As').\n\n") +
           _("System error: ") + wxSysErrorMsg(wxSysErrorCode())
@@ -593,7 +593,7 @@ void Package::saveToZipfile(const String& saveAs, bool remove_unused, bool is_co
         throw PackageError(
           _("Unable to save to\n'") + saveAs + _("'\n") +
           _("The existing file could not be replaced, likely because it is in use by another program\n") +
-          _("(for example another MSE instance, a virus scanner, cloud sync, etc...).\n\n") +
+          _("(for example another ProxyMaster window, a virus scanner, cloud sync, etc...).\n\n") +
           _("Your changes have not been lost, but the save did not complete.\n") +
           _("Please try saving to a different file name (use 'Save As').\n\n") +
           _("System error: ") + wxSysErrorMsg(wxSysErrorCode())
@@ -610,7 +610,7 @@ void Package::saveToZipfile(const String& saveAs, bool remove_unused, bool is_co
         throw PackageError(
           _("Unable to save to\n'") + saveAs + _("'\n") +
           _("The new file could not be put in place, likely because it is in use by another program\n") +
-          _("(for example another MSE instance, a virus scanner, cloud sync, etc...).\n\n") +
+          _("(for example another ProxyMaster window, a virus scanner, cloud sync, etc...).\n\n") +
           _("Your changes have not been lost, but the save did not complete.\n") +
           _("Please try saving to a different file name (use 'Save As').\n\n") +
           _("System error: ") + wxSysErrorMsg(wxSysErrorCode())
@@ -621,7 +621,7 @@ void Package::saveToZipfile(const String& saveAs, bool remove_unused, bool is_co
         throw PackageError(
           _("Something went wrong while saving to\n'") + saveAs + _("'\n") +
           _("The destination path is unavailable, likely because it is in use by another program\n") +
-          _("(for example another MSE instance, a virus scanner, cloud sync, etc...).\n\n") +
+          _("(for example another ProxyMaster window, a virus scanner, cloud sync, etc...).\n\n") +
           _("The previous version of the file could not be restored either, so there is currently no file at that location.\n\n") +
           _("Your changes have NOT been lost: a complete, up to date copy has been saved to\n'") + tempFile + _("'\n") +
           _("You can rename that file to\n'") + saveAs + _("'\n") +
