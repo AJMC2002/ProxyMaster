@@ -104,6 +104,13 @@ public:
     for (int time = 0; time < max_milliseconds && busy(); time += 30) wxMilliSleep(30);
   }
 
+  /// Remove the files of downloaded installers.
+  /** Our destructor would also do that, but it runs after wxWidgets is cleaned up, and then using files crashes. */
+  inline void unload() {
+    if (busy()) return;
+    for (auto const& installer : installers) installer->unload();
+  }
+
   /// Show a dialog to inform the user that updates are available (if there are any)
   /// Call check_updates first. Call this function from an onIdle loop
   inline void show_update_dialog(Window* set_window) {
