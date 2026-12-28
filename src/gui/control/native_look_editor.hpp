@@ -41,6 +41,8 @@ protected:
   virtual double labelWidth(const ValueViewer& v) const;
   /// Set the height of everything together, call this after resizing the viewers
   void updateScrollbar(int height);
+  /// Move the child controls of the viewers to the current scroll position
+  void moveControls();
   /// Space before the text of section headers
   virtual int headerIndent() const { return 0; }
   
