@@ -326,11 +326,11 @@ void StatsPanel::initControls() {
       s2->Add(dimensions[0], 1, wxBOTTOM, 2);
       s2->Add(dimensions[1], 1, wxBOTTOM, 2);
       s2->Add(dimensions[2], 1);
-    s->Add(s2, 0, wxEXPAND | wxRIGHT, 2);
+      s->Add(s2, 0, wxEXPAND | wxRIGHT, 6);
   #elif USE_DIMENSION_LISTS
-    s->Add(dimensions, 0, wxEXPAND | wxRIGHT, 2);
+  s->Add(dimensions, 0, wxEXPAND | wxRIGHT, 6);
   #else
-    s->Add(categories, 0, wxEXPAND | wxRIGHT, 2);
+  s->Add(categories, 0, wxEXPAND | wxRIGHT, 6);
   #endif
   s->Add(splitter,   1, wxEXPAND);
   SetSizer(s);

@@ -179,7 +179,7 @@ void DropDownWordList::setWords(const WordListWordP& words2) {
     }
   }
   // size of items
-  icon_size.width = has_checkboxes ? 16 : 0;
+  icon_size.width = icon_size.height = has_checkboxes ? 16 : 0;
   item_size.height = max(16., item_size.height);
 }
 void DropDownWordList::addWordsFromScript(const WordListWordP& w) {

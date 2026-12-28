@@ -28,18 +28,18 @@ Rotation NativeLookEditor::getRotation() const {
 
 void NativeLookEditor::draw(DC& dc) {
   RotatedDC rdc(dc, getRotation(), QUALITY_LOW);
-  DataViewer::draw(rdc, wxSystemSettings::GetColour(wxSYS_COLOUR_3DFACE));
+  DataViewer::draw(rdc, window_background_color());
 }
 void NativeLookEditor::drawViewer(RotatedDC& dc, ValueViewer& v) {
   if (!shouldDraw(v)) return;
   ValueEditor* e = v.getEditor();
   if (!e || e->drawLabel()) {
     // draw control border and box
-    draw_control_box(this, dc.getDC(), dc.getExternalRect().grow(1), current_editor == e, e != nullptr);
+    draw_control_box(this, dc.getDC(), dc.getExternalRect().grow(ValueViewer::NATIVE_BOX_PADDING + 1), current_editor == e, e != nullptr);
     // draw label
     dc.SetFont(*wxNORMAL_FONT);
     dc.SetTextForeground(wxSystemSettings::GetColour(wxSYS_COLOUR_BTNTEXT));
-    dc.DrawText(v.getField()->caption.get(), RealPoint(margin_left - v.bounding_box.x, 1));
+    dc.DrawText(v.getField()->caption.get(), RealPoint(margin - v.bounding_box.x, 1));
   }
   // draw viewer
   v.draw(dc);
@@ -47,6 +47,7 @@ void NativeLookEditor::drawViewer(RotatedDC& dc, ValueViewer& v) {
 
 void NativeLookEditor::resizeViewers() {
   // size stuff
+  const int padding = ValueViewer::NATIVE_BOX_PADDING + 1; // includes the border
   double y = margin;
   int w, h;
   GetClientSize(&w, &h);
@@ -71,16 +72,14 @@ void NativeLookEditor::resizeViewers() {
   FOR_EACH(v, viewers) {
     StyleP s = v->getStyle();
     ValueEditor* e = v->getEditor();
-    if (!e || e->drawLabel()) {
-      v->bounding_box.x = margin + label_width;
-    } else {
-      v->bounding_box.x = margin;
-    }
-    v->bounding_box.y  = y;
-    v->bounding_box.width  = w - v->bounding_box.x - margin;
+    const bool has_box = !e || e->drawLabel();
+    const int box_padding = has_box ? padding : 0;
+    v->bounding_box.x = margin + (has_box ? label_width : 0) + box_padding;
+    v->bounding_box.y = y + box_padding;
+    v->bounding_box.width = w - v->bounding_box.x - margin - box_padding;
     v->bounding_box.height = s->height() == 0 ? default_height : s->height();
     if (e) e->determineSize();
-    y += v->bounding_box.height + vspace;
+    y += v->bounding_box.height + 2 * box_padding + vspace;
   }
   y = y - vspace + margin;
   SetVirtualSize(w, (int)y);

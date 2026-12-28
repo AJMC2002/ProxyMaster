@@ -79,9 +79,11 @@ protected:
   virtual DropDownList* submenu(size_t item) const { return nullptr; }
   
   // --------------------------------------------------- : Layout
-  
-  static const int marginW = 0;
-  static const int marginH = 0;
+
+  // room for the border, GTK doesn't draw one around popup windows
+  static const int marginW = 1;
+  static const int marginH = 1;
+  static const int paddingW = 3; ///< Space to the left of items, and between the icon and the text
 
   static bool slider_loaded;
   static wxBitmap slider_left;

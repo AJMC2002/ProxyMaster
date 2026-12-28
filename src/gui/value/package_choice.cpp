@@ -105,7 +105,8 @@ void PackageChoiceValueEditor::draw(RotatedDC& dc) {
   }
 }
 void PackageChoiceValueEditor::determineSize(bool) {
-  bounding_box.height = max(bounding_box.height, 16.);
+  // as high as a single line of text, but at least as high as the icons
+  bounding_box.height = max(bounding_box.height, max(16., editor().GetCharHeight() + 2.));
 }
 
 void PackageChoiceValueEditor::change(const String& c) {

@@ -15,6 +15,7 @@
 #include <util/rotation.hpp>
 #include <gfx/gfx.hpp>
 #include <wx/dcbuffer.h>
+#include <wx/display.h>
 
 bool DropDownList::slider_loaded;
 wxBitmap DropDownList::slider_left;
@@ -72,18 +73,17 @@ private:
 
 DropDownList::DropDownList(Window* parent, bool is_submenu, ValueViewer* viewer)
   : wxPopupWindow(parent, wxSIMPLE_BORDER)
-  , text_offset(1)
-  , item_size(100,1)
-  , icon_size(0,0)
+  , text_offset(2)
+  , item_size(100, 1)
+  , icon_size(0, 0)
   , selected_item(NO_SELECTION)
   , mouse_down(false)
   , open_sub_menu(nullptr)
   , parent_menu(nullptr)
   , viewer(viewer)
-  , hider (is_submenu ? nullptr : new DropDownHider(*this))
+  , hider(is_submenu ? nullptr : new DropDownHider(*this))
   , hider2(is_submenu ? nullptr : new DropDownHider(*this))
-  , close_on_mouse_out(false)
-{
+  , close_on_mouse_out(false) {
   if (is_submenu) {
     parent_menu = &dynamic_cast<DropDownList&>(*GetParent());
   }
@@ -92,7 +92,7 @@ DropDownList::DropDownList(Window* parent, bool is_submenu, ValueViewer* viewer)
   dc.SetFont(*wxNORMAL_FONT);
   int h;
   dc.GetTextExtent(_("X"), nullptr, &h);
-  item_size.height = h + 2.0;
+  item_size.height = h + 2.0 * text_offset;
 }
 
 DropDownList::~DropDownList() {
@@ -114,11 +114,15 @@ void DropDownList::show(bool in_place, wxPoint pos, RealRect* rect) {
     for (size_t i = 0 ; i < count ; ++i) {
       int text_width;
       dc.GetTextExtent(capitalize(itemText(i)), &text_width, nullptr);
-      item_size.width = max(item_size.width, text_width + icon_size.width + 14); // 14 = room for popup arrow + padding
+      item_size.width = max(item_size.width, text_width + icon_size.width + 2 * paddingW + 14); // 14 = room for popup arrow + padding
     }
   }
   // determine dropdown size
+#if defined(__WXGTK__)
+  RealSize border_size(0, 0); // GTK doesn't draw a border, see draw()
+#else
   RealSize border_size(2,2); // GetClientSize() - GetSize(), assume 1px borders
+#endif
   RealSize size;
   if (is_slider) {
     size.height = 70 + marginH * 2;
@@ -137,9 +141,10 @@ void DropDownList::show(bool in_place, wxPoint pos, RealRect* rect) {
     Rotater rr(rot, viewer->getRotation());
     RealRect r = rot.trRectToBB(rect ? *rect : rot.getInternalRect());
     if (viewer->nativeLook()) {
-      pos           = RealPoint(r.x - 3, r.y - 3);
-      size.width    = max(size.width, r.width + 6);
-      parent_height = (int)r.height + 6;
+      const int padding = ValueViewer::NATIVE_BOX_PADDING + 1; // includes the border
+      pos = RealPoint(r.x - padding, r.y - padding);
+      size.width = max(size.width, r.width + 2 * padding);
+      parent_height = (int)r.height + 2 * padding;
     } else {
       pos           = RealPoint(r.x - 1, r.y - 1);
       parent_height = (int)r.height;
@@ -153,8 +158,10 @@ void DropDownList::show(bool in_place, wxPoint pos, RealRect* rect) {
   SetVirtualSize(virtual_size);
   item_size.width = virtual_size.width - marginW * 2;
   // Is there enough room for all items, or do we need scrolling?
-  int room_below = wxGetDisplaySize().y - border_size.height - pos.y - parent_height - 50;
-  int max_height = max(300, room_below);
+  const wxRect screen = wxDisplay(GetParent()).GetClientArea();
+  int room_below = screen.GetBottom() - (int)border_size.height - pos.y - parent_height - 10;
+  int room_above = pos.y - screen.y - 10; // the list is shown above the control if it doesn't fit below it
+  int max_height = max(300, max(room_below, room_above));
   if (size.height > max_height) {
     size.height = max_height;
 #if !defined(__WXGTK__)
@@ -368,6 +375,11 @@ void DropDownList::draw(DC& dc) {
       y += (int)item_size.height + lineBelow(i);
     }
   }
+  // draw the border over items that are partly visible
+  cs = GetClientSize(); // the buffer of the dc can be larger
+  dc.SetPen(control_border_color());
+  dc.SetBrush(*wxTRANSPARENT_BRUSH);
+  dc.DrawRectangle(0, 0, cs.x, cs.y);
 }
 
 void DropDownList::drawItem(DC& dc, int y, size_t item) {
@@ -396,8 +408,10 @@ void DropDownList::drawItem(DC& dc, int y, size_t item) {
     dc.SetTextForeground(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT));
   }
   // draw text and icon
-  drawIcon(dc, marginW, y, item, item == selected_item);  
-  dc.DrawText(capitalize(itemText(item)), marginW + (int)icon_size.width + 1, y + text_offset);
+  const int text_left = marginW + paddingW + (icon_size.width > 0 ? (int)icon_size.width + paddingW : 0);
+  const int icon_top = icon_size.height > 0 ? y + (int)(item_size.height - icon_size.height) / 2 : y;
+  drawIcon(dc, marginW + paddingW, icon_top, item, item == selected_item);
+  dc.DrawText(capitalize(itemText(item)), text_left, y + text_offset);
   // draw popup icon
   if (submenu(item)) {
     draw_menu_arrow(this, dc, RealRect(marginW, y, item_size.width, item_size.height), item == selected_item);

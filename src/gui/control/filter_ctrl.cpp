@@ -45,6 +45,13 @@ FilterCtrl::FilterCtrl(wxWindow* parent, int id, String const& placeholder, Stri
     clear_button->SetCursor(*wxSTANDARD_CURSOR);
   #endif
   onSize();
+  // the placeholder should fit, it is drawn in italics
+  wxFont font = wxSystemSettings::GetFont(wxSYS_DEFAULT_GUI_FONT);
+  font.SetStyle(wxFONTSTYLE_ITALIC);
+  int width, height;
+  GetTextExtent(placeholder, &width, &height, nullptr, nullptr, &font);
+  SetMinSize(wxSize(max(160, width + 32), -1));
+  SetSize(GetMinSize().x, -1);
   update();
 }
 

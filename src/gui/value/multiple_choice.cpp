@@ -114,7 +114,7 @@ void MultipleChoiceValueEditor::determineSize(bool force_fit) {
       h = max(h, (double)th);
     }
   }
-  item_height = h;
+  item_height = h + 4; // some space between the checkboxes
   int item_count = field().choices->lastId();
   bounding_box.height = item_count * item_height;
 }

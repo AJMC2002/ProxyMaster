@@ -123,7 +123,7 @@ void CardViewer::onPaint(wxPaintEvent&) {
     up_to_date = true;
     full_repaint = true;
     try {
-      const Color window_color = wxSystemSettings::GetColour(wxSYS_COLOUR_3DFACE);
+      const Color window_color = window_background_color();
       if (nativeLook() || getCard()) {
         draw(dc);
       } else {

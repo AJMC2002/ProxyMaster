@@ -6,6 +6,7 @@
 
 // ----------------------------------------------------------------------------- : Includes
 
+#include <gui/util.hpp>
 #include <util/prec.hpp>
 #include <script/profiler.hpp>
 #include <wx/dcbuffer.h>
@@ -82,10 +83,10 @@ void ProfilerPanel::onPaint(wxPaintEvent&) {
     wxPaintDC dc(this);
   #endif
   // clear background
-  clear_dc(dc, wxSystemSettings::GetColour(wxSYS_COLOUR_3DFACE));
-  // draw table
-  dc.SetFont(*wxNORMAL_FONT);
-  draw_profiler(dc, 0, 0);
+    clear_dc(dc, window_background_color());
+    // draw table
+    dc.SetFont(*wxNORMAL_FONT);
+    draw_profiler(dc, 0, 0);
 }
 
 void ProfilerPanel::draw_profiler(wxDC& dc, int x0, int y0) {
@@ -95,8 +96,8 @@ void ProfilerPanel::draw_profiler(wxDC& dc, int x0, int y0) {
     vector<FunctionProfileP> profiles;
     profile.get_children(profiles);
     // set up colors
-    wxColour fg(0,0,0);
-    wxColour fg_highlight(0,20,220);
+    const Color fg = wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT);
+    const Color fg_highlight = readable_color(Color(0, 20, 220), window_background_color(), 4.5);
     dc.SetTextForeground(fg);
     dc.SetPen(fg);
     // set up positions/sizes

@@ -78,10 +78,10 @@ CardsPanel::CardsPanel(Window* parent, int id)
   // init sizer for notes panel
   wxSizer* sn = new wxBoxSizer(wxVERTICAL);
     wxSizer* sc = new wxBoxSizer(wxHORIZONTAL);
-    sc->Add(new wxStaticText(nodes_panel, wxID_ANY, _LABEL_("card notes")), 1, wxEXPAND | wxLEFT, 2);
+    sc->Add(new wxStaticText(nodes_panel, wxID_ANY, _LABEL_("card notes")), 1, wxEXPAND);
     sc->Add(collapse_notes, 0, wxALIGN_CENTER | wxRIGHT, 2);
   sn->Add(sc, 0, wxEXPAND, 2);
-  sn->Add(notes, 1, wxEXPAND | wxTOP, 2);
+  sn->Add(notes, 1, wxEXPAND | wxTOP, 4);
   nodes_panel->SetSizer(sn);
   // init splitter
   splitter->SetMinimumPaneSize(15);
@@ -97,7 +97,7 @@ CardsPanel::CardsPanel(Window* parent, int id)
           editor_sizer = new wxBoxSizer(wxVERTICAL);
           editor_sizer->Add(editor);
           editor_scroller->SetSizer(editor_sizer);
-        card_and_link->Add(link_scroller, 0, wxEXPAND | wxLEFT, 2);
+          card_and_link->Add(link_scroller, 0, wxEXPAND | wxLEFT, 6);
           link_boxes_sizer = new wxGridBagSizer(); // 2-column grid of link boxes; extra rows scroll
           link_scroller->SetSizer(link_boxes_sizer);
           for (int i = 0; i < Card::MAX_LINKS; ++i) {
@@ -116,55 +116,55 @@ CardsPanel::CardsPanel(Window* parent, int id)
             if (i == 0) link_grid->Add(link_editor, wxGBPosition(2, 0), wxGBSpan(1, 2)); // shown instead of link_viewers[0] when there's exactly 1 link
             link_box->Show(false); // until a linked card is selected, see selectCard
           }
-  s->Add(s_left,   0, wxEXPAND | wxRIGHT, 2);
-  s->Add(splitter, 1, wxEXPAND);
-  SetSizer(s);
-  s->SetSizeHints(this);
-  
-  // init menus
-  menuCard = new wxMenu();
-    add_menu_item_tr(menuCard, ID_CARD_PREV, nullptr, "previous card");
-    add_menu_item_tr(menuCard, ID_CARD_NEXT, nullptr, "next card");
-    add_menu_item_tr(menuCard, ID_CARD_SEARCH, nullptr, "search cards");
-    menuCard->AppendSeparator();
-    add_menu_item_tr(menuCard, ID_CARD_ADD, "card_add", "add_card");
-    add_menu_item_tr(menuCard, ID_CARD_ADD_DOUBLE, "card_add_double", "add_card_double");
-    insertManyCardsMenu = add_menu_item_tr(menuCard, ID_CARD_ADD_MULT, "card_add_multiple", "add cards", wxITEM_NORMAL, new wxMenu());
-    add_menu_item(menuCard, ID_CARD_LOOK_UP, "card_add_multiple", _MENU_("look up cards") + _(" "), _HELP_("look up cards"));
-    // NOTE: space after "Del" prevents wx from making del an accellerator
-    // otherwise we delete a card when delete is pressed inside the editor
-    // Adding a space never hurts, please keep it just to be safe.
-    add_menu_item(menuCard, ID_CARD_ADD_CSV, "card_add_multiple", _MENU_("add card csv") + _(" "), _HELP_("add card csv"));
-    add_menu_item(menuCard, ID_CARD_ADD_JSON, "card_add_multiple", _MENU_("add card json") + _(" "), _HELP_("add card json"));
-    add_menu_item(menuCard, ID_CARD_REMOVE, "card_del", _MENU_("remove card")+_(" "), _HELP_("remove card"));
-    add_menu_item(menuCard, ID_CARD_LINK, settings.darkModePrefix() + "card_link", _MENU_("link card") + _(" "), _HELP_("link card"));
-    add_menu_item(menuCard, ID_CARD_AND_LINK_COPY, "card_copy", _MENU_("copy card and links") + _(" "), _HELP_("copy card and links"));
-    add_menu_item(menuCard, ID_CARD_BULK, "card_modify_multiple", _MENU_("bulk modify") + _(" "), _HELP_("bulk modify"));
-    menuCard->AppendSeparator();
-    auto menuRotate = new wxMenu();
-      add_menu_item_tr(menuRotate, ID_CARD_ROTATE_0, "card_rotate_0", "rotate_0", wxITEM_CHECK);
-      add_menu_item_tr(menuRotate, ID_CARD_ROTATE_270, "card_rotate_270", "rotate_270", wxITEM_CHECK);
-      add_menu_item_tr(menuRotate, ID_CARD_ROTATE_180, "card_rotate_180", "rotate_180", wxITEM_CHECK);
-      add_menu_item_tr(menuRotate, ID_CARD_ROTATE_90, "card_rotate_90", "rotate_90", wxITEM_CHECK);
-    add_menu_item_tr(menuCard, wxID_ANY, "card_rotate", "orientation", wxITEM_NORMAL, menuRotate);
-    menuCard->AppendSeparator();
-    // This probably belongs in the window menu, but there we can't remove the separator once it is added
-    add_menu_item_tr(menuCard, ID_SELECT_COLUMNS, nullptr, "card_list_columns");
-  
-  menuFormat = new wxMenu();
-    add_menu_item_tr(menuFormat, ID_FORMAT_FONT,          settings.darkModePrefix() + "font",          "font",          wxITEM_CHECK);
-    add_menu_item_tr(menuFormat, ID_FORMAT_BOLD,          settings.darkModePrefix() + "bold",          "bold",          wxITEM_CHECK);
-    add_menu_item_tr(menuFormat, ID_FORMAT_ITALIC,        settings.darkModePrefix() + "italic",        "italic",        wxITEM_CHECK);
-    add_menu_item_tr(menuFormat, ID_FORMAT_UNDERLINE,     settings.darkModePrefix() + "underline",     "underline",     wxITEM_CHECK);
-    add_menu_item_tr(menuFormat, ID_FORMAT_STRIKETHROUGH, settings.darkModePrefix() + "strikethrough", "strikethrough", wxITEM_CHECK);
-    add_menu_item_tr(menuFormat, ID_FORMAT_COLOR,                                     "color_text",    "color_text",    wxITEM_CHECK);
-    add_menu_item_tr(menuFormat, ID_FORMAT_BULLETPOINT,   settings.darkModePrefix() + "bullet_point",  "bullet_point",  wxITEM_CHECK);
-    add_menu_item_tr(menuFormat, ID_FORMAT_SYMBOL,        settings.darkModePrefix() + "symbol",        "symbols",       wxITEM_CHECK);
-    add_menu_item_tr(menuFormat, ID_FORMAT_REMINDER,      settings.darkModePrefix() + "reminder",      "reminder_text", wxITEM_CHECK);
-    menuFormat->AppendSeparator();
-    add_menu_item_tr(menuFormat, ID_INSERT_SYMBOL, settings.darkModePrefix() + "symbol", "insert_symbol");
-  
-  toolAddCard = nullptr;
+          s->Add(s_left, 0, wxEXPAND | wxRIGHT, 6);
+          s->Add(splitter, 1, wxEXPAND);
+          SetSizer(s);
+          s->SetSizeHints(this);
+
+          // init menus
+          menuCard = new wxMenu();
+          add_menu_item_tr(menuCard, ID_CARD_PREV, nullptr, "previous card");
+          add_menu_item_tr(menuCard, ID_CARD_NEXT, nullptr, "next card");
+          add_menu_item_tr(menuCard, ID_CARD_SEARCH, nullptr, "search cards");
+          menuCard->AppendSeparator();
+          add_menu_item_tr(menuCard, ID_CARD_ADD, "card_add", "add_card");
+          add_menu_item_tr(menuCard, ID_CARD_ADD_DOUBLE, "card_add_double", "add_card_double");
+          insertManyCardsMenu = add_menu_item_tr(menuCard, ID_CARD_ADD_MULT, "card_add_multiple", "add cards", wxITEM_NORMAL, new wxMenu());
+          add_menu_item(menuCard, ID_CARD_LOOK_UP, "card_add_multiple", _MENU_("look up cards") + _(" "), _HELP_("look up cards"));
+          // NOTE: space after "Del" prevents wx from making del an accellerator
+          // otherwise we delete a card when delete is pressed inside the editor
+          // Adding a space never hurts, please keep it just to be safe.
+          add_menu_item(menuCard, ID_CARD_ADD_CSV, "card_add_multiple", _MENU_("add card csv") + _(" "), _HELP_("add card csv"));
+          add_menu_item(menuCard, ID_CARD_ADD_JSON, "card_add_multiple", _MENU_("add card json") + _(" "), _HELP_("add card json"));
+          add_menu_item(menuCard, ID_CARD_REMOVE, "card_del", _MENU_("remove card") + _(" "), _HELP_("remove card"));
+          add_menu_item(menuCard, ID_CARD_LINK, settings.darkModePrefix() + "card_link", _MENU_("link card") + _(" "), _HELP_("link card"));
+          add_menu_item(menuCard, ID_CARD_AND_LINK_COPY, "card_copy", _MENU_("copy card and links") + _(" "), _HELP_("copy card and links"));
+          add_menu_item(menuCard, ID_CARD_BULK, "card_modify_multiple", _MENU_("bulk modify") + _(" "), _HELP_("bulk modify"));
+          menuCard->AppendSeparator();
+          auto menuRotate = new wxMenu();
+          add_menu_item_tr(menuRotate, ID_CARD_ROTATE_0, "card_rotate_0", "rotate_0", wxITEM_CHECK);
+          add_menu_item_tr(menuRotate, ID_CARD_ROTATE_270, "card_rotate_270", "rotate_270", wxITEM_CHECK);
+          add_menu_item_tr(menuRotate, ID_CARD_ROTATE_180, "card_rotate_180", "rotate_180", wxITEM_CHECK);
+          add_menu_item_tr(menuRotate, ID_CARD_ROTATE_90, "card_rotate_90", "rotate_90", wxITEM_CHECK);
+          add_menu_item_tr(menuCard, wxID_ANY, "card_rotate", "orientation", wxITEM_NORMAL, menuRotate);
+          menuCard->AppendSeparator();
+          // This probably belongs in the window menu, but there we can't remove the separator once it is added
+          add_menu_item_tr(menuCard, ID_SELECT_COLUMNS, nullptr, "card_list_columns");
+
+          menuFormat = new wxMenu();
+          add_menu_item_tr(menuFormat, ID_FORMAT_FONT, settings.darkModePrefix() + "font", "font", wxITEM_CHECK);
+          add_menu_item_tr(menuFormat, ID_FORMAT_BOLD, settings.darkModePrefix() + "bold", "bold", wxITEM_CHECK);
+          add_menu_item_tr(menuFormat, ID_FORMAT_ITALIC, settings.darkModePrefix() + "italic", "italic", wxITEM_CHECK);
+          add_menu_item_tr(menuFormat, ID_FORMAT_UNDERLINE, settings.darkModePrefix() + "underline", "underline", wxITEM_CHECK);
+          add_menu_item_tr(menuFormat, ID_FORMAT_STRIKETHROUGH, settings.darkModePrefix() + "strikethrough", "strikethrough", wxITEM_CHECK);
+          add_menu_item_tr(menuFormat, ID_FORMAT_COLOR, "color_text", "color_text", wxITEM_CHECK);
+          add_menu_item_tr(menuFormat, ID_FORMAT_BULLETPOINT, settings.darkModePrefix() + "bullet_point", "bullet_point", wxITEM_CHECK);
+          add_menu_item_tr(menuFormat, ID_FORMAT_SYMBOL, settings.darkModePrefix() + "symbol", "symbols", wxITEM_CHECK);
+          add_menu_item_tr(menuFormat, ID_FORMAT_REMINDER, settings.darkModePrefix() + "reminder", "reminder_text", wxITEM_CHECK);
+          menuFormat->AppendSeparator();
+          add_menu_item_tr(menuFormat, ID_INSERT_SYMBOL, settings.darkModePrefix() + "symbol", "insert_symbol");
+
+          toolAddCard = nullptr;
 }
 
 void CardsPanel::updateCardCounts() {
@@ -189,15 +189,15 @@ void CardsPanel::updateCardCounts() {
 
     String selected_string = selected > 1 ?            _TOOL_1_("card counts selecteds", wxString::Format(wxT("%i"), selected)) :
                                                        _TOOL_("card counts selected");
-    String filtered_string = filtered > 1 ? _(",  ") + _TOOL_1_("card counts hiddens", wxString::Format(wxT("%i"), filtered)) :
-                             filtered > 0 ? _(",  ") + _TOOL_("card counts hidden") :
-                                            _("");
+    String filtered_string = filtered > 1 ? _(", ") + _TOOL_1_("card counts hiddens", wxString::Format(wxT("%i"), filtered)) : filtered > 0 ? _(", ") + _TOOL_("card counts hidden")
+                                                                                                                                            : _("");
     String back_string =     back > 1     ? _(" ") +   _TOOL_1_("card counts backs", wxString::Format(wxT("%i"), back)) :
                              back > 0     ? _(" ") +   _TOOL_("card counts back") :
                                             _("");
-    String total_string =                   _(",  ") + _TOOL_1_("card counts total", wxString::Format(wxT("%i"), total));
+    String total_string = _(", ") + _TOOL_1_("card counts total", wxString::Format(wxT("%i"), total));
 
-    counts->SetLabel(selected_string + filtered_string + back_string + total_string);
+    // the spaces keep it apart from the search box
+    counts->SetLabel(_("  ") + selected_string + filtered_string + back_string + total_string);
   }
 }
 
@@ -211,7 +211,7 @@ void CardsPanel::updateNotesPosition() {
     // move the notes_panel to below the editor, it gets this as its parent
     splitter->Unsplit(nodes_panel);
     nodes_panel->Reparent(this);
-    s_left->Add(nodes_panel, 1, wxEXPAND | wxTOP, 2);
+    s_left->Add(nodes_panel, 1, wxEXPAND | wxTOP, 6);
     collapse_notes->Hide();
     nodes_panel->Show();
   } else if (!should_be_below && notes_below_editor) {

@@ -231,7 +231,7 @@ void SetWindow::addPanel(wxMenu* windowMenu, wxToolBar* tabBar, SetWindowPanel* 
   auto menu_item = windowMenu->Append(id, menu_name, description, wxITEM_CHECK);
   set_menu_item_image(menu_item, image_name);
   // add to sizer
-  GetSizer()->Add(panel, 1, wxEXPAND);
+  GetSizer()->Add(panel, 1, wxEXPAND | wxALL, 6);
 }
 
 void SetWindow::selectPanel(int id) {

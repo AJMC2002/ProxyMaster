@@ -95,6 +95,10 @@ void init_system_font();
 /** Based on the text color, because in some themes boxes have the same color as the window. */
 Color control_border_color();
 
+/// Background color of windows and dialogs
+/** wxWidgets gives the color of buttons instead, in some themes those are lighter than the window. */
+Color window_background_color();
+
 /// Draws a box for a control *around* a rect
 /** Based on wxRendererXP::DrawComboBoxDropButton */
 void draw_control_box(Window* win, DC& dc, const wxRect& rect, bool focused, bool enabled = true);

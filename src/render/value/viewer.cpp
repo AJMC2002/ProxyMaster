@@ -28,10 +28,15 @@ void ValueViewer::setValue(const ValueP& value) {
 }
 
 bool ValueViewer::containsPoint(const RealPoint& p) const {
+  if (nativeLook()) {
+    // the box around the value is also part of it
+    const double pad = NATIVE_BOX_PADDING;
+    return p.x >= -pad && p.y >= -pad && p.x < bounding_box.width + pad && p.y < bounding_box.height + pad;
+  }
   return getMask().isOpaque(p, bounding_box.size());
 }
 RealRect ValueViewer::boundingBoxBorder() const {
-  return bounding_box.grow(1);
+  return bounding_box.grow(nativeLook() ? NATIVE_BOX_PADDING + 1 : 1);
 }
 bool ValueViewer::isVisible() const {
   return getStyle()->visible
