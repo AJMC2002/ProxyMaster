@@ -93,7 +93,12 @@ void CardLookEditor::showAll(bool new_all) {
 void CardLookEditor::updateFields() {
   update_pending = false;
   if (!set || !card || chooseFields() == fields) return;
+  const FieldP selected = current_viewer ? current_viewer->getField() : FieldP();
   showCard(card);
+  // the viewers are new, but the user can still be using the same field
+  FOR_EACH(v, viewers) {
+    if (v->getField() == selected) select(v.get());
+  }
   GetParent()->Layout();
 }
 
