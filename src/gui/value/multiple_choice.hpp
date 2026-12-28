@@ -23,6 +23,8 @@ public:
   
   void onValueChange() override;
   
+  void draw(RotatedDC& dc) override;
+  
   void determineSize(bool force_fit) override;
   
   bool onLeftDown(const RealPoint& pos, wxMouseEvent& ev) override;

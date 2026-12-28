@@ -101,7 +101,12 @@ DropDownList& MultipleChoiceValueEditor::initDropDown() {
 
 void MultipleChoiceValueEditor::determineSize(bool force_fit) {
   if (!nativeLook()) return;
-  double h = 18, text_width = 0;
+  if (!isChecklist()) {
+    // a single line
+    bounding_box.height = max(16., editor().GetCharHeight() + 2.);
+    return;
+  }
+  double h = 18;
   if (style().render_style & RENDER_TEXT) {
     wxClientDC dc(&editor());
     dc.SetFont(style().font.toWxFont(1.0));
@@ -109,33 +114,21 @@ void MultipleChoiceValueEditor::determineSize(bool force_fit) {
     for (int i = 0; i < end; ++i) {
       String choice = field().choices->choiceName(i);
       String text = tr(getStylePackage(), choice, capitalize_sentence);
-      wxCoord w, th;
-      dc.GetTextExtent(text, &w, &th);
+      wxCoord th;
+      dc.GetTextExtent(text, nullptr, &th);
       h = max(h, (double)th);
-      text_width = max(text_width, (double)w);
     }
   }
   item_height = h + 4; // some space between the checkboxes
-  int item_count = field().choices->lastId();
-  rows = item_count;
-  if (style().render_style & RENDER_CHECKLIST) {
-    // Long lists get multiple columns, if there is room for them. The size of images is not known here
-    const int MIN_ROWS = 6;
-    column_width = style().render_style & RENDER_IMAGE ? bounding_box.width : item_height + text_width + 24;
-    int columns = max(1, min((item_count + MIN_ROWS - 1) / MIN_ROWS, (int)(bounding_box.width / column_width + 0.01)));
-    rows = (item_count + columns - 1) / columns;
-    bounding_box.width = columns * column_width;
-  }
-  bounding_box.height = rows * item_height;
+  bounding_box.height = field().choices->lastId() * item_height;
 }
 
 bool MultipleChoiceValueEditor::onLeftDown(const RealPoint& pos, wxMouseEvent& ev) {
   // find item under cursor
-  if (style().render_style & RENDER_CHECKLIST) {
+  if (isChecklist()) {
     if (item_height == 0) item_height = 16;
     
     int id = (int)(pos.y / item_height);
-    if (rows > 0) id = pos.y < 0 || id >= rows ? -1 : id + rows * (int)(pos.x / column_width);
     int end = field().choices->lastId();
     if (id >= 0 && id < end) {
       toggle(id);
@@ -148,13 +141,20 @@ bool MultipleChoiceValueEditor::onLeftDown(const RealPoint& pos, wxMouseEvent& e
   return false;
 }
 bool MultipleChoiceValueEditor::onChar(wxKeyEvent& ev) {
-  if (style().render_style & RENDER_CHECKLIST) {
+  if (isChecklist()) {
     // todo;
     return false;
   } else {
     return initDropDown().onCharInParent(ev);
   }
 }
+void MultipleChoiceValueEditor::draw(RotatedDC& dc) {
+  MultipleChoiceValueViewer::draw(dc);
+  if (nativeLook() && !isChecklist()) {
+    draw_drop_down_arrow(&editor(), dc.getDC(), dc.getExternalRect().grow(1), initDropDown().IsShown());
+  }
+}
+
 void MultipleChoiceValueEditor::onLoseFocus() {
   //if (drop_down) drop_down->hide(false);
 }
