@@ -127,6 +127,12 @@ Color darken(Color c);
 /// A black or white color, that contrasts with c
 Color contrasting_color(Color c);
 
+/// The contrast between two colors as defined by the WCAG, from 1 (the same) to 21 (black and white)
+double contrast_ratio(Color a, Color b);
+
+/// Change a color as little as needed to be able to read it on the given background
+Color readable_color(Color c, Color background, double min_contrast);
+
 /// A saturated version of a color
 Color saturate(Color c, double amount);
 

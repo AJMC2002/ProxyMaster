@@ -37,7 +37,11 @@ void clearDC(DC& dc, const wxBrush& brush);
 void clearDC_black(DC& dc);
 
 /// Draw a checkerboard pattern
-void draw_checker(RotatedDC& dc, const RealRect&);
+/** dark: use colors for a dark theme, on which both black and white pictures can be seen */
+void draw_checker(RotatedDC& dc, const RealRect&, bool dark = false);
+
+/// Color for text drawn on top of a checkerboard pattern
+Color checker_text_color(bool dark);
 
 // ----------------------------------------------------------------------------- : Image related
 
@@ -82,6 +86,14 @@ wxIcon load_resource_icon(const String& name);
 wxImage load_resource_tool_image(const String& name);
 
 // ----------------------------------------------------------------------------- : Platform look
+
+/// Find the font that the system uses for normal text, has to be called before making any windows
+/** wxWidgets uses the font of buttons, some GTK themes make those bold. */
+void init_system_font();
+
+/// Color of the border around text boxes that we draw ourselves
+/** Based on the text color, because in some themes boxes have the same color as the window. */
+Color control_border_color();
 
 /// Draws a box for a control *around* a rect
 /** Based on wxRendererXP::DrawComboBoxDropButton */

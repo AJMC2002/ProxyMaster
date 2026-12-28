@@ -752,7 +752,9 @@ int CardListBase::OnGetItemImage(long pos) const {
 wxListItemAttr* CardListBase::OnGetItemAttr(long pos) const {
   if (!set->game->card_list_color_script) return nullptr;
   Context& ctx = set->getContext(getCard(pos));
-  item_attr.SetTextColour(set->game->card_list_color_script.invoke(ctx)->toColor());
+  // the colors come from the game, which does not know what the background looks like
+  const Color color = set->game->card_list_color_script.invoke(ctx)->toColor();
+  item_attr.SetTextColour(readable_color(color, GetBackgroundColour(), 6.0));
   return &item_attr;
 }
 

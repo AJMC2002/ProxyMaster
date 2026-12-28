@@ -32,6 +32,10 @@ void TextCtrl::draw(DC& dc) {
   } else {
     DataViewer::draw(rdc, wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW));
   }
+  // draw our own border, with some themes the one from the system can not be seen
+  dc.SetPen(control_border_color());
+  dc.SetBrush(*wxTRANSPARENT_BRUSH);
+  dc.DrawRectangle(wxRect(GetClientSize()));
 }
 
 bool TextCtrl::AcceptsFocus() const {
@@ -56,8 +60,8 @@ TextFieldP TextCtrl::getFieldP() {
 void TextCtrl::updateSize() {
   wxSize cs = GetClientSize();
   ValueViewer& viewer = *viewers.front();
-  viewer.bounding_box.width  = max(1, cs.GetWidth()  - 2);
-  viewer.bounding_box.height = max(1, cs.GetHeight() - 2);
+  viewer.bounding_box.width = max(1, cs.GetWidth() - 2 * margin);
+  viewer.bounding_box.height = max(1, cs.GetHeight() - 2 * margin);
   viewers.front()->getEditor()->determineSize(true);
   InvalidateBestSize();
 }
@@ -85,8 +89,8 @@ void TextCtrl::onChangeSet() {
     field->multi_line = multi_line;
     style->width = 100;
     style->height = 20;
-    style->left = 1;
-    style->top = 1;
+    style->left = margin;
+    style->top = margin;
     style->font.color = wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT);
     // assign to this control
     IndexMap<FieldP,StyleP> styles; styles.add(field, style);
@@ -125,7 +129,7 @@ wxSize TextCtrl::DoGetBestSize() const {
   } else {
     wxSize ws = GetSize(), cs = GetClientSize();
     ValueViewer& viewer = *viewers.front();
-    return wxSize(viewer.bounding_box.width, viewer.bounding_box.height) + ws - cs;
+    return wxSize(viewer.bounding_box.width + 2 * margin, viewer.bounding_box.height + 2 * margin) + ws - cs;
   }
 }
 

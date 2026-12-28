@@ -94,6 +94,31 @@ Color lerp(Color a, Color b, double t) {
                static_cast<int>( a.Alpha() + (b.Alpha() - a.Alpha()) * t ));
 }
 
+/// Relative luminance as defined by the WCAG
+static double luminance(Color c) {
+  auto linear = [](int channel) {
+    double x = channel / 255.0;
+    return x <= 0.04045 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * linear(c.Red()) + 0.7152 * linear(c.Green()) + 0.0722 * linear(c.Blue());
+}
+
+double contrast_ratio(Color a, Color b) {
+  const double la = luminance(a), lb = luminance(b);
+  return (max(la, lb) + 0.05) / (min(la, lb) + 0.05);
+}
+
+Color readable_color(Color c, Color background, double min_contrast) {
+  const Color black(0, 0, 0), white(255, 255, 255);
+  const Color target = contrast_ratio(white, background) > contrast_ratio(black, background) ? white : black;
+  const int steps = 20;
+  for (int i = 0; i < steps; ++i) {
+    const Color mixed = lerp(c, target, i / (double)steps);
+    if (contrast_ratio(mixed, background) >= min_contrast) return mixed;
+  }
+  return target;
+}
+
 
 int hsl2rgbp(double t1, double t2, double t3) {
   // adjust t3 to [0...1)

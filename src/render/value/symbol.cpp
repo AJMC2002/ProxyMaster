@@ -10,6 +10,7 @@
 #include <util/io/package.hpp>
 #include <render/value/symbol.hpp>
 #include <render/symbol/filter.hpp>
+#include <data/settings.hpp>
 #include <data/symbol.hpp>
 #include <gui/util.hpp> // draw_checker
 #include <util/error.hpp>
@@ -21,7 +22,7 @@ IMPLEMENT_VALUE_VIEWER(Symbol);
 void SymbolValueViewer::draw(RotatedDC& dc) {
   drawFieldBorder(dc);
   // draw checker background
-  draw_checker(dc, dc.getInternalRect());
+  draw_checker(dc, dc.getInternalRect(), nativeLook() && settings.darkMode());
   double wh = min(dc.getWidth(), dc.getHeight());
   // try to load symbol
   if (symbols.empty() && !value().filename.empty()) {

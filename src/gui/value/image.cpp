@@ -12,6 +12,7 @@
 #include <data/format/clipboard.hpp>
 #include <data/action/value.hpp>
 #include <data/card.hpp>
+#include <data/settings.hpp>
 #include <data/stylesheet.hpp>
 #include <util/window_id.hpp>
 #include <wx/clipbrd.h>
@@ -31,7 +32,7 @@ void ImageValueEditor::draw(RotatedDC& dc) {
   // in the UI (styling or set field) show a preview of the image
   drawFieldBorder(dc);
   RealRect rect = dc.getInternalRect();
-  draw_checker(dc, rect); // shows transparency, and a background if there is no image
+  draw_checker(dc, rect, settings.darkMode()); // shows transparency, and a background if there is no image
   updatePreview(max(0, (int)rect.width), max(0, (int)rect.height));
   if (preview_bitmap.Ok()) {
     RealSize size(preview_bitmap.GetWidth(), preview_bitmap.GetHeight());
@@ -40,7 +41,7 @@ void ImageValueEditor::draw(RotatedDC& dc) {
   } else {
     // no image (or it could not be loaded), show a hint
     dc.SetFont(wxFont(10,wxFONTFAMILY_SWISS,wxFONTSTYLE_NORMAL,wxFONTWEIGHT_NORMAL));
-    dc.SetTextForeground(*wxBLACK);
+    dc.SetTextForeground(checker_text_color(settings.darkMode()));
     String label = _LABEL_("load image");
     RealSize text_size = dc.GetTextExtent(label);
     dc.DrawText(label, align_in_rect(ALIGN_MIDDLE_CENTER, text_size, rect));

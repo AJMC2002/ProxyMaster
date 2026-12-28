@@ -10,6 +10,7 @@
 #include <gui/value/symbol.hpp>
 #include <gui/symbol/window.hpp>
 #include <data/action/value.hpp>
+#include <data/settings.hpp>
 #include <gui/util.hpp>
 
 // ----------------------------------------------------------------------------- : SymbolValueEditor
@@ -25,7 +26,7 @@ void SymbolValueEditor::draw(RotatedDC& dc) {
   // draw helper text if there are no symbols
   if (symbols.empty()) {
     dc.SetFont(wxFont(10,wxFONTFAMILY_SWISS,wxFONTSTYLE_NORMAL,wxFONTWEIGHT_NORMAL));
-    dc.SetTextForeground(*wxBLACK);
+    dc.SetTextForeground(checker_text_color(nativeLook() && settings.darkMode()));
     String label = _LABEL_("edit symbol");
     RealSize text_size = dc.GetTextExtent(label);
     dc.DrawText(label, align_in_rect(ALIGN_MIDDLE_CENTER, text_size, dc.getInternalRect()));

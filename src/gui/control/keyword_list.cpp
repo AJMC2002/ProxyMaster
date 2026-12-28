@@ -235,7 +235,9 @@ wxListItemAttr* KeywordList::OnGetItemAttr(long pos) const {
   if (!kw.valid) {
     item_attr.SetTextColour(*wxRED);
   } else if (kw.fixed) {
-    item_attr.SetTextColour(lerp(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW),wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT),0.5));
+    const Color window = wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW);
+    const Color text = wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT);
+    item_attr.SetTextColour(readable_color(lerp(window, text, 0.5), window, 4.5));
   }
   return &item_attr;
 }
