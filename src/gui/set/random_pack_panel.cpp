@@ -166,9 +166,6 @@ public:
     Color fg = wxSystemSettings::GetColour(wxSYS_COLOUR_BTNTEXT);
     // clear background
     dc.SetPen(*wxTRANSPARENT_PEN);
-    //dc.SetBrush(mouse_down ? wxSystemSettings::GetColour(wxSYS_COLOUR_HIGHLIGHT)
-    //                       : hover ? lerp(bg,fg,0.1) : bg);
-    //dc.SetTextForeground(mouse_down ? wxSystemSettings::GetColour(wxSYS_COLOUR_HIGHLIGHTTEXT) : fg);
     dc.SetBrush(interactive && hover ? lerp(bg,fg,0.1) : bg);
     dc.SetTextForeground(fg);
     wxSize size = dc.GetSize();
@@ -672,7 +669,6 @@ CardP RandomPackPanel::selectedCard() const {
 
 void RandomPackPanel::selectCard(const CardP& card) {
   // Don't change the card based on other panels
-  //preview->setCard(card);
 }
 void RandomPackPanel::onCardSelect(CardSelectEvent& ev) {
   preview->setCard(ev.getCard());

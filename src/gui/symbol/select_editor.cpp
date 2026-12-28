@@ -378,7 +378,6 @@ void SymbolSelectEditor::onMouseDrag  (const Vector2D& from, const Vector2D& to,
     if (scaleX ==  1) dMax.x = delta.x;
     if (scaleY == -1) dMin.y = delta.y;
     if (scaleY ==  1) dMax.y = delta.y;
-//    scaleAction->constrain = ev.ControlDown();
     scaleAction->constrain = true; // always constrain diagonal scaling
     scaleAction->snap      = snap(ev, control.gridDensity());
     scaleAction->move(dMin,  dMax);
@@ -392,7 +391,6 @@ void SymbolSelectEditor::onMouseDrag  (const Vector2D& from, const Vector2D& to,
     Vector2D delta = to-from;
     delta = delta.mul(Vector2D(scaleY, scaleX));
     delta = delta.div(bounds.max - bounds.min);
-//    shearAction->constrain = ev.ControlDown();
     shearAction->snap      = snap(ev, control.gridDensity());
     shearAction->move(delta);
   }
@@ -411,7 +409,6 @@ void SymbolSelectEditor::onKeyChange (wxKeyEvent& ev) {
       control.Refresh(false);
     } else if (scaleAction) {
       // only allow constrained scaling in diagonal direction
-//      scaleAction->constrain = ev.ControlDown();
       scaleAction->constrain = true; // always constrain diagonal scaling
       scaleAction->snap      = snap(ev, control.gridDensity());
       scaleAction->update(); // apply constrains

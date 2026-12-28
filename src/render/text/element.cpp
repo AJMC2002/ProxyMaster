@@ -157,13 +157,8 @@ private:
         else if (is_tag(text, tag_start, _("</atom-param"))) param       -= 1;
         else if (is_tag(text, tag_start, _("<atom"))) {
           // 'atomic' indicator
-          #if 0
-            // it would be nice if we could have semi-transparent brushes
-            Color color = style.font.color; color.a /= 5;
-          #else
             Color fg = style.font.color;
             Color color = fg.r+fg.g+fg.b < 255*2 ? Color(210,210,210) : Color(60,60,60);
-          #endif
           size_t end_tag = min(end, match_close_tag(text, tag_start));
           intrusive_ptr<AtomTextElement> e = make_intrusive<AtomTextElement>(pos, end_tag, color);
           fromString(e->children, text, pos, end_tag);

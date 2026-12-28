@@ -189,11 +189,6 @@ CardsOnClipboard::CardsOnClipboard(const SetP& set, const String id, vector<Card
   // Conversion to image file
   if (cards.size() < 6) {
     Image img = export_image(set, cards, 2, ExportImageMode::CLIPBOARD);
-    //wxFileDataObject* fileData = new wxFileDataObject(); // needed for pasting on desktop, but slow
-    //String temp_path = wxFileName::CreateTempFileName(_("mse")) + _(".png");
-    //img.SaveFile(temp_path, wxBITMAP_TYPE_PNG);
-    //fileData->AddFile(temp_path);
-    //Add(fileData);
     wxImageDataObject* imgData = new wxImageDataObject(); // needed for metadata
     imgData->SetImage(img);
     Add(imgData);
