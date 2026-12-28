@@ -38,6 +38,7 @@ public:
   
 private:
   wxComboBox* language, *dark_mode;
+  wxChoice* text_size = nullptr;
   wxCheckBox* open_sets_in_new_window;
 };
 
@@ -126,6 +127,8 @@ END_EVENT_TABLE  ()
 
 // ----------------------------------------------------------------------------- : Preferences page : global
 
+static const int text_sizes[] = {90, 100, 110, 120, 130, 150, 175, 200};
+
 bool compare_package_name(const PackagedP& a, const PackagedP& b) {
   return a->name() < b->name();
 }
@@ -154,6 +157,13 @@ GlobalPreferencesPage::GlobalPreferencesPage(Window* parent)
   dark_mode->Append(_LABEL_("dark mode no"));
   dark_mode->Append(_LABEL_("dark mode yes"));
   dark_mode->SetSelection((int)settings.dark_mode_type);
+#ifdef __WXGTK__ // see init_system_font
+  text_size = new wxChoice(this, wxID_ANY);
+  for (int size : text_sizes) {
+    text_size->Append(String::Format(_("%d%%"), size));
+    if (size <= settings.text_size) text_size->SetSelection((int)text_size->GetCount() - 1);
+  }
+#endif
   // init sizer
   wxSizer* s = new wxBoxSizer(wxVERTICAL);
     wxSizer* s2 = new wxStaticBoxSizer(wxVERTICAL, this, _LABEL_("language"));
@@ -168,6 +178,12 @@ GlobalPreferencesPage::GlobalPreferencesPage(Window* parent)
       s4->Add(dark_mode,                                                 0, wxEXPAND | (wxALL & ~wxTOP), 4);
       s4->Add(new wxStaticText(this, wxID_ANY, _HELP_( "app language")), 0,             wxALL,           4);
     s->Add(s4, 0, wxEXPAND | wxALL, 8);
+    if (text_size) {
+      wxSizer* s5 = new wxStaticBoxSizer(wxVERTICAL, this, _LABEL_("text size"));
+        s5->Add(text_size,                                                 0,             wxALL & ~wxTOP,  4);
+        s5->Add(new wxStaticText(this, wxID_ANY, _HELP_( "app language")), 0,             wxALL,           4);
+      s->Add(s5, 0, wxEXPAND | (wxALL & ~wxTOP), 8);
+    }
   SetSizer(s);
   s->SetSizeHints(this);
 }
@@ -183,6 +199,8 @@ void GlobalPreferencesPage::store() {
   settings.open_sets_in_new_window = open_sets_in_new_window->GetValue();
   // dark mode
   settings.dark_mode_type = (DarkModeType)dark_mode->GetSelection();
+  // text size
+  if (text_size && text_size->GetSelection() != wxNOT_FOUND) settings.text_size = text_sizes[text_size->GetSelection()];
 }
 
 // ----------------------------------------------------------------------------- : Preferences page : display
