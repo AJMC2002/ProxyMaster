@@ -340,7 +340,8 @@ void DataEditor::onMouseWheel(wxMouseEvent& ev) {
 }
 
 void DataEditor::onMotion(wxMouseEvent& ev) {
-  if (!pointed_at) {
+  // while dragging we also get events from outside the window
+  if (!pointed_at && GetClientRect().Contains(ev.GetPosition())) {
     pointed_at = true;
     if (!nativeLook()) redraw(true);
   }
