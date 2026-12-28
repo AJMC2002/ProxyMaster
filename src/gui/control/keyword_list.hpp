@@ -98,6 +98,13 @@ private:
   int usage(const Keyword&) const;
   map<const Keyword*,int> usage_statistics;
   
+  /// The reminder text as it looks on a card, with the names of the parameters filled in
+  const String& reminderText(const Keyword&) const;
+  mutable map<const Keyword*,String> reminder_texts;
+  
+  /// The reminder text gets all remaining room
+  void onSize(wxSizeEvent&);
+  
   // --------------------------------------------------- : Window events
   DECLARE_EVENT_TABLE();
   
