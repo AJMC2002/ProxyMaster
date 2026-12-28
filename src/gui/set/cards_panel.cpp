@@ -366,6 +366,12 @@ void CardsPanel::rebuildUI() {
 
 void CardsPanel::updateLinkScrollerCap() {
   if (link_boxes.size() < (size_t)LINK_BOX_COLUMNS) return;
+  // the labels can use the room next to the buttons
+  for (size_t i = 0; i < link_relations.size(); ++i) {
+    const bool editing = i == 0 && link_editor->IsShown();
+    const int card_width = editing ? link_editor->GetBestSize().x : link_viewers[i]->GetBestSize().x;
+    link_relations[i]->SetMaxSize(wxSize(card_width - link_unlinks[i]->GetBestSize().x - (editing ? link_select->GetBestSize().x : 0) - 8, -1));
+  }
   wxSize box_size(0, 0);
   for (int i = 0; i < LINK_BOX_COLUMNS; ++i) {
     wxSize s = link_boxes[i]->CalcMin();
@@ -768,7 +774,6 @@ void CardsPanel::selectCard(const CardP& card) {
       link_viewers[0]->Show(false);
       link_select->Show(true);
       link_editor->InvalidateBestSize();
-      link_relations[0]->SetMaxSize(wxSize(link_editor->GetBestSize().x - link_unlinks[0]->GetBestSize().x, -1));
     } else {
       link_viewers[i]->setCard(linked_cards[i].first);
       link_viewers[i]->Show(true);
@@ -777,7 +782,6 @@ void CardsPanel::selectCard(const CardP& card) {
         link_select->Show(false);
       }
       link_viewers[i]->InvalidateBestSize();
-      link_relations[i]->SetMaxSize(wxSize(link_viewers[i]->GetBestSize().x - link_unlinks[i]->GetBestSize().x, -1));
     }
     link_relations[i]->InvalidateBestSize();
   }
