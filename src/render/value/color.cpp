@@ -20,14 +20,11 @@ void ColorValueViewer::draw(RotatedDC& dc) {
     // native look
     // find name of color
     String color_name = _("Custom");
-    if (field().default_script && value().value.isDefault()) {
-      color_name = field().default_name;
-    } else {
-      FOR_EACH_CONST(c, field().choices) {
-        if (value().value() == c->color) {
-          color_name = capitalize(c->name);
-          break;
-        }
+    if (field().default_script && value().value.isDefault()) color_name = field().default_name;
+    FOR_EACH_CONST(c, field().choices) {
+      if (value().value() == c->color) {
+        color_name = capitalize(c->name);
+        break;
       }
     }
     // draw background
@@ -39,7 +36,9 @@ void ColorValueViewer::draw(RotatedDC& dc) {
     dc.SetBrush(value().value());
     dc.DrawRectangle(RealRect(0, 0, 40, dc.getHeight()));
     // draw name
-    dc.DrawText(color_name, RealPoint(45, 3));
+    const int room = (int)dc.getWidth() - 45 - wxSystemSettings::GetMetric(wxSYS_VSCROLL_X) - 2; // not below the drop down arrow
+    color_name = wxControl::Ellipsize(color_name, dc.getDC(), wxELLIPSIZE_END, max(1, room));
+    dc.DrawText(color_name, align_in_rect(ALIGN_MIDDLE_LEFT, dc.GetTextExtent(color_name), dc.getInternalRect()) + RealSize(45, 0));
   } else {
     dc.SetPen(*wxTRANSPARENT_PEN);
     dc.SetBrush(value().value());

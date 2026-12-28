@@ -10,6 +10,7 @@
 #include <gui/set/cards_panel.hpp>
 #include <gui/control/image_card_list.hpp>
 #include <gui/control/card_editor.hpp>
+#include <gui/control/card_look_editor.hpp>
 #include <gui/control/text_ctrl.hpp>
 #include <gui/control/filter_ctrl.hpp>
 #include <gui/about_window.hpp> // for HoverButton
@@ -28,6 +29,7 @@
 #include <wx/gbsizer.h>
 #include <wx/scrolwin.h>
 #include <wx/settings.h>
+#include <wx/tglbtn.h>
 
 // ----------------------------------------------------------------------------- : CardsPanel
 
@@ -59,6 +61,20 @@ CardsPanel::CardsPanel(Window* parent, int id)
     link_unlinks[i] = new wxButton(link_scroller, wxID_ANY, _BUTTON_("unlink"), wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
     link_unlinks[i]->Bind(wxEVT_BUTTON, [this, i](wxCommandEvent&) { onUnlink(i); });
   }
+  look_editor     = new CardLookEditor(this, ID_CARD_LOOK_EDITOR);
+  look_all        = new wxToggleButton(this, ID_CARD_LOOK_ALL, _BUTTON_("more card choices"));
+  look_all->SetToolTip(_HELP_("more card choices"));
+  look_all->Bind(wxEVT_TOGGLEBUTTON, [this](wxCommandEvent&) {
+    look_editor->showAll(look_all->GetValue());
+    // GTK is still busy with the button, moving things now doesn't always work
+    CallAfter([this] { Layout(); });
+  });
+  wxButton* look_style = new wxButton(this, ID_CARD_LOOK_STYLE, _BUTTON_("change card frame"));
+  look_style->SetToolTip(_HELP_("change card frame"));
+  look_style->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
+    // not directly, because this panel gets hidden
+    wxQueueEvent(GetParent(), new wxCommandEvent(wxEVT_MENU, ID_WINDOW_STYLE));
+  });
   splitter        = new wxSplitterWindow(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxTAB_TRAVERSAL);
   card_list       = new FilteredImageCardList(splitter, ID_CARD_LIST);
   nodes_panel     = new wxPanel(splitter, wxID_ANY);
@@ -84,7 +100,7 @@ CardsPanel::CardsPanel(Window* parent, int id)
   sn->Add(notes, 1, wxEXPAND | wxTOP, 4);
   nodes_panel->SetSizer(sn);
   // init splitter
-  splitter->SetMinimumPaneSize(15);
+  splitter->SetMinimumPaneSize(GetCharHeight() + 6); // the label of the notes
   splitter->SetSashGravity(1.0);
   splitter->SplitHorizontally(card_list, nodes_panel, -40);
   notes_below_editor = false;
@@ -109,13 +125,20 @@ CardsPanel::CardsPanel(Window* parent, int id)
             link_box->Add(link_grid);
             wxSizer* link_grid_buttons = new wxBoxSizer(wxHORIZONTAL);
             if (i == 0) link_grid_buttons->Add(link_select); // only slot 0 can show the "select" button
-            link_grid_buttons->Add(link_unlinks[i]);
+            link_grid_buttons->Add(link_unlinks[i], 0, wxLEFT, 4);
             link_grid->Add(link_relations[i], wxGBPosition(0, 0), wxGBSpan(1, 1), wxALIGN_CENTER_VERTICAL | wxLEFT, 4);
             link_grid->Add(link_grid_buttons,  wxGBPosition(0, 1), wxGBSpan(1, 1), wxALIGN_RIGHT);
             link_grid->Add(link_viewers[i],    wxGBPosition(1, 0), wxGBSpan(1, 2));
             if (i == 0) link_grid->Add(link_editor, wxGBPosition(2, 0), wxGBSpan(1, 2)); // shown instead of link_viewers[0] when there's exactly 1 link
             link_box->Show(false); // until a linked card is selected, see selectCard
           }
+          look_sizer = new wxBoxSizer(wxVERTICAL);
+            look_sizer->Add(look_editor, 0, wxEXPAND);
+            wxSizer* look_buttons = new wxBoxSizer(wxHORIZONTAL);
+              look_buttons->Add(look_style);
+              look_buttons->Add(look_all, 0, wxLEFT, 8);
+            look_sizer->Add(look_buttons, 0, wxTOP, 8);
+          s_left->Add(look_sizer, 0, wxTOP, 8);
           s->Add(s_left, 0, wxEXPAND | wxRIGHT, 6);
           s->Add(splitter, 1, wxEXPAND);
           SetSizer(s);
@@ -227,7 +250,7 @@ void CardsPanel::updateCardCounts() {
 
 void CardsPanel::updateNotesPosition() {
   wxSize card_and_link_size = card_and_link->CalcMin();
-  int room_below_editor = GetSize().y - card_and_link_size.y;
+  int room_below_editor = GetSize().y - card_and_link_size.y - look_sizer->CalcMin().y - 8;
   bool should_be_below = room_below_editor > 100;
   // move?
   if (should_be_below && !notes_below_editor) {
@@ -247,18 +270,53 @@ void CardsPanel::updateNotesPosition() {
     splitter->SplitHorizontally(card_list, nodes_panel, -80);
   }
 }
+bool CardsPanel::notesCollapsed() const {
+  return notes->GetSize().y < GetCharHeight();
+}
 bool CardsPanel::Layout() {
   if (updating_card) return false;
+  updateCardZoom();
   updateEditorScrollerSize();
   updateNotesPosition();
   return SetWindowPanel::Layout();
+}
+
+wxSize CardsPanel::minimumSize() const {
+  if (!settings.card_fit_window) return SetWindowPanel::minimumSize();
+  // the card gets smaller when there is less room
+  return wxSize(680, 300 + look_sizer->CalcMin().y);
+}
+
+void CardsPanel::updateCardZoom() {
+  if (!set) return;
+  // the menus first, the card gets the room that is left
+  look_editor->SetMinSize(wxDefaultSize); // otherwise the best size is at least this
+  look_editor->InvalidateBestSize();
+  const wxSize look_size = look_editor->GetBestSize();
+  look_editor->SetMinSize(look_size);
+  double zoom = 0;
+  if (settings.card_fit_window) {
+    // leave enough room for the card list
+    const CardP card = card_list->getCard();
+    const size_t link_count = card ? card->getLinkedCards(*set).size() : 0;
+    const double link_width = link_count == 0 ? 0 : link_count == 1 ? 0.96 : link_count == 2 ? 0.55 : 1.1; // compared to the card itself
+    const wxSize size = GetClientSize();
+    zoom = fit_zoom(*editor, wxSize(
+      int(size.x * (link_count ? 0.62 : 0.45) / (1 + link_width)),
+      size.y - look_sizer->CalcMin().y - 8));
+  }
+  editor->setZoom(zoom);
+  link_editor->setZoom(zoom);
+  for (CardViewer* viewer : link_viewers) viewer->setZoom(zoom);
+  // the menus are as wide as the card
+  look_editor->SetMinSize(wxSize(max(look_size.x, editor->GetBestSize().x), look_size.y));
 }
 
 void CardsPanel::updateEditorScrollerSize() {
   wxSize editor_size = editor_sizer->CalcMin(); // the editor's own (unscrolled) size
   if (editor_size.x <= 0 || editor_size.y <= 0) return; // editor isn't sized yet, try again later
   wxSize size = editor_size;
-  int available_height = GetClientSize().y;
+  int available_height = GetClientSize().y - look_sizer->CalcMin().y - 8;
   if (available_height > 0 && editor_size.y > available_height) {
     // too tall to fit
     size.y = available_height;
@@ -280,6 +338,7 @@ void CardsPanel::onChangeSet() {
     link_viewers[i]->setSet(set);
   }
   notes->setSet(set);
+  look_editor->setSet(set);
   card_list->setSet(set);
   updateLinkScrollerCap();
 
@@ -392,7 +451,7 @@ void CardsPanel::onUpdateUI(wxUpdateUIEvent& ev) {
     case ID_CARD_ADD_TOKENS_OF: ev.Enable(card_list->canCopy()); break;
     case ID_CARD_AND_LINK_COPY: ev.Enable(card_list->canCopy());        break;
     case ID_COLLAPSE_NOTES: {
-      bool collapse = notes->GetSize().y > 0;
+      bool collapse = !notesCollapsed();
       collapse_notes->loadBitmaps(settings.darkModePrefix() + (collapse ? _("btn_collapse") : _("btn_expand")));
       collapse_notes->SetHelpText(collapse ? _HELP_("collapse notes") : _HELP_("expand notes"));
       break;
@@ -483,7 +542,7 @@ void CardsPanel::onCommand(int id) {
       break;
     }
     case ID_COLLAPSE_NOTES: {
-      bool collapse = notes->GetSize().y > 0;
+      bool collapse = !notesCollapsed();
       if (collapse) {
         splitter->SetSashPosition(-1);
         card_list->SetFocus();
@@ -673,6 +732,9 @@ void CardsPanel::selectCard(const CardP& card) {
 
   editor->setCard(card);
   editor->InvalidateBestSize();
+  look_editor->showCard(card);
+  look_sizer->Show(look_all, look_editor->hasMore() || look_all->GetValue(), true);
+  updateCardZoom();
   vector<pair<CardP, String>> linked_cards = card ? card->getLinkedCards(*set) : vector<pair<CardP, String>>();
   int count = (int)linked_cards.size();
 

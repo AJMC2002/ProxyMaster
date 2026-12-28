@@ -108,6 +108,7 @@ protected:
   ValueViewer* current_viewer;  ///< The currently selected viewer
   ValueEditor* current_editor;  ///< The currently selected editor, corresponding to the viewer
   ValueViewer* hovered_viewer;  ///< The editor under the mouse cursor
+  bool         pointed_at = false; ///< Is the mouse cursor over this window?
   vector<ValueViewer*> viewers_in_search_order;  ///< The editable viewers, sorted by tab index, for find/replace
   
 private:
