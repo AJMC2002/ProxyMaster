@@ -224,6 +224,8 @@ Settings::Settings()
   , print_cutter_lines       (CUTTER_ALL)
   , print_paper              (PRINT_PAPER_SYSTEM)
   , dark_mode_type           (DARKMODE_SYSTEM)
+  , text_size                (110)
+  , card_fit_window          (true)
   , import_scale_selection   (0)
   , clipboard_scale_selection(3)
   , card_dfc_copy            (true)
@@ -381,6 +383,8 @@ IMPLEMENT_REFLECTION_NO_SCRIPT(Settings) {
   REFLECT(print_cutter_lines);
   REFLECT(print_paper);
   REFLECT(dark_mode_type);
+  REFLECT(text_size);
+  REFLECT(card_fit_window);
   REFLECT_COMPAT_IGNORE(< Version(2, 11, 0), "apprentice_location", String);
   REFLECT(import_scale_selection);
   REFLECT(clipboard_scale_selection);
@@ -424,6 +428,7 @@ void Settings::read() {
     }
     if (locale.Trim().empty()) locale = _("en");
     if (symbol_grid_size < 30) symbol_grid_size = 30;
+    text_size = max(50, min(300, text_size));
     if (default_stylesheet_settings.card_zoom < 0.5) default_stylesheet_settings.card_zoom = 1.0;
   }
 }

@@ -407,6 +407,24 @@ void init_system_font() {
 #ifdef __WXGTK__
   GdkScreen* screen = gdk_screen_get_default();
   if (!screen) return;
+  // the user can have larger text than in other programs
+  GtkSettings* gtk_settings = gtk_settings_get_for_screen(screen);
+  gchar* font_name = nullptr;
+  g_object_get(gtk_settings, "gtk-font-name", &font_name, nullptr);
+  if (font_name && settings.text_size != 100) {
+    PangoFontDescription* font = pango_font_description_from_string(font_name);
+    const gint size = pango_font_description_get_size(font) * settings.text_size / 100;
+    if (pango_font_description_get_size_is_absolute(font)) {
+      pango_font_description_set_absolute_size(font, size);
+    } else {
+      pango_font_description_set_size(font, size);
+    }
+    gchar* new_name = pango_font_description_to_string(font);
+    if (size > 0) g_object_set(gtk_settings, "gtk-font-name", new_name, nullptr);
+    g_free(new_name);
+    pango_font_description_free(font);
+  }
+  g_free(font_name);
   GtkCssProvider* css = gtk_css_provider_new();
   gtk_css_provider_load_from_data(css, "* { font-weight: normal; }", -1, nullptr);
   gtk_style_context_add_provider_for_screen(screen, GTK_STYLE_PROVIDER(css), GTK_STYLE_PROVIDER_PRIORITY_USER + 1);

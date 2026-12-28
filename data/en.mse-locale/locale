@@ -621,6 +621,7 @@ label:
 	zoom:								&Zoom:
 	import:								Import
 	export:								Export
+	text size:							Text size
 	clipboard:							Clipboard
 	scale:								Use the following scale:
 	use export scale:					Use Export Scale

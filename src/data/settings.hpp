@@ -237,6 +237,8 @@ public:
   // --------------------------------------------------- : Dark Mode
 
   DarkModeType dark_mode_type;
+  int text_size;        ///< Size of the text in the interface, as a percentage of that of the system
+  bool card_fit_window; ///< Show the card as large as fits, instead of with a fixed zoom?
   /// Is the app currently displayed in dark mode?
   bool darkMode();
   /// Prefix for resource files depending on dark mode
