@@ -300,6 +300,7 @@ int MSE::runGUI() {
 
 int MSE::OnExit() {
   downloadable_installers.wait(3000);
+  downloadable_installers.unload();
   thumbnail_thread.abortAll();
   settings.write();
   package_manager.destroy();
