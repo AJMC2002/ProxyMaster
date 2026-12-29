@@ -694,12 +694,12 @@ void ConsolePanel::onTimer(wxTimerEvent&) {
 void ConsolePanel::update_blinker() {
   SetWindow* parent = static_cast<SetWindow*>(GetParent());
   if (blinker_state % 2 == 1 || !new_errors_since_last_view) {
-    parent->setPanelIcon(this, load_resource_image(_("tool/window_console")));
+    parent->setPanelIcon(this, _("tool/window_console"));
   } else if (new_errors_since_last_view == MESSAGE_INFO) {
-    parent->setPanelIcon(this, load_resource_image(_("message_information")));
+    parent->setPanelIcon(this, _("message_information"));
   } else if (new_errors_since_last_view == MESSAGE_WARNING) {
-    parent->setPanelIcon(this, load_resource_image(_("message_warning")));
+    parent->setPanelIcon(this, _("message_warning"));
   } else {
-    parent->setPanelIcon(this, load_resource_image(_("message_error")));
+    parent->setPanelIcon(this, _("message_error"));
   }
 }

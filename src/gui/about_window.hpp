@@ -73,29 +73,25 @@ protected:
 
 // ----------------------------------------------------------------------------- : Button with image and hover effect
 
-/// A button that changes images on mouseenter/leave
+/// A button with only an icon, that gets a background when the mouse is over it
 class HoverButton : public HoverButtonBase {
 public:
-  /// Create a HoverButton, name is the resource name of the images to use
-  /** name+"_normal", name+"_hover", name+"_focus", name+"_down"
-   *  are the resource names of the images used.
-   */
+  /// Create a HoverButton, name is the resource name of the icon
   HoverButton(Window* parent, int id, const String& name, const Color& background = settings.darkModeColor(), bool accepts_focus = true);
   
-  /// Load different bitmaps for this button
-  void loadBitmaps(const String& name);
+  /// Use a different icon for this button
+  void loadIcon(const String& name);
   
 private:
-  String bitmaps; ///< Name of the loaded bitmaps
-  Bitmap bg_normal, bg_hover, bg_focus, bg_down; ///< Bitmaps for the states of the button
+  String icon_name; ///< Name of the loaded icon
+  Bitmap icon;
   Color background;
+  int last_drawn; ///< The state when it was last drawn
   
   wxSize DoGetBestSize() const override;
-  
-  const Bitmap* last_drawn;
-  const Bitmap* toDraw() const;
+  /// How much should this button stand out? In percent of the text color
+  int highlight() const;
 protected:
-  int drawDelta() const;
   void refreshIfNeeded() override;
   void draw(DC& dc) override;
 };

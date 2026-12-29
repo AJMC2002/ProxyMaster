@@ -10,7 +10,6 @@
 
 #include <util/prec.hpp>
 #include <data/symbol.hpp>
-#include <wx/imaglist.h>
 
 class SymbolPartsSelection;
 
@@ -54,7 +53,7 @@ private:
   SymbolPartP typing_in;
   size_t cursor = 0UL;
   
-  wxImageList state_icons;
+  vector<Bitmap> state_icons, selected_state_icons; ///< How a part is combined with the others, by SymbolPart::icon()
   struct Preview {
     Preview() : up_to_date(false), image(25,25) {}
     bool  up_to_date;
@@ -67,6 +66,7 @@ private:
   std::map<const SymbolPart*, int> part_layer;
   
   static const int ITEM_HEIGHT = 25;
+  static const int STATE_ICON_SIZE = 14;
   // --------------------------------------------------- : Event handling
   DECLARE_EVENT_TABLE();
   

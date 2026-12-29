@@ -472,6 +472,9 @@ public:
   bool operator == (const GeneratedImage& that) const override;
 private:
   String name;
+  #ifdef __WXGTK__
+    bool threadSafe() const override { return false; }
+  #endif
 };
 
 // ----------------------------------------------------------------------------- : Arbitrary

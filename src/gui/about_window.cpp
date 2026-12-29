@@ -175,46 +175,40 @@ END_EVENT_TABLE  ()
 HoverButton::HoverButton(Window* parent, int id, const String& name, const Color& background, bool accepts_focus)
   : HoverButtonBase(parent, id, accepts_focus)
   , background(background)
-  , last_drawn(nullptr)
+  , last_drawn(0)
 {
-  loadBitmaps(name);
+  loadIcon(name);
   SetSize(DoGetBestSize());
 }
 
-void HoverButton::loadBitmaps(const String& name) {
-  if (bitmaps == name) return;
-  bitmaps = name;
-  bg_normal = Bitmap(load_resource_image(name + _("_normal")));
-  bg_hover  = Bitmap(load_resource_image(name + _("_hover")));
-  bg_focus  = Bitmap(load_resource_image(name + _("_focus")));
-  bg_down   = Bitmap(load_resource_image(name + _("_down")));
+void HoverButton::loadIcon(const String& name) {
+  if (icon_name == name) return;
+  icon_name = name;
+  icon = Bitmap(load_resource_image(name));
   Refresh(false);
 }
 
 wxSize HoverButton::DoGetBestSize() const {
-  return wxSize(bg_normal.GetWidth(), bg_normal.GetHeight());
+  return wxSize(20, 20);
 }
 
-const Bitmap* HoverButton::toDraw() const {
-  return (mouse_down && hover) || key_down ? &bg_down
-       : hover                             ? &bg_hover
-       : focus                             ? &bg_focus
-       :                                     &bg_normal;
+int HoverButton::highlight() const {
+  return (mouse_down && hover) || key_down ? 20 : hover || focus ? 10 : 0;
 }
 void HoverButton::refreshIfNeeded() {
-  if (last_drawn != toDraw()) Refresh(false);
+  if (last_drawn != highlight()) Refresh(false);
 }
 
 void HoverButton::draw(DC& dc) {
-  // clear background (for transparent button images)
-  wxSize ws = GetClientSize();
+  const wxSize ws = GetClientSize();
+  const Color normal = background.Alpha() > 0 ? background : Color(window_background_color());
+  last_drawn = highlight();
   dc.SetPen(*wxTRANSPARENT_PEN);
-  dc.SetBrush(wxBrush(background.Alpha() > 0 ? background : window_background_color()));
+  dc.SetBrush(normal);
   dc.DrawRectangle(0, 0, ws.GetWidth(), ws.GetHeight());
-  // draw button
-  dc.DrawBitmap(*toDraw(), 0, 0, true);
-  last_drawn = toDraw();
-}
-int HoverButton::drawDelta() const {
-  return (mouse_down && hover) || key_down ? 2 : 0;
+  if (last_drawn) {
+    dc.SetBrush(lerp(normal, Color(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT)), last_drawn / 100.));
+    dc.DrawRoundedRectangle(0, 0, ws.GetWidth(), ws.GetHeight(), 4);
+  }
+  dc.DrawBitmap(icon, (ws.GetWidth() - icon.GetWidth()) / 2, (ws.GetHeight() - icon.GetHeight()) / 2, true);
 }

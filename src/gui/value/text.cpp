@@ -610,7 +610,7 @@ void TextValueEditor::onLoseFocus() {
 bool TextValueEditor::onContextMenu(wxMenu& m, wxContextMenuEvent& ev) {
   if (canFormat(ID_INSERT_SYMBOL)) {
     m.InsertSeparator(0);
-    m.Insert(0, make_menu_item_tr(&m, ID_INSERT_SYMBOL, settings.darkModePrefix() + "symbol", "insert_symbol"));
+    m.Insert(0, make_menu_item_tr(&m, ID_INSERT_SYMBOL, "symbol", "insert_symbol"));
   }
   // in a keword? => "reminder text" option
   size_t kwpos = in_tag(value().value(), _("<kw"), selection_start_i, selection_start_i);

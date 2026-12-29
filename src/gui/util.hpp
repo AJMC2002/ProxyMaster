@@ -76,7 +76,14 @@ void delete_tools_from(wxToolBar*, size_t first);
 // ----------------------------------------------------------------------------- : Resource related
 
 /// Load an image from a resource
-Image load_resource_image(const String& name);
+/** Icons are svg files, those are drawn in the given size, in the color of normal text or the given color */
+Image load_resource_image(const String& name, const wxSize& size = wxSize(16, 16), const wxColour& color = wxNullColour);
+
+/// Load an icon from a resource, it is drawn again when it is shown on a screen with another scale
+wxBitmapBundle load_resource_bitmap(const String& name, const wxSize& size);
+
+/// Draw an svg image, as large as possible in the given size. Returns an invalid image if that is not possible
+Image svg_to_image(const std::string& svg, const wxSize& size);
 
 /// Load a cursor from a resource
 wxCursor load_resource_cursor(const String& name);
@@ -84,10 +91,6 @@ wxCursor load_resource_cursor(const String& name);
 /// Load an icon from a resource
 wxIcon load_resource_icon(const String& name);
 
-/// Load an image for use in a toolbar (filename: tool/...) from a resource
-wxImage load_resource_tool_image(const String& name);
-/// Load an image for use in a toolbar, enlarged to about the given size
-wxImage load_resource_tool_image(const String& name, const wxSize& size);
 /// The size of the images in the main toolbars, it depends on the size of the text
 wxSize tool_image_size();
 
@@ -97,9 +100,6 @@ wxSize tool_image_size();
 /** wxWidgets uses the font of buttons, some GTK themes make those bold. */
 void init_system_font();
 
-/// Color of the border around text boxes that we draw ourselves
-/** Based on the text color, because in some themes boxes have the same color as the window. */
-Color control_border_color();
 /// Turns off the tooltips in a window while a popup window is open
 /** On Wayland there can only be one popup at a time: a list doesn't open when a tooltip is visible,
  *  and a tooltip that wants to appear next to an open list only gives a warning. */
@@ -122,6 +122,9 @@ private:
   vector<void*> widgets; ///< GtkWidgets that should get their tooltip back
 };
 
+/// Color of the border around text boxes that we draw ourselves
+/** Based on the text color, because in some themes boxes have the same color as the window. */
+Color control_border_color();
 
 /// Background color of windows and dialogs
 /** wxWidgets gives the color of buttons instead, in some themes those are lighter than the window. */

@@ -20,8 +20,9 @@ ItemList::ItemList(Window* parent, int id, long additional_style, bool multi_sel
 {
   // create image list
   wxImageList* il = new wxImageList(18,14);
-  il->Add(load_resource_image(_("sort_asc")),  Color(255,0,255));
-  il->Add(load_resource_image(_("sort_desc")), Color(255,0,255));
+  for (auto name : {_("sort_asc"), _("sort_desc")}) {
+    il->Add(load_resource_image(name, wxSize(14, 14)).Size(il->GetSize(), wxPoint((il->GetSize().x - 14) / 2, (il->GetSize().y - 14) / 2)));
+  }
   AssignImageList(il, wxIMAGE_LIST_SMALL);
   // Theming things wx fails to do for us
   #if defined(__WXMSW__) && defined(LVS_EX_DOUBLEBUFFER)

@@ -38,15 +38,15 @@ WelcomeWindow::WelcomeWindow()
   SetBackgroundStyle(wxBG_STYLE_PAINT);
 
   // init controls
-  wxControl* new_set   = new HoverButtonExt(this, ID_FILE_NEW,           load_resource_image(_("welcome_new")),     _BUTTON_("new set"),       _HELP_("new set"));
-  wxControl* open_set  = new HoverButtonExt(this, ID_FILE_OPEN,          load_resource_image(_("welcome_open")),    _BUTTON_("open set"),      _HELP_("open set"));
-  wxControl* updates   = new HoverButtonExt(this, ID_FILE_CHECK_UPDATES, load_resource_image(_("welcome_updates")), _BUTTON_("check updates"), _HELP_("check updates"));
+  wxControl* new_set   = new HoverButtonExt(this, ID_FILE_NEW,           load_resource_image(_("welcome_new"), wxSize(28, 28)),     _BUTTON_("new set"),       _HELP_("new set"));
+  wxControl* open_set  = new HoverButtonExt(this, ID_FILE_OPEN,          load_resource_image(_("welcome_open"), wxSize(28, 28)),    _BUTTON_("open set"),      _HELP_("open set"));
+  wxControl* updates   = new HoverButtonExt(this, ID_FILE_CHECK_UPDATES, load_resource_image(_("welcome_updates"), wxSize(28, 28)), _BUTTON_("check updates"), _HELP_("check updates"));
   wxControl* open_last = nullptr;
   if (!settings.recent_sets.empty()) {
     const String& filename = settings.recent_sets.front();
     if (wxFileName::FileExists(filename) || wxFileName::DirExists(filename + _("/"))) {
       wxFileName n(filename);
-      open_last = new HoverButtonExt(this, ID_FILE_RECENT, load_resource_image(_("welcome_last")), _BUTTON_("last opened set"), _HELP_1_("last opened set", n.GetName()));
+      open_last = new HoverButtonExt(this, ID_FILE_RECENT, load_resource_image(_("welcome_last"), wxSize(28, 28)), _BUTTON_("last opened set"), _HELP_1_("last opened set", n.GetName()));
     }
   }
 

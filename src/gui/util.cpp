@@ -11,6 +11,8 @@
 #include <util/error.hpp>
 #include <util/rotation.hpp>
 #include <util/file_utils.hpp>
+#include <util/download.hpp> // read_whole_file
+#include <data/settings.hpp>
 #include <wx/renderer.h>
 #include <wx/stdpaths.h>
 #include <wx/mstream.h>
@@ -253,8 +255,8 @@ void set_menu_item_image(wxMenuItem* item, const String& resource) {
   #if defined(__WXGTK__)
     if (item->GetKind() == wxITEM_CHECK) return; // check items can't have icons
   #endif
-  Image bitmap = load_resource_tool_image(resource);
-  item->SetBitmap(bitmap);
+  const int size = max(16, 16 * settings.text_size / 100);
+  item->SetBitmap(load_resource_bitmap(_("tool/") + resource, wxSize(size, size)));
 }
 
 wxMenuItem* make_menu_item(wxMenu* menu, int id, const char* resource, const String& text, const String& help, wxItemKind kind, wxMenu* submenu) {
@@ -281,20 +283,13 @@ wxMenuItem* add_menu_item_tr(wxMenu* menu, int id, const char* resource, const S
 wxToolBarToolBase* add_tool(wxToolBar* toolbar, int id, const char* resource, const String& label, const String& tooltip, const String& help, wxItemKind kind, int pos) {
   if (pos == wxNOT_FOUND) pos = (int)toolbar->GetToolsCount();
   if (resource) {
-    // Note: the bitmap must match the toolbar bitmap size, otherwise disabled and normal bitmap look different
-    // if the size doesn't match, we center the image
-    auto size = toolbar->GetToolBitmapSize();
-    Image bitmap = load_resource_tool_image(resource, size);
-    if (bitmap.GetSize() != size) {
-      wxPoint offset((size.GetWidth() - bitmap.GetWidth()) / 2, (size.GetHeight() - bitmap.GetHeight()) / 2);
-      bitmap.Resize(size, offset);
-    }
+    const wxBitmapBundle bitmap = load_resource_bitmap(String("tool/") + resource, toolbar->GetToolBitmapSize());
     #if defined(__WXGTK__)
-      wxBitmap disabled_bitmap = wxNullBitmap; // gtk can produce decent disabled bitmaps by itself
+      const wxBitmapBundle disabled_bitmap; // gtk can produce decent disabled bitmaps by itself
     #else
-      Image disabled_bitmap = generate_disabled_image(bitmap);
+      const wxBitmapBundle disabled_bitmap(wxBitmap(generate_disabled_image(bitmap.GetBitmap(toolbar->GetToolBitmapSize()).ConvertToImage())));
     #endif
-      return toolbar->InsertTool(pos, id, label, bitmap, disabled_bitmap, kind, tooltip, help);
+    return toolbar->InsertTool(pos, id, label, bitmap, disabled_bitmap, kind, tooltip, help);
   } else {
     return toolbar->InsertTool(pos, id, label, wxNullBitmap, wxNullBitmap, kind, tooltip, help);
   }
@@ -310,45 +305,84 @@ void delete_tools_from(wxToolBar* toolbar, size_t first) {
 
 // ----------------------------------------------------------------------------- : Resource related
 
-Image load_resource_image(const String& name) {
-  #if defined(__WXMSW__) && !defined(__GNUC__)
-    // Load resource
-    // based on wxLoadUserResource
-    // The image can be in an IMAGE resource, in any file format
-    HRSRC hResource = ::FindResource(wxGetInstance(), name.wc_str(), _("IMAGE"));
-    if ( hResource == 0 ) throw InternalError(String::Format(_("Resource not found: %s"), name));
-    
-    HGLOBAL hData = ::LoadResource(wxGetInstance(), hResource);
-    if ( hData == 0 ) throw InternalError(String::Format(_("Resource not an image: %s"), name));
-    
-    char* data = (char *)::LockResource(hData);
-    if ( !data ) throw InternalError(String::Format(_("Resource cannot be locked: %s"), name));
-    
-    int len = ::SizeofResource(wxGetInstance(), hResource);
-    wxMemoryInputStream stream(data, len);
+/// Read an icon, and give it colors that fit with the theme
+static std::string prepare_svg(std::string svg, wxColour color) {
+  if (!color.IsOk()) color = wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT);
+  auto replace = [&svg](const std::string& from, const std::string& to) {
+    for (size_t pos = svg.find(from); pos != std::string::npos; pos = svg.find(from, pos + to.size())) svg.replace(pos, from.size(), to);
+  };
+  replace("currentColor", color.GetAsString(wxC2S_HTML_SYNTAX).ToStdString());
+  if (settings.darkMode()) {
+    // the colors that mean something: remove or error, yes, information and warning
+    replace("#c62828", "#ef6b6b");
+    replace("#2e7d32", "#6cc070");
+    replace("#1565c0", "#6fa8f0");
+    replace("#b26a00", "#e0a440");
+  }
+  return svg;
+}
 
-    wxLogNull noLog;
-    return wxImage(stream);
-  #elif defined(__GNUC__)
-    static String path = wxStandardPaths::Get().GetDataDir() + _("/resource/");
-    String file = path + name;
-    wxImage resource;
-    if (wxFileExists(file + _(".png"))) image_load_file(resource, file + _(".png"));
-    else if (wxFileExists(file + _(".bmp"))) image_load_file(resource, file + _(".bmp"));
-    else if (wxFileExists(file + _(".ico"))) image_load_file(resource, file + _(".ico"));
-    else if (wxFileExists(file + _(".cur"))) image_load_file(resource, file + _(".cur"));
-    if (resource.Ok()) return resource;
-        static String local_path = wxStandardPaths::Get().GetUserDataDir() + _("/resource/");
-        file = local_path + name;
-        if (wxFileExists(file + _(".png"))) image_load_file(resource, file + _(".png"));
-        else if (wxFileExists(file + _(".bmp"))) image_load_file(resource, file + _(".bmp"));
-        else if (wxFileExists(file + _(".ico"))) image_load_file(resource, file + _(".ico"));
-        else if (wxFileExists(file + _(".cur"))) image_load_file(resource, file + _(".cur"));
-        if (!resource.Ok()) handle_error(InternalError(String(_("Cannot find resource file at ")) + path + name + _(" or ") + file));
-    return resource;
-  #else
-    #error Handling of resource loading needs to be declared.
-  #endif
+#if !defined(__WXMSW__) || defined(__GNUC__)
+/// Find the file for a resource, the result is empty if there is none
+static String find_resource_file(const String& name) {
+  static const String path = wxStandardPaths::Get().GetDataDir() + _("/resource/");
+  static const String local_path = wxStandardPaths::Get().GetUserDataDir() + _("/resource/");
+  for (const String& dir : {path, local_path}) {
+    for (const char* extension : {".svg", ".png", ".bmp", ".ico", ".cur"}) {
+      const String file = dir + name + extension;
+      if (wxFileExists(file)) return file;
+    }
+  }
+  handle_error(InternalError(String(_("Cannot find resource file at ")) + path + name + _(" or ") + local_path + name));
+  return String();
+}
+#endif
+
+/// Get the contents of a resource
+static std::string read_resource(const String& name) {
+#if defined(__WXMSW__) && !defined(__GNUC__)
+  // based on wxLoadUserResource
+  // The image can be in an IMAGE resource, in any file format
+  HRSRC hResource = ::FindResource(wxGetInstance(), name.wc_str(), _("IMAGE"));
+  if (hResource == 0) throw InternalError(String::Format(_("Resource not found: %s"), name));
+  HGLOBAL hData = ::LoadResource(wxGetInstance(), hResource);
+  if (hData == 0) throw InternalError(String::Format(_("Resource not an image: %s"), name));
+  char* data = (char*)::LockResource(hData);
+  if (!data) throw InternalError(String::Format(_("Resource cannot be locked: %s"), name));
+  return std::string(data, ::SizeofResource(wxGetInstance(), hResource));
+#else
+  const String file = find_resource_file(name);
+  return file.empty() ? std::string() : read_whole_file(file);
+#endif
+}
+
+static bool is_svg(const std::string& data) {
+  return data.compare(0, 4, "<svg") == 0;
+}
+
+Image load_resource_image(const String& name, const wxSize& size, const wxColour& color) {
+  const std::string data = read_resource(name);
+  if (data.empty()) return Image();
+  if (is_svg(data)) return svg_to_image(prepare_svg(data, color), size);
+  wxMemoryInputStream stream(data.data(), data.size());
+  wxLogNull noLog;
+  return Image(stream);
+}
+
+wxBitmapBundle load_resource_bitmap(const String& name, const wxSize& size) {
+  const std::string data = read_resource(name);
+#ifdef wxHAS_SVG
+  if (is_svg(data)) return wxBitmapBundle::FromSVG(prepare_svg(data, wxNullColour).c_str(), size);
+#endif
+  return wxBitmapBundle(wxBitmap(load_resource_image(name, size)));
+}
+
+Image svg_to_image(const std::string& svg, const wxSize& size) {
+#ifdef wxHAS_SVG
+  const wxBitmapBundle bundle = wxBitmapBundle::FromSVG(svg.c_str(), size);
+  if (bundle.IsOk()) return bundle.GetBitmap(size).ConvertToImage();
+#endif
+  return Image();
 }
 
 wxCursor load_resource_cursor(const String& name) {
@@ -372,53 +406,6 @@ wxIcon load_resource_icon(const String& name) {
     retry_io([&]{ icon = wxIcon(icon_path, wxBITMAP_TYPE_ICO); return icon.IsOk(); });
     return icon;
   #endif
-}
-
-wxImage load_resource_tool_image(const String& name) {
-  return load_resource_image(_("tool/") + name);
-}
-
-/// Make pixel art twice as large, while keeping the edges sharp
-/** This is the Scale2x algorithm */
-static Image scale2x(const Image& image) {
-  const int w = image.GetWidth(), h = image.GetHeight();
-  auto pixel = [&](int x, int y) {
-    x = max(0, min(w - 1, x));
-    y = max(0, min(h - 1, y));
-    const int alpha = image.GetAlpha(x, y);
-    if (alpha == 0) return array<int,4>{0, 0, 0, 0}; // the color of transparent pixels doesn't matter
-    return array<int,4>{image.GetRed(x, y), image.GetGreen(x, y), image.GetBlue(x, y), alpha};
-  };
-  Image out(2 * w, 2 * h);
-  out.InitAlpha();
-  auto set_pixel = [&](int x, int y, const array<int,4>& p) {
-    out.SetRGB(x, y, (Byte)p[0], (Byte)p[1], (Byte)p[2]);
-    out.SetAlpha(x, y, (Byte)p[3]);
-  };
-  for (int y = 0; y < h; ++y) {
-    for (int x = 0; x < w; ++x) {
-      const auto center = pixel(x, y), up = pixel(x, y - 1), down = pixel(x, y + 1), left = pixel(x - 1, y), right = pixel(x + 1, y);
-      const bool corner = up != down && left != right;
-      set_pixel(2 * x,     2 * y,     corner && left  == up   ? left  : center);
-      set_pixel(2 * x + 1, 2 * y,     corner && right == up   ? right : center);
-      set_pixel(2 * x,     2 * y + 1, corner && left  == down ? left  : center);
-      set_pixel(2 * x + 1, 2 * y + 1, corner && right == down ? right : center);
-    }
-  }
-  return out;
-}
-
-wxImage load_resource_tool_image(const String& name, const wxSize& size) {
-  Image image = load_resource_tool_image(name);
-  if (!image.Ok()) return image;
-  const int old_size = max(image.GetWidth(), image.GetHeight());
-  const int new_size = min(size.x, size.y);
-  if (new_size < old_size + 4) return image; // the difference would only make it less sharp
-  if (!image.HasAlpha()) image.InitAlpha();
-  const int width = image.GetWidth() * new_size / old_size, height = image.GetHeight() * new_size / old_size;
-  // the images are small, so making them larger than needed is cheap
-  while (max(image.GetWidth(), image.GetHeight()) < 2 * new_size) image = scale2x(image);
-  return image.Scale(width, height, wxIMAGE_QUALITY_BOX_AVERAGE);
 }
 
 wxSize tool_image_size() {
@@ -471,6 +458,19 @@ void init_system_font() {
     if (size > 0) g_object_set(gtk_settings, "gtk-font-name", new_name, nullptr);
     g_free(new_name);
     pango_font_description_free(font);
+  }
+  g_free(font_name);
+  GtkCssProvider* css = gtk_css_provider_new();
+  gtk_css_provider_load_from_data(css, "* { font-weight: normal; }", -1, nullptr);
+  gtk_style_context_add_provider_for_screen(screen, GTK_STYLE_PROVIDER(css), GTK_STYLE_PROVIDER_PRIORITY_USER + 1);
+  // wxWidgets remembers this font
+  wxSystemSettings::GetFont(wxSYS_DEFAULT_GUI_FONT);
+  // buttons should still look like the theme wants
+  gtk_style_context_remove_provider_for_screen(screen, GTK_STYLE_PROVIDER(css));
+  g_object_unref(css);
+#endif
+}
+
 int TooltipBlocker::active = 0;
 
 #ifdef __WXGTK__
@@ -509,19 +509,6 @@ void TooltipBlocker::stop() {
     g_object_unref(widget);
   }
   widgets.clear();
-#endif
-}
-
-  }
-  g_free(font_name);
-  GtkCssProvider* css = gtk_css_provider_new();
-  gtk_css_provider_load_from_data(css, "* { font-weight: normal; }", -1, nullptr);
-  gtk_style_context_add_provider_for_screen(screen, GTK_STYLE_PROVIDER(css), GTK_STYLE_PROVIDER_PRIORITY_USER + 1);
-  // wxWidgets remembers this font
-  wxSystemSettings::GetFont(wxSYS_DEFAULT_GUI_FONT);
-  // buttons should still look like the theme wants
-  gtk_style_context_remove_provider_for_screen(screen, GTK_STYLE_PROVIDER(css));
-  g_object_unref(css);
 #endif
 }
 
