@@ -12,7 +12,7 @@
 #include <data/scryfall.hpp>
 #include <functional>
 
-class CardSearchRequests;
+class WebRequests;
 class LoadingPicture;
 class wxStaticBitmap;
 
@@ -29,7 +29,7 @@ public:
 
 private:
   std::function<void(const CardListEntry&)> on_add;
-  CardSearchRequests* requests;
+  WebRequests* requests;
   wxRadioButton *search_cards, *search_tokens;
   wxTextCtrl* text;
   wxListBox* names;
