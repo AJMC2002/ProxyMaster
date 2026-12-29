@@ -59,6 +59,14 @@ DrawWhat DataEditor::drawWhat(const ValueViewer* viewer) const {
   return (DrawWhat)what;
 }
 
+void DataEditor::draw(RotatedDC& dc, const Color& background) {
+  CardViewer::draw(dc, background);
+  if (draw_hover_borders && !nativeLook() && hovered_viewer && !viewerIsCurrent(hovered_viewer) && hovered_viewer->isVisible()) {
+    Rotater r(dc, hovered_viewer->getRotation());
+    hovered_viewer->drawHoverBorder(dc);
+  }
+}
+
 bool DataEditor::viewerIsCurrent(const ValueViewer* viewer) const {
   return viewer == current_viewer && FindFocus() == this;
 }

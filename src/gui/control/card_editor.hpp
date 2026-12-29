@@ -103,7 +103,9 @@ protected:
   ValueViewerP makeViewer(const StyleP&) override;
   
   void onInit() override;
-  
+  using CardViewer::draw;
+  void draw(RotatedDC& dc, const Color& background) override;
+
   // --------------------------------------------------- : Data
   ValueViewer* current_viewer;  ///< The currently selected viewer
   ValueEditor* current_editor;  ///< The currently selected editor, corresponding to the viewer
