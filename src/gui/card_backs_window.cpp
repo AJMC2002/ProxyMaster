@@ -10,15 +10,16 @@
 #include <gui/card_backs_window.hpp>
 #include <data/settings.hpp>
 #include <gfx/generated_image.hpp>
+#include <gui/control/card_back_preview.hpp>
 #include <gui/image_slice_window.hpp>
 #include <gui/packages_window.hpp>
 #include <gui/util.hpp>
 #include <util/error.hpp>
 #include <util/file_utils.hpp>
 #include <wx/clrpicker.h>
-#include <wx/dcbuffer.h>
 #include <wx/filename.h>
 #include <wx/fontenum.h>
+#include <wx/slider.h>
 #include <wx/spinctrl.h>
 #include <wx/statline.h>
 
@@ -48,117 +49,6 @@ String card_back_label(const CardBack& back) {
   return back.id == CLASSIC_BACK_ID ? _LABEL_("classic card back") : String::FromUTF8(back.name);
 }
 
-// ----------------------------------------------------------------------------- : CardBackPreview
-
-/// Shows a card back, the text can be dragged
-class CardBackPreview : public wxPanel {
-public:
-  CardBackPreview(Window* parent, CardBackPictures& pictures, LetterPainter& letters, const std::function<void()>& on_move)
-    : wxPanel(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_NONE | wxFULL_REPAINT_ON_RESIZE)
-    , renderer(pictures, letters), on_move(on_move) {
-    SetBackgroundStyle(wxBG_STYLE_PAINT);
-    SetMinSize(wxSize(CARD_BACK_WIDTH / 2, CARD_BACK_HEIGHT / 2));
-    Bind(wxEVT_PAINT, [this](wxPaintEvent&) { paint(); });
-    Bind(wxEVT_LEFT_DOWN, &CardBackPreview::onLeftDown, this);
-    Bind(wxEVT_LEFT_UP, [this](wxMouseEvent&) { stopDragging(); });
-    Bind(wxEVT_MOUSE_CAPTURE_LOST, [this](wxMouseCaptureLostEvent&) { dragging = nullptr; });
-    Bind(wxEVT_MOTION, &CardBackPreview::onMotion, this);
-  }
-
-  void setBack(CardBack* new_back) {
-    stopDragging();
-    back = new_back;
-    update();
-  }
-  void update() {
-    bitmap = wxBitmap();
-    Refresh(false);
-  }
-
-private:
-  CardBackRenderer renderer;
-  std::function<void()> on_move;
-  CardBack* back = nullptr;
-  wxBitmap bitmap;
-  CardBackPlaces places = {}; ///< In pixels of the bitmap
-  CardBackLine* dragging = nullptr;
-  wxPoint drag_start;
-  int start_x = 0, start_y = 0;
-
-  /// Where the card is drawn
-  wxRect cardRect() const {
-    const wxSize size = GetClientSize();
-    const double scale = min(size.x / (double)CARD_BACK_WIDTH, size.y / (double)CARD_BACK_HEIGHT);
-    const int width = max(1, (int)(CARD_BACK_WIDTH * scale)), height = max(1, (int)(CARD_BACK_HEIGHT * scale));
-    return wxRect((size.x - width) / 2, (size.y - height) / 2, width, height);
-  }
-
-  void paint() {
-    wxAutoBufferedPaintDC dc(this);
-    dc.SetBackground(wxBrush(GetBackgroundColour()));
-    dc.Clear();
-    if (!back) return;
-    const wxRect rect = cardRect();
-    const double pixels = GetContentScaleFactor();
-    const PixelSize size = {(int)lround(rect.width * pixels), (int)lround(rect.height * pixels)};
-    if (!bitmap.IsOk() || bitmap.GetWidth() != size.width || bitmap.GetHeight() != size.height) {
-      const Image image = raster_to_image(renderer.render(*back, size, &places));
-      if (!image.IsOk()) {
-        dc.SetPen(wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT));
-        dc.SetBrush(*wxTRANSPARENT_BRUSH);
-        dc.DrawRoundedRectangle(rect, rect.width * 0.05);
-        dc.SetFont(GetFont());
-        dc.SetTextForeground(GetForegroundColour());
-        dc.DrawLabel(_LABEL_("card back not available"), rect, wxALIGN_CENTER);
-        return;
-      }
-      bitmap = wxBitmap(image);
-      bitmap.SetScaleFactor(pixels);
-    }
-    dc.DrawBitmap(bitmap, rect.GetPosition());
-  }
-
-  /// The line of text at a position, if there is one that can be moved
-  CardBackLine* findLine(const wxPoint& pos) {
-    if (!back || back->id == CLASSIC_BACK_ID || !bitmap.IsOk()) return nullptr;
-    const wxPoint origin = cardRect().GetPosition();
-    const double pixels = GetContentScaleFactor();
-    const int x = (int)((pos.x - origin.x) * pixels), y = (int)((pos.y - origin.y) * pixels);
-    for (int i = BACK_LINE_COUNT - 1; i >= 0; --i) {
-      const PixelRect& r = places[i];
-      if (r.width > 0 && wxRect(r.x, r.y, r.width, r.height).Inflate(4).Contains(x, y)) return &back->lines[i];
-    }
-    return nullptr;
-  }
-
-  void onLeftDown(wxMouseEvent& ev) {
-    dragging = findLine(ev.GetPosition());
-    if (!dragging) return;
-    drag_start = ev.GetPosition();
-    start_x = dragging->move_x;
-    start_y = dragging->move_y;
-    CaptureMouse();
-  }
-
-  void onMotion(wxMouseEvent& ev) {
-    if (!dragging) {
-      SetCursor(findLine(ev.GetPosition()) ? wxCursor(wxCURSOR_SIZING) : wxNullCursor);
-      return;
-    }
-    const double units = 1000.0 / cardRect().width;
-    const wxPoint delta = ev.GetPosition() - drag_start;
-    dragging->move_x = min(1000, max(-1000, start_x + (int)lround(delta.x * units)));
-    dragging->move_y = min(1400, max(-1400, start_y + (int)lround(delta.y * units)));
-    update();
-    on_move();
-  }
-
-  void stopDragging() {
-    dragging = nullptr;
-    if (HasCapture()) ReleaseMouse();
-  }
-};
-
 // ----------------------------------------------------------------------------- : CardBacksWindow
 
 /// The fonts that can be used, those of the Magic templates that look like the lettering of real cards are first
@@ -182,13 +72,12 @@ CardBacksWindow::CardBacksWindow(Window* parent, const String& id)
   wxButton* add_classic = new wxButton(this, wxID_ANY, _BUTTON_("new classic back"));
   wxButton* add_picture = new wxButton(this, wxID_ANY, _BUTTON_("new picture back"));
   remove = new wxButton(this, wxID_ANY, _BUTTON_("delete card back"));
-  preview = new CardBackPreview(this, pictures, letters, [this] { onChange(); });
+  preview = new CardBackPreview(this, library, pictures, letters, [this] { onChange(); });
+  preview->SetMinSize(wxSize(440, 440 * CARD_BACK_HEIGHT / CARD_BACK_WIDTH));
   hint = new wxStaticText(this, wxID_ANY, String(), wxDefaultPosition, wxDefaultSize, wxST_NO_AUTORESIZE | wxALIGN_CENTRE_HORIZONTAL);
   hint->SetMinSize(wxSize(-1, 2 * GetCharHeight() + 4));
   name = new wxTextCtrl(this, wxID_ANY);
   large_first_letter = new wxCheckBox(this, wxID_ANY, _LABEL_("large first letter"));
-  crop = new wxButton(this, wxID_ANY, _BUTTON_("crop card back"));
-  replace = new wxButton(this, wxID_ANY, _BUTTON_("replace card back picture"));
   export_image = new wxButton(this, wxID_ANY, _BUTTON_("export card back"));
   const vector<String> fonts = available_fonts();
   // init sizer
@@ -210,43 +99,38 @@ CardBacksWindow::CardBacksWindow(Window* parent, const String& id)
         s5->Add(createLine(BACK_TITLE, _LABEL_("card back title"), fonts), 0, wxEXPAND | wxBOTTOM, 8);
         s5->Add(createLine(BACK_SUBTITLE, _LABEL_("card back subtitle"), fonts), 0, wxEXPAND | wxBOTTOM, 8);
         s5->Add(createLine(BACK_FOOTER, _LABEL_("card back footer"), fonts), 0, wxEXPAND | wxBOTTOM, 8);
-        s5->AddStretchSpacer();
-        wxSizer* s6 = new wxBoxSizer(wxHORIZONTAL);
-          s6->Add(crop, 1, wxRIGHT | wxRESERVE_SPACE_EVEN_IF_HIDDEN, 4);
-          s6->Add(replace, 1, wxRESERVE_SPACE_EVEN_IF_HIDDEN);
-        s5->Add(s6, 0, wxEXPAND);
-      s2->Add(s5, 0, wxEXPAND);
-    s->Add(s2, 1, wxEXPAND | wxALL, 12);
-    wxSizer* s7 = new wxBoxSizer(wxHORIZONTAL);
-      s7->Add(export_image);
-      s7->AddStretchSpacer();
-      wxButton* close = new wxButton(this, wxID_CLOSE);
-      s7->Add(close);
-    s->Add(s7, 0, wxEXPAND | (wxALL & ~wxTOP), 12);
-  SetSizerAndFit(s);
-  SetEscapeId(wxID_CLOSE);
-  close->SetDefault();
-  CentreOnParent();
-  // events
-  list->Bind(wxEVT_LISTBOX, [this](wxCommandEvent&) { if (list->GetSelection() != wxNOT_FOUND) select(list->GetSelection()); });
-  add_classic->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { addClassic(); });
-  add_picture->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { addPicture(); });
-  remove->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { removeSelected(); });
-  crop->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { cropPicture(); });
-  replace->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { replacePicture(); });
-  export_image->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { exportImage(); });
-  name->Bind(wxEVT_TEXT, [this](wxCommandEvent&) {
-    if (updating) return;
-    current().name = name->GetValue().utf8_string();
-    list->SetString(selected, name->GetValue());
-    onChange();
-  });
-  large_first_letter->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent&) {
-    current().large_first_letter = large_first_letter->GetValue();
-    onChange();
-  });
-  save_timer.Bind(wxEVT_TIMER, [this](wxTimerEvent&) { save(); });
-  reload(id.utf8_string());
+        s5->Add(createPictureBox(), 0, wxEXPAND);
+        s2->Add(s5, 0, wxEXPAND);
+        s->Add(s2, 1, wxEXPAND | wxALL, 12);
+        wxSizer* s7 = new wxBoxSizer(wxHORIZONTAL);
+        s7->Add(export_image);
+        s7->AddStretchSpacer();
+        wxButton* close = new wxButton(this, wxID_CLOSE);
+        s7->Add(close);
+        s->Add(s7, 0, wxEXPAND | (wxALL & ~wxTOP), 12);
+        SetSizerAndFit(s);
+        SetEscapeId(wxID_CLOSE);
+        close->SetDefault();
+        CentreOnParent();
+        // events
+        list->Bind(wxEVT_LISTBOX, [this](wxCommandEvent&) { if (list->GetSelection() != wxNOT_FOUND) select(list->GetSelection()); });
+        add_classic->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { addClassic(); });
+        add_picture->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { addPicture(); });
+        remove->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { removeSelected(); });
+        export_image->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { exportImage(); });
+        name->Bind(wxEVT_TEXT, [this](wxCommandEvent&) {
+          if (updating) return;
+          current().name = name->GetValue().utf8_string();
+          list->SetString((int)library.selectedIndex(), name->GetValue());
+          onChange();
+        });
+        large_first_letter->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent&) {
+          current().large_first_letter = large_first_letter->GetValue();
+          onChange();
+        });
+        save_timer.Bind(wxEVT_TIMER, [this](wxTimerEvent&) { save(); });
+        library.load(id.utf8_string());
+        updateList();
 }
 
 CardBacksWindow::~CardBacksWindow() {
@@ -315,21 +199,71 @@ wxSizer* CardBacksWindow::createLine(CardBackLineId id, const String& title, con
   return box;
 }
 
+wxSizer* CardBacksWindow::createPictureBox() {
+  picture_box = new wxStaticBoxSizer(wxVERTICAL, this, _LABEL_("card back picture"));
+  Window* parent = picture_box->GetStaticBox();
+  choose_picture = new wxButton(parent, wxID_ANY, _BUTTON_("choose card back picture"));
+  crop = new wxButton(parent, wxID_ANY, _BUTTON_("crop card back"));
+  remove_picture = new wxButton(parent, wxID_ANY, _BUTTON_("remove card back picture"));
+  opacity = new wxSlider(parent, wxID_ANY, 100, 0, 100);
+  blend = new wxChoice(parent, wxID_ANY);
+  blend->Append(_LABEL_("blend normal")); // in the same order as PictureBlend
+  blend->Append(_LABEL_("blend overlay"));
+  blend->Append(_LABEL_("blend multiply"));
+  gems_on_top = new wxCheckBox(parent, wxID_ANY, _LABEL_("gems on top"));
+  wxSizer* s = new wxBoxSizer(wxHORIZONTAL);
+  s->Add(choose_picture, 1, wxRIGHT, 4);
+  s->Add(crop, 0, wxRIGHT, 4);
+  s->Add(remove_picture, 0);
+  picture_box->Add(s, 0, wxEXPAND | wxALL, 4);
+  oval_options = new wxBoxSizer(wxVERTICAL);
+  wxFlexGridSizer* s2 = new wxFlexGridSizer(2, 4, 8);
+  s2->AddGrowableCol(1);
+  s2->Add(new wxStaticText(parent, wxID_ANY, _LABEL_("card back opacity")), 0, wxALIGN_CENTER_VERTICAL);
+  s2->Add(opacity, 1, wxEXPAND);
+  s2->Add(new wxStaticText(parent, wxID_ANY, _LABEL_("card back blend")), 0, wxALIGN_CENTER_VERTICAL);
+  s2->Add(blend, 1, wxEXPAND);
+  oval_options->Add(s2, 0, wxEXPAND | wxBOTTOM, 4);
+  oval_options->Add(gems_on_top);
+  picture_box->Add(oval_options, 0, wxEXPAND | (wxALL & ~wxTOP), 4);
+  // events
+  choose_picture->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { choosePictureForCurrent(); });
+  crop->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { cropPicture(); });
+  remove_picture->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { removePicture(); });
+  opacity->Bind(wxEVT_SLIDER, [this](wxCommandEvent&) {
+    current().opacity = opacity->GetValue();
+    onChange();
+  });
+  blend->Bind(wxEVT_CHOICE, [this](wxCommandEvent&) {
+    current().blend = (PictureBlend)blend->GetSelection();
+    onChange();
+  });
+  gems_on_top->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent&) {
+    current().gems_on_top = gems_on_top->GetValue();
+    onChange();
+  });
+  return picture_box;
+}
+
 void CardBacksWindow::select(int index) {
-  if (!save()) {
-    list->SetSelection(selected);
-    return;
-  }
-  selected = index;
-  list->SetSelection(index);
+  attempt([&] { library.select(index); });
+  list->SetSelection((int)library.selectedIndex());
   updateControls();
-  preview->setBack(&current());
+  preview->update();
+}
+
+void CardBacksWindow::updateList() {
+  list->Clear();
+  FOR_EACH_CONST(back, library.all()) list->Append(card_back_label(back));
+  list->SetSelection((int)library.selectedIndex());
+  updateControls();
+  preview->update();
 }
 
 void CardBacksWindow::updateControls() {
   updating = true;
   const CardBack& back = current();
-  const bool editable = back.id != CLASSIC_BACK_ID;
+  const bool editable = library.canChange();
   name->ChangeValue(String::FromUTF8(back.name));
   name->Enable(editable);
   for (int i = 0; i < BACK_LINE_COUNT; ++i) {
@@ -345,8 +279,18 @@ void CardBacksWindow::updateControls() {
   large_first_letter->SetValue(back.large_first_letter);
   large_first_letter->Enable(editable);
   remove->Enable(editable);
-  crop->Show(!back.classic);
-  replace->Show(!back.classic);
+  const bool has_picture = !back.picture.empty();
+  picture_box->GetStaticBox()->SetLabel(back.classic ? _LABEL_("card back oval picture") : _LABEL_("card back picture"));
+  opacity->SetValue(back.opacity);
+  blend->SetSelection(back.blend);
+  gems_on_top->SetValue(back.gems_on_top);
+  choose_picture->Enable(editable);
+  crop->Enable(editable && has_picture);
+  remove_picture->Enable(editable && has_picture);
+  for (wxWindow* control : {(wxWindow*)opacity, (wxWindow*)blend, (wxWindow*)gems_on_top}) control->Enable(editable && has_picture);
+  // there is nothing behind a picture of the whole back
+  remove_picture->Show(back.classic);
+  oval_options->ShowItems(back.classic);
   hint->SetLabel(editable ? _LABEL_("card back move hint") : _LABEL_("card back classic hint"));
   hint->Wrap(preview->GetSize().x);
   Layout();
@@ -354,49 +298,32 @@ void CardBacksWindow::updateControls() {
 }
 
 void CardBacksWindow::onChange() {
-  changed = true;
+  library.change();
   save_timer.StartOnce(SAVE_DELAY);
   preview->update();
 }
 
 bool CardBacksWindow::save() {
   save_timer.Stop();
-  if (!changed) return true;
-  try {
-    store.save(current());
-    changed = false;
-  } catch (const Error& e) {
-    handle_error(e);
-  }
-  return !changed;
+  return attempt([&] { library.save(); });
 }
 
-void CardBacksWindow::reload(const std::string& id) {
-  preview->setBack(nullptr); // it has a pointer to the old one
-  backs = all_card_backs(store);
-  selected = 0;
-  list->Clear();
-  for (size_t i = 0; i < backs.size(); ++i) {
-    list->Append(card_back_label(backs[i]));
-    if (backs[i].id == id) selected = (int)i;
+bool CardBacksWindow::attempt(const std::function<void()>& action) {
+  try {
+    action();
+    return true;
+  } catch (const Error& e) {
+    handle_error(e);
+    return false;
   }
-  select(selected);
 }
 
 // ----------------------------------------------------------------------------- : CardBacksWindow : Actions
 
 void CardBacksWindow::addClassic() {
-  if (!save()) return;
-  CardBack back = classic_card_back();
-  if (!prepare_card_back(this, back)) return;
-  back.id.clear();
-  back.name = unused_card_back_name(backs, _LABEL_("new card back").utf8_string());
-  try {
-    store.save(back);
-  } catch (const Error& e) {
-    handle_error(e);
-  }
-  reload(back.id);
+  if (!save() || !prepare_card_back(this, classic_card_back())) return;
+  attempt([&] { library.add(classic_card_back(), _LABEL_("new card back").utf8_string()); });
+  updateList();
   lines[BACK_TITLE].text->SetFocus();
   lines[BACK_TITLE].text->SelectAll();
 }
@@ -405,53 +332,54 @@ void CardBacksWindow::addPicture() {
   if (!save()) return;
   String filename;
   CardBack back = picture_card_back();
-  if (!choosePicture(filename, back.crop)) return;
-  back.name = unused_card_back_name(backs, wxFileName(filename).GetName().utf8_string());
-  try {
-    store.setPicture(back, filename.utf8_string());
-  } catch (const Error& e) {
-    store.remove(back); // it has no picture
-    handle_error(e);
-  }
-  reload(back.id);
+  if (!choosePicture(filename, back)) return;
+  attempt([&] { library.add(back, wxFileName(filename).GetName().utf8_string(), filename.utf8_string()); });
+  updateList();
 }
 
-void CardBacksWindow::replacePicture() {
+void CardBacksWindow::choosePictureForCurrent() {
   if (!save()) return;
   String filename;
   CardBack back = current();
-  if (!choosePicture(filename, back.crop)) return;
-  try {
-    store.setPicture(back, filename.utf8_string());
-    current() = back;
-  } catch (const Error& e) {
-    handle_error(e);
-  }
+  back.crop = PictureCrop();
+  if (back.classic) back.crop.background.a = 0; // the leather is behind it
+  if (!choosePicture(filename, back)) return;
+  attempt([&] { library.setPicture(filename.utf8_string(), back.crop); });
+  updateControls();
+  preview->update();
+}
+
+void CardBacksWindow::removePicture() {
+  if (!save()) return;
+  attempt([&] { library.removePicture(); });
+  choose_picture->SetFocus(); // the other buttons are disabled now, a disabled button would keep the keyboard
+  updateControls();
   preview->update();
 }
 
 void CardBacksWindow::cropPicture() {
-  if (cropPicture(CardBackFiles::pictureFile(current()), current().crop)) onChange();
+  if (cropPicture(CardBackFiles::pictureFile(current()), current())) onChange();
 }
 
-bool CardBacksWindow::choosePicture(String& filename, PictureCrop& crop) {
+bool CardBacksWindow::choosePicture(String& filename, CardBack& back) {
   wxFileDialog dlg(this, _TITLE_("open image file"), settings.default_image_dir, String(), image_file_types(), wxFD_OPEN | wxFD_FILE_MUST_EXIST);
   if (dlg.ShowModal() != wxID_OK) return false;
   filename = dlg.GetPath();
   settings.default_image_dir = wxPathOnly(filename);
-  return cropPicture(filename, crop);
+  return cropPicture(filename, back);
 }
 
-bool CardBacksWindow::cropPicture(const String& filename, PictureCrop& crop) {
+bool CardBacksWindow::cropPicture(const String& filename, CardBack& back) {
   Image image;
   if (!wxFileExists(filename) || !image_load_file(image, filename)) {
     wxMessageBox(_ERROR_("can't load image"), _TITLE_("card backs"), wxOK | wxICON_ERROR, this);
     return false;
   }
   const AlphaMask no_mask;
-  ImageSliceWindow window(this, image, filename, _("card back/") + getSelected(), wxSize(CARD_BACK_WIDTH, CARD_BACK_HEIGHT), no_mask, &crop);
+  const PixelSize size = card_back_picture_size(back, {CARD_BACK_WIDTH, CARD_BACK_HEIGHT});
+  ImageSliceWindow window(this, image, filename, _("card back/") + getSelected(), wxSize(size.width, size.height), no_mask, &back.crop);
   if (window.ShowModal() != wxID_OK) return false;
-  crop = window.getCrop();
+  back.crop = window.getCrop();
   return true;
 }
 
@@ -459,13 +387,8 @@ void CardBacksWindow::removeSelected() {
   const String question = _LABEL_1_("delete card back question", String::FromUTF8(current().name));
   if (wxMessageBox(question, _TITLE_("card backs"), wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION, this) != wxYES) return;
   save_timer.Stop();
-  changed = false;
-  try {
-    store.remove(current());
-  } catch (const Error& e) {
-    handle_error(e);
-  }
-  reload(selected > 1 ? backs[selected - 1].id : std::string(CLASSIC_BACK_ID));
+  attempt([&] { library.remove(); });
+  updateList();
 }
 
 void CardBacksWindow::exportImage() {

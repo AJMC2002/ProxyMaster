@@ -45,6 +45,7 @@ ImageSliceWindow::ImageSliceWindow(Window* parent, const Image& source, const St
     slice.setCrop(previous->second);
   } else {
     slice.fit(slice.adaptive_target_size ? FIT_STRETCH : FIT_FILL);
+    if (crop && crop->background.a == 0) slice.background = Color(0, 0, 0, 0); // there is something behind the picture
   }
 
   // init controls

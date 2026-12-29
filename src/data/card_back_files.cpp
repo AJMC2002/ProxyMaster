@@ -79,6 +79,12 @@ struct BackSettings {
     handle(_("picture/keep_proportions"), back.crop.aspect_fixed);
     handle(_("picture/empty_space"), back.crop.allow_outside);
     handle(_("picture/background"), back.crop.background);
+    int blend = back.blend;
+    handle(_("picture/opacity"), back.opacity);
+    handle(_("picture/blend"), blend);
+    handle(_("picture/gems_on_top"), back.gems_on_top);
+    back.opacity = min(100, max(0, back.opacity));
+    back.blend = (PictureBlend)min((int)BLEND_COUNT - 1, max(0, blend));
     const Char* const names[] = {_("title"), _("subtitle"), _("footer")};
     for (int i = 0; i < BACK_LINE_COUNT; ++i) {
       const String group = String(names[i]) + _("/");
@@ -107,6 +113,8 @@ vector<CardBack> CardBackFiles::load() {
     back.id = name.utf8_string();
     // the file could have been changed by hand
     for (auto& line : back.lines) line.size = min(1000, max(1, line.size));
+    // the first version had another default color for the title, lighter than the original letters
+    if (back.lines[BACK_TITLE].color == PixelColor{84, 158, 184}) back.lines[BACK_TITLE].color = classic_card_back().lines[BACK_TITLE].color;
     back.picture = wxFileName(String::FromUTF8(back.picture)).GetFullName().utf8_string();
     backs.push_back(back);
   }
@@ -139,6 +147,13 @@ void CardBackFiles::setPicture(CardBack& back, const std::string& filename) {
   for (int i = 1; target.empty() || wxFileExists(back_directory(back) + target); ++i) target = String(_("picture")) << i << _(".") << extension;
   if (!copy_file(source, back_directory(back) + target)) throw Error(_ERROR_1_("can't save card back", back_directory(back) + target));
   back.picture = target.utf8_string();
+  save(back);
+  if (!old.empty() && wxFileExists(old)) remove_file(old);
+}
+
+void CardBackFiles::removePicture(CardBack& back) {
+  const String old = pictureFile(back);
+  back.picture.clear();
   save(back);
   if (!old.empty() && wxFileExists(old)) remove_file(old);
 }
@@ -222,7 +237,7 @@ static bool same_crop(const PictureCrop& a, const PictureCrop& b) {
       && a.aspect_fixed == b.aspect_fixed && a.allow_outside == b.allow_outside && a.sharpen_amount == b.sharpen_amount && a.background == b.background;
 }
 
-Raster CardBackImages::picture(const CardBack& back, const PixelSize& size) {
+Raster CardBackImages::picture(const CardBack& back, const PixelSize& size, Mask& opacity) {
   const String filename = CardBackFiles::pictureFile(back);
   if (filename != picture_file || !picture_image.IsOk()) {
     last_picture = Raster();
@@ -232,12 +247,28 @@ Raster CardBackImages::picture(const CardBack& back, const PixelSize& size) {
     if (!wxFileExists(filename) || !picture_image.LoadFile(filename)) return {};
     if (picture_image.HasMask() && !picture_image.HasAlpha()) picture_image.InitAlpha(); // transparent color in a gif
   }
-  if (last_picture.width == size.width && last_picture.height == size.height && same_crop(back.crop, last_crop)) return last_picture;
+  if (last_picture.width == size.width && last_picture.height == size.height && same_crop(back.crop, last_crop) && back.classic == last_classic_back) {
+    opacity = last_opacity;
+    return last_picture;
+  }
   ImageSlice slice(picture_image, wxSize(size.width, size.height));
   if (back.crop.selection.width > 0 && back.crop.selection.height > 0) slice.setCrop(back.crop);
   else slice.fit(FIT_FILL);
   last_crop = back.crop;
-  return last_picture = image_to_raster(slice.getSlice(), {255, 255, 255});
+  last_classic_back = back.classic;
+  last_opacity = Mask();
+  const Image image = slice.getSlice();
+  if (back.classic && image.HasAlpha()) {
+    // the leather is visible behind it
+    last_opacity = Mask(image.GetWidth(), image.GetHeight());
+    std::copy_n(image.GetAlpha(), last_opacity.alpha.size(), last_opacity.alpha.begin());
+    last_picture = Raster(image.GetWidth(), image.GetHeight());
+    std::copy_n(image.GetData(), last_picture.rgb.size(), last_picture.rgb.begin());
+  } else {
+    last_picture = image_to_raster(image, {255, 255, 255});
+  }
+  opacity = last_opacity;
+  return last_picture;
 }
 
 // ----------------------------------------------------------------------------- : Using card backs

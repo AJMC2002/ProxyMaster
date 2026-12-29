@@ -13,9 +13,11 @@
 #include <gfx/letters.hpp>
 #include <wx/dialog.h>
 #include <wx/timer.h>
+#include <functional>
 
 class CardBackPreview;
 class wxColourPickerCtrl;
+class wxSlider;
 class wxSpinCtrl;
 
 // ----------------------------------------------------------------------------- : CardBacksWindow
@@ -28,7 +30,7 @@ public:
   ~CardBacksWindow();
 
   /// The id of the back that was selected last
-  String getSelected() const { return String::FromUTF8(current().id); }
+  String getSelected() const { return String::FromUTF8(library.current().id); }
 
 private:
   /// The controls for a line of text
@@ -41,11 +43,9 @@ private:
   };
 
   CardBackFiles     store;
+  CardBackLibrary library{store};
   CardBackImages    pictures;
   FontLetterPainter letters;
-  vector<CardBack>  backs;        ///< The first one is the classic back
-  int               selected = 0;
-  bool              changed = false;  ///< Does the selected back have to be saved?
   bool              updating = false; ///< Are we changing the controls ourselves?
   wxTimer           save_timer;
 
@@ -56,30 +56,39 @@ private:
   wxTextCtrl*      name;
   LineControls     lines[BACK_LINE_COUNT] = {};
   wxCheckBox*      large_first_letter;
-  wxButton*        crop, *replace, *export_image;
+  wxStaticBoxSizer* picture_box = nullptr;
+  wxButton *choose_picture = nullptr, *crop = nullptr, *remove_picture = nullptr, *export_image;
+  wxChoice* blend = nullptr;
+  wxSlider* opacity = nullptr;
+  wxCheckBox* gems_on_top = nullptr;
+  wxSizer* oval_options = nullptr;
 
-  CardBack&       current()       { return backs[selected]; }
-  const CardBack& current() const { return backs[selected]; }
+  CardBack& current() { return library.current(); }
 
   wxSizer* createLine(CardBackLineId id, const String& title, const vector<String>& fonts);
+  wxSizer* createPictureBox();
   void select(int index);
+  /// Show all backs in the list, after one was added or removed
+  void updateList();
   /// Show the values of the selected back in the controls
   void updateControls();
   /// Something was changed in the selected back
   void onChange();
   /// Returns false if that failed, the changes are kept then
   bool save();
-  void reload(const std::string& id);
+  /// Do something that can fail with an Error, shows a message if it does. Returns true if it worked
+  bool attempt(const std::function<void()>& action);
 
   void addClassic();
   void addPicture();
-  void replacePicture();
+  void choosePictureForCurrent();
+  void removePicture();
   void cropPicture();
   void removeSelected();
   void exportImage();
   /// Let the user select a picture, and the part of it to use
-  bool choosePicture(String& filename, PictureCrop& crop);
-  bool cropPicture(const String& filename, PictureCrop& crop);
+  bool choosePicture(String& filename, CardBack& back);
+  bool cropPicture(const String& filename, CardBack& back);
 };
 
 /// Make sure that the pictures for this back are available, the classic one is downloaded if needed. Shows a message if that fails

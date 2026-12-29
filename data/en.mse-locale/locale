@@ -763,6 +763,14 @@ label:
 	card back title:					Title
 	card back subtitle:					Subtitle
 	card back footer:					Bottom line
+	card back picture:					Picture
+	card back oval picture:				Picture in the oval
+	card back opacity:					Opacity
+	card back blend:					Mix
+	blend normal:						Normal
+	blend overlay:						Overlay
+	blend multiply:						Multiply
+	gems on top:						Keep the gems on top
 	card back font:						Font
 	card back color:					Color
 	card back size:						Size:
@@ -1067,10 +1075,11 @@ button:
 
 	# card backs window
 	new classic back:					&New from Magic Back
-	new picture back:					New from &Picture...
+	new picture back:					New from P&icture...
 	delete card back:					&Delete...
 	crop card back:						C&rop...
-	replace card back picture:			R&eplace Picture...
+	choose card back picture:			Choose &Picture...
+	remove card back picture:			Re&move
 	export card back:					E&xport Image...
 	reset card back line:				Reset
 
