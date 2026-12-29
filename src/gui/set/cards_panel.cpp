@@ -78,7 +78,7 @@ CardsPanel::CardsPanel(Window* parent, int id)
   card_list       = new FilteredImageCardList(splitter, ID_CARD_LIST);
   nodes_panel     = new wxPanel(splitter, wxID_ANY);
   notes           = new TextCtrl(nodes_panel, ID_NOTES, true);
-  collapse_notes  = new HoverButton(nodes_panel, ID_COLLAPSE_NOTES, _("btn_collapse"), Color(), false);
+  collapse_notes  = new HoverButton(nodes_panel, ID_COLLAPSE_NOTES, _("collapse"), Color(), false);
   collapse_notes->SetExtraStyle(wxWS_EX_PROCESS_UI_UPDATES);
   filter          = nullptr;
   editor->next_in_tab_order = card_list;
@@ -167,7 +167,7 @@ wxMenu* CardsPanel::makeCardMenu() const {
   menu->AppendSeparator();
   // NOTE: the space prevents wx from making Del an accelerator, otherwise we delete a card when delete is pressed inside the editor
   add_menu_item(menu, ID_CARD_REMOVE, "card_del", _MENU_("remove card") + _(" "), _HELP_("remove card"));
-  add_menu_item_tr(menu, ID_CARD_LINK, settings.darkModePrefix() + "card_link", "link card");
+  add_menu_item_tr(menu, ID_CARD_LINK, "card_link", "link card");
   add_menu_item_tr(menu, ID_CARD_AND_LINK_COPY, "card_copy", "copy card and links");
   add_menu_item_tr(menu, ID_CARD_BULK, "card_modify_multiple", "bulk modify");
   menu->AppendSeparator();
@@ -201,7 +201,7 @@ void CardsPanel::addAddItems(wxMenu* menu) const {
   if (has_tokens) add_menu_item_tr(menu, ID_CARD_ADD_TOKEN, "card_add_token", "add token");
   add_menu_item_tr(menu, ID_CARD_ADD_DOUBLE, "card_add_double", "add_card_double");
   if (can_look_up_cards(set)) {
-    add_menu_item_tr(menu, ID_CARD_LOOK_UP, settings.darkModePrefix() + "card_look_up", "look up cards");
+    add_menu_item_tr(menu, ID_CARD_LOOK_UP, "card_look_up", "look up cards");
     add_menu_item_tr(menu, ID_CARD_ADD_TOKENS_OF, "card_add_token", "add tokens of card");
   }
 }
@@ -395,10 +395,10 @@ void CardsPanel::initUI(wxToolBar* tb, wxMenuBar* mb) {
   add_tool_tr(tb, ID_CARD_ADD, "card_add", "add_card", false, wxITEM_DROPDOWN);
   tb->SetDropdownMenu(ID_CARD_ADD, makeAddMenu());
   if (has_tokens) add_tool_tr(tb, ID_CARD_ADD_TOKEN, "card_add_token", "add token");
-  if (can_look_up_cards(set)) add_tool_tr(tb, ID_CARD_LOOK_UP, settings.darkModePrefix() + "card_look_up", "look up cards");
+  if (can_look_up_cards(set)) add_tool_tr(tb, ID_CARD_LOOK_UP, "card_look_up", "look up cards");
   tb->AddSeparator();
   add_tool_tr(tb, ID_CARD_REMOVE, "card_del", "remove_card");
-  add_tool_tr(tb, ID_CARD_LINK, settings.darkModePrefix() + "card_link", "link_card");
+  add_tool_tr(tb, ID_CARD_LINK, "card_link", "link_card");
   add_tool_tr(tb, ID_CARD_ROTATE, "card_rotate", "rotate_card", false, wxITEM_DROPDOWN);
   tb->SetDropdownMenu(ID_CARD_ROTATE, makeRotateMenu());
   // Filter/search textbox
@@ -461,7 +461,7 @@ void CardsPanel::onUpdateUI(wxUpdateUIEvent& ev) {
     case ID_CARD_AND_LINK_COPY: ev.Enable(card_list->canCopy());        break;
     case ID_COLLAPSE_NOTES: {
       bool collapse = !notesCollapsed();
-      collapse_notes->loadBitmaps(settings.darkModePrefix() + (collapse ? _("btn_collapse") : _("btn_expand")));
+      collapse_notes->loadIcon(collapse ? _("collapse") : _("expand"));
       collapse_notes->SetHelpText(collapse ? _HELP_("collapse notes") : _HELP_("expand notes"));
       break;
     }

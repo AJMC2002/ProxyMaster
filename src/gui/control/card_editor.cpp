@@ -542,11 +542,11 @@ void DataEditor::onChar(wxKeyEvent& ev) {
 void DataEditor::onContextMenu(wxContextMenuEvent& ev) {
   if (current_editor) {
     wxMenu m;
-    add_menu_item_tr(&m, ID_EDIT_CUT, settings.darkModePrefix() + "cut", "cut");
+    add_menu_item_tr(&m, ID_EDIT_CUT, "cut", "cut");
     add_menu_item_tr(&m, ID_EDIT_COPY, "copy", "copy");
     add_menu_item_tr(&m, ID_EDIT_PASTE, "paste", "paste");
     m.AppendSeparator();
-    add_menu_item_tr(&m, ID_EDIT_DEFAULT_RESET, settings.darkModePrefix() + "default_reset", "default_reset");
+    add_menu_item_tr(&m, ID_EDIT_DEFAULT_RESET, "default_reset", "default_reset");
     m.Enable(ID_EDIT_CUT,   canCut());
     m.Enable(ID_EDIT_COPY,  canCopy());
     m.Enable(ID_EDIT_PASTE, canPaste());
@@ -554,7 +554,7 @@ void DataEditor::onContextMenu(wxContextMenuEvent& ev) {
     if (current_editor->onContextMenu(m, ev)) {
       if (!nativeLook() && can_look_up_cards(set)) {
         m.AppendSeparator();
-        add_menu_item_tr(&m, ID_CARD_LOOK_UP, settings.darkModePrefix() + "card_look_up", "look up cards");
+        add_menu_item_tr(&m, ID_CARD_LOOK_UP, "card_look_up", "look up cards");
       }
       PopupMenu(&m);
     }

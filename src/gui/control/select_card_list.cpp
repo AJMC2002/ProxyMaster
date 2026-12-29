@@ -18,11 +18,12 @@ SelectCardList::SelectCardList(Window* parent, int id, long additional_style)
   : CardListBase(parent, id, additional_style)
 {
   // create image list
-  wxImageList* il = new wxImageList(15,15);
-  il->Add(load_resource_image(_("sort_asc")),  Color(255,0,255));
-  il->Add(load_resource_image(_("sort_desc")), Color(255,0,255));
-  il->Add(load_resource_image(settings.darkModePrefix() + _("deselected")));
-  il->Add(load_resource_image(settings.darkModePrefix() + _("selected")));
+  wxImageList* il = new wxImageList(16,16);
+  for (auto name : {_("sort_asc"), _("sort_desc")}) {
+    il->Add(load_resource_image(name, wxSize(14, 14)).Size(il->GetSize(), wxPoint((il->GetSize().x - 14) / 2, (il->GetSize().y - 14) / 2)));
+  }
+  il->Add(load_resource_image(_("deselected")));
+  il->Add(load_resource_image(_("selected")));
   AssignImageList(il, wxIMAGE_LIST_SMALL);
 }
 SelectCardList::~SelectCardList() {}

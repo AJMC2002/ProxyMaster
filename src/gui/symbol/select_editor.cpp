@@ -117,8 +117,8 @@ void SymbolSelectEditor::drawRotationCenter(DC& dc, const Vector2D& pos) {
 void SymbolSelectEditor::initUI(wxToolBar* tb, wxMenuBar* mb) {
   tb->AddSeparator();
   add_tool_tr(tb, ID_SYMBOL_COMBINE_MERGE, "combine_or", "merge", true, wxITEM_CHECK);
-  add_tool_tr(tb, ID_SYMBOL_COMBINE_SUBTRACT, "combine_sub_dark", "subtract", true, wxITEM_CHECK);
-  add_tool_tr(tb, ID_SYMBOL_COMBINE_INTERSECTION, "combine_and_dark", "intersect", true, wxITEM_CHECK);
+  add_tool_tr(tb, ID_SYMBOL_COMBINE_SUBTRACT, "combine_sub", "subtract", true, wxITEM_CHECK);
+  add_tool_tr(tb, ID_SYMBOL_COMBINE_INTERSECTION, "combine_and", "intersect", true, wxITEM_CHECK);
   add_tool_tr(tb, ID_SYMBOL_COMBINE_DIFFERENCE, "combine_xor", "difference", true, wxITEM_CHECK);
   add_tool_tr(tb, ID_SYMBOL_COMBINE_OVERLAP, "combine_over", "overlap", true, wxITEM_CHECK);
   tb->AddSeparator();

@@ -839,7 +839,7 @@ void CardListBase::onDrag(wxMouseEvent& ev) {
 void CardListBase::onContextMenu(wxContextMenuEvent&) {
   if (allowModify()) {
     wxMenu m;
-    add_menu_item_tr(&m, wxID_CUT, settings.darkModePrefix() + "cut", "cut_card");
+    add_menu_item_tr(&m, wxID_CUT, "cut", "cut_card");
     add_menu_item_tr(&m, wxID_COPY, "copy", "copy_card");
     add_menu_item_tr(&m, ID_CARD_AND_LINK_COPY, "card_copy", "copy card and links");
     add_menu_item_tr(&m, wxID_PASTE, "paste", "paste_card");
@@ -848,12 +848,12 @@ void CardListBase::onContextMenu(wxContextMenuEvent&) {
     if (can_add_tokens(set)) add_menu_item_tr(&m, ID_CARD_ADD_TOKEN, "card_add_token", "add token");
     add_menu_item_tr(&m, ID_CARD_ADD_DOUBLE, "card_add_double", "add card double");
     if (can_look_up_cards(set)) {
-      add_menu_item_tr(&m, ID_CARD_LOOK_UP, settings.darkModePrefix() + "card_look_up", "look up cards");
+      add_menu_item_tr(&m, ID_CARD_LOOK_UP, "card_look_up", "look up cards");
       add_menu_item_tr(&m, ID_CARD_ADD_TOKENS_OF, "card_add_token", "add tokens of card");
     }
     m.AppendSeparator();
     add_menu_item_tr(&m, ID_CARD_REMOVE, "card_del", "remove card");
-    add_menu_item_tr(&m, ID_CARD_LINK, settings.darkModePrefix() + "card_link", "link card");
+    add_menu_item_tr(&m, ID_CARD_LINK, "card_link", "link card");
     add_menu_item_tr(&m, ID_CARD_BULK, "card_modify_multiple", "bulk modify");
     PopupMenu(&m);
   }

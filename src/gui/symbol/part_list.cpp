@@ -29,19 +29,15 @@ DEFINE_EVENT_TYPE(EVENT_PART_ACTIVATE);
 SymbolPartList::SymbolPartList(Window* parent, int id, SymbolPartsSelection& selection, SymbolP symbol)
   : wxScrolledWindow(parent, id, wxDefaultPosition, wxDefaultSize, wxBORDER_THEME | wxVSCROLL)
   , selection(selection)
-  , state_icons(9,8)
 {
   SetScrollRate(0, ITEM_HEIGHT+1);
   // NOTE: this is based on the order of the SymbolShapeCombine and SymbolSymmetryType enums!
-  state_icons.Add(load_resource_image(_("icon_combine_merge")));
-  state_icons.Add(load_resource_image(_("icon_combine_subtract")));
-  state_icons.Add(load_resource_image(_("icon_combine_intersection")));
-  state_icons.Add(load_resource_image(_("icon_combine_difference")));
-  state_icons.Add(load_resource_image(_("icon_combine_overlap")));
-  state_icons.Add(load_resource_image(_("icon_combine_border")));
-  state_icons.Add(load_resource_image(_("icon_symmetry_rotation")));
-  state_icons.Add(load_resource_image(_("icon_symmetry_reflection")));
-  state_icons.Add(load_resource_image(_("icon_symbol_group")));
+  for (auto name : {_("tool/combine_or"), _("tool/combine_sub"), _("tool/combine_and"), _("tool/combine_xor"), _("tool/combine_over"), _("tool/combine_border"),
+                    _("tool/symmetry_rotation"), _("tool/symmetry_reflection"), _("tool/group")}) {
+    const wxSize size(STATE_ICON_SIZE, STATE_ICON_SIZE);
+    state_icons.push_back(Bitmap(load_resource_image(name, size)));
+    selected_state_icons.push_back(Bitmap(load_resource_image(name, size, wxSystemSettings::GetColour(wxSYS_COLOUR_HIGHLIGHTTEXT))));
+  }
   // view symbol
   setSymbol(symbol);
 }
@@ -482,7 +478,7 @@ void SymbolPartList::drawItem(DC& dc, int x, int& i, bool parent_active, const S
       updateCaret(dc, x + ITEM_HEIGHT + 3, y + (ITEM_HEIGHT - h) / 2, h, part);
     }
     // draw icon
-    state_icons.Draw(part->icon(), dc, size.x - 10, y + 1);
+    dc.DrawBitmap((active ? selected_state_icons : state_icons).at(part->icon()), size.x - STATE_ICON_SIZE - 5, y + (ITEM_HEIGHT - STATE_ICON_SIZE) / 2);
     // move down
     i += 1;
   }

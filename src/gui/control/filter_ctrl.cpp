@@ -41,7 +41,7 @@ FilterCtrl::FilterCtrl(wxWindow* parent, int id, String const& placeholder, Stri
   wxColour bg = wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW);
   #if !defined(__WXGTK__)
     // Note: in wxGTK, it is not possible to add child windows to standard controls
-    clear_button = new HoverButton(this, wxID_ANY, _("btn_clear_filter"), bg, false);
+    clear_button = new HoverButton(this, wxID_ANY, _("clear_filter"), bg, false);
     clear_button->SetCursor(*wxSTANDARD_CURSOR);
   #endif
   onSize();

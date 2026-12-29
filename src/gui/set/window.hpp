@@ -30,7 +30,7 @@ public:
   ~SetWindow();
   
   /// Set the icon of one of the panels
-  void setPanelIcon(SetWindowPanel* panel, wxBitmap const& icon);
+  void setPanelIcon(SetWindowPanel* panel, const String& icon);
  
   /// Get all card lists on all panels
   vector<CardListBase*> getCardLists();
