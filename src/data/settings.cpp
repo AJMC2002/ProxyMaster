@@ -205,6 +205,8 @@ IMPLEMENT_REFLECTION_ENUM(DarkModeType) {
   VALUE_N("no",     DARKMODE_NO);
 }
 
+static const Char* const DOCUMENTATION_URL = _("https://github.com/AJMC2002/ProxyMaster/wiki");
+
 // ----------------------------------------------------------------------------- : Settings
 
 Settings settings;
@@ -235,7 +237,7 @@ Settings::Settings()
   , check_updates_when       (CHECK_7_DAYS)
   , check_updates_last_check (0)
   , website_url              (_("https://magicseteditor.boards.net/"))
-  , documentation_url        (_("https://mseverse.miraheze.org/wiki/Dev:Documentation#Topics"))
+  , documentation_url        (DOCUMENTATION_URL)
   , install_type             (INSTALL_DEFAULT)
 {}
 
@@ -430,6 +432,7 @@ void Settings::read() {
     if (locale.Trim().empty()) locale = _("en");
     if (symbol_grid_size < 30) symbol_grid_size = 30;
     text_size = max(50, min(300, text_size));
+    if (documentation_url == _("https://mseverse.miraheze.org/wiki/Dev:Documentation#Topics")) documentation_url = DOCUMENTATION_URL; // the default of older versions
     if (default_stylesheet_settings.card_zoom < 0.5) default_stylesheet_settings.card_zoom = 1.0;
   }
 }

@@ -19,6 +19,7 @@ It is a fork of [Magic Set Editor 2](https://github.com/G-e-n-e-v-e-n-s-i-S/Magi
  * Add tokens and emblems: a blank one, one you search for, or all the ones that your cards make
  * Pick mana symbols from a window with pictures, and drop or paste art right on the card
  * Cut, stretch or fit a picture to the card, and use your own picture, your own drawing or the icon of a Magic set as set icon, with another one for each rarity if you want
+ * Make your own card backs, by changing the text on the Magic back or with your own picture, and print them on the other side of the cards
  * Templates made on Windows also work when they mix up upper and lower case in file names
  * All downloaded fonts work, instead of only the first one
  * Templates can be installed from inside the program on Linux
@@ -72,7 +73,7 @@ When printing, turn off scaling ("fit to page") in the print dialog, otherwise t
 
 If you used MSE on Linux before, copy your templates and settings with `mkdir -p ~/.proxymaster && cp -r ~/.magicseteditor/. ~/.proxymaster/`.
 
-Documentation for MSE also applies to ProxyMaster: https://mseverse.miraheze.org/wiki/Category:MSE_Documentation
+The [wiki](https://github.com/AJMC2002/ProxyMaster/wiki) explains everything in more detail. To make your own templates, see the [documentation of MSE](https://mseverse.miraheze.org/wiki/Category:MSE_Documentation).
 
 ## License
 
