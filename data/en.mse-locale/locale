@@ -68,6 +68,7 @@ menu:
 	link card:							&Link Cards to Selected Card...
 	copy card and links:				Copy Selected Cards and Their Linked Cards	Ctrl+Shift+C
 	bulk modify:						Modi&fy Multiple Cards...
+	flip card:							Fl&ip Card	Ctrl+Shift+F
 	orientation:						&Orientation
 	rotate 0:							&Normal
 	rotate 270:							Rotated 90° &Clockwise
@@ -217,6 +218,7 @@ help:
 	link card:							Link one or more cards to the selected card
 	copy card and links:				Copy the selected cards and all their linked cards
 	bulk modify:						Modify a lot of cards at once
+	flip card:							Show the other side of this card. Cards with one face have the same back, you can change it there
 	orientation:						Orientation of the displayed card
 	rotate card:						Rotate the card display 90° clockwise
 	rotate 0:							Display the card with the right side up
@@ -478,6 +480,7 @@ tooltip:
 	remove card:						Delete selected card
 	link card:							Link cards to selected card
 	copy card and links:				Copy selected cards and linked cards
+	flip card:							Flip card (Ctrl+Shift+F)
 	rotate card:						Rotate card
 
 	# keywords toolbar
@@ -763,6 +766,7 @@ label:
 	card back title:					Title
 	card back subtitle:					Subtitle
 	card back footer:					Bottom line
+	card back of all cards:				Back
 	card back picture:					Picture
 	card back oval picture:				Picture in the oval
 	card back opacity:					Opacity
@@ -972,6 +976,7 @@ button:
 	unlink:								Unlink
 	link select:						Select
 	change card frame:					Change frame
+	flip card:							Flip card
 	change set symbol:					Set icon
 
 	# set symbol window
@@ -1080,6 +1085,7 @@ button:
 	crop card back:						C&rop...
 	choose card back picture:			Choose &Picture...
 	remove card back picture:			Re&move
+	edit card back:						Edit...
 	export card back:					E&xport Image...
 	reset card back line:				Reset
 

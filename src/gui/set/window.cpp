@@ -692,20 +692,30 @@ void SetWindow::onFileCheckUpdates(wxCommandEvent&) {
   }
 #endif
 
+CardsPanel& SetWindow::cardsPanel() {
+  return static_cast<CardsPanel&>(*panels.at(0));
+}
+
 void SetWindow::onFilePrint(wxCommandEvent&) {
+  cardsPanel().saveCardBack();
   ExportCardSelectionChoices choices;
   printChoices(choices);
   print_set(this, set, choices);
+  cardsPanel().reloadCardBack();
 }
 
 void SetWindow::onFileCardBacks(wxCommandEvent&) {
-  show_card_backs_window(this, settings.print_card_back);
+  cardsPanel().saveCardBack();
+  settings.card_back = show_card_backs_window(this, settings.card_back.empty() ? settings.print_card_back : settings.card_back);
+  cardsPanel().reloadCardBack();
 }
 
 void SetWindow::onFilePrintPreview(wxCommandEvent&) {
+  cardsPanel().saveCardBack();
   ExportCardSelectionChoices choices;
   printChoices(choices);
   print_preview(this, set, choices);
+  cardsPanel().reloadCardBack();
 }
 
 void SetWindow::onFileReload(wxCommandEvent&) {

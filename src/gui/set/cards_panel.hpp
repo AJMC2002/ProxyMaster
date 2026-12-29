@@ -23,6 +23,7 @@ class CardViewer;
 class wxSizer;
 class wxButton;
 class HoverButton;
+class CardBackPanel;
 class CardLookEditor;
 class FindInfo;
 class FilterCtrl;
@@ -96,6 +97,9 @@ public:
 
   bool isUpdating() const override { return updating_card; }
   wxSize minimumSize() const override;
+  /// Card backs can be changed by a window that is going to open, or were changed by it
+  void saveCardBack();
+  void reloadCardBack();
 
 private:
   // --------------------------------------------------- : Controls
@@ -105,6 +109,8 @@ private:
   CardLookEditor*        look_editor;      ///< The colors and other choices of the selected card
   wxButton*              look_style;       ///< Go to the frames of the card
   wxButton*              look_symbol;      ///< Choose the icon of the set
+  wxButton* look_flip;        ///< Show the other side of the card
+  CardBackPanel* card_back;        ///< The other side of the card, shown instead of the editors and look_editor
   wxSizer*               look_sizer;       ///< look_editor and the buttons below it
   FilteredImageCardList* card_list;
   wxPanel*               nodes_panel;
@@ -143,6 +149,10 @@ private:
   void updateCardZoom();
   /// Size editor_scroller to fit the editor, but no taller than this panel; adds room for a scroll bar when needed
   void updateEditorScrollerSize();
+  /// Show the other face of the selected card, or the back of all cards if it has only one
+  void flipCard();
+  /// Show the back of the cards, or go back to the front
+  void showCardBack(bool show);
   /// Let the user type the name of the selected card
   void editName();
   /// Unlink the card shown in link slot `index` from the currently selected card
