@@ -21,11 +21,6 @@ public:
   
   void showCard(const CardP& card);
   
-  /// Show all choices instead of only the most important ones?
-  void showAll(bool all);
-  /// Are there choices that are only shown after showAll(true)?
-  bool hasMore() const { return has_more; }
-  
 protected:
   void onChangeSet() override;
   void onAction(const Action&, bool undone) override;
@@ -38,8 +33,6 @@ private:
   static const int COLUMNS = 3;
   static const int MAX_VISIBLE_ROWS = 3; ///< Scroll when there are more, to leave room for the card
   
-  bool             all = false;
-  bool             has_more = false;
   bool             update_pending = false;
   vector<FieldP>   fields; ///< The fields that are shown, in order
   /// Styles for the fields. Not those of the stylesheet, because they are for a position on the card

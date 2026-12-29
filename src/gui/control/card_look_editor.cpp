@@ -42,10 +42,7 @@ vector<FieldP> CardLookEditor::chooseFields() {
   }
   // the first one is the color of the card, keep the colors together
   main.insert(main.begin() + min<size_t>(1, main.size()), colors.begin(), colors.end());
-  const size_t main_count = main.empty() ? COLUMNS : main.size();
   main.insert(main.end(), others.begin(), others.end());
-  has_more = main.size() > main_count;
-  if (has_more && !all) main.resize(main_count);
   return main;
 }
 
@@ -85,11 +82,6 @@ void CardLookEditor::showCard(const CardP& new_card) {
   setData(card->data);
 }
 
-void CardLookEditor::showAll(bool new_all) {
-  all = new_all;
-  showCard(card);
-}
-
 void CardLookEditor::updateFields() {
   update_pending = false;
   if (!set || !card || chooseFields() == fields) return;
@@ -111,7 +103,6 @@ void CardLookEditor::clear() {
   stylesheet = StyleSheetP();
   viewers.clear();
   fields.clear();
-  has_more = false;
   NativeLookEditor::onInit();
   onChange(true);
 }

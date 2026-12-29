@@ -272,18 +272,6 @@ void StylingEditor::setOptionFilter(const String& filter) {
   redraw(true);
 }
 
-void StylingEditor::showAll(bool new_all) {
-  all = new_all;
-  resizeViewers();
-  redraw(true);
-}
-
-/// Text fields without a header are for fine tuning, don't bother people with those until they use one
-static bool is_fine_tuning(const ValueViewer& v) {
-  auto value = dynamic_cast<const TextValue*>(v.getValue().get());
-  return value && value->value().empty();
-}
-
 bool StylingEditor::matchesFilter(const Field& field) const {
   String text = field.caption.get() + _(" ") + field.description.get();
   if (auto choice = dynamic_cast<const ChoiceField*>(&field)) {
@@ -303,7 +291,7 @@ void StylingEditor::updateHidden() {
       v->hidden = !matchesFilter(*v->getField());
       if (header && !v->hidden) header->hidden = false;
     } else {
-      v->hidden = header ? !open_sections.count(header->getField()->name) : !all && is_fine_tuning(*v);
+      v->hidden = header && closed_sections.count(header->getField()->name);
       if (header) header->hidden = false;
     }
   }
@@ -324,7 +312,7 @@ void StylingEditor::drawViewer(RotatedDC& dc, ValueViewer& v) {
   if (is_header(v) && shouldDraw(v)) {
     const int size = GetCharHeight();
     const wxRect box = dc.getExternalRect();
-    const bool open = !filter_words.empty() || open_sections.count(v.getField()->name);
+    const bool open = !filter_words.empty() || !closed_sections.count(v.getField()->name);
     wxRendererNative::Get().DrawTreeItemButton(this, dc.getDC(), wxRect(box.x - size - 4, box.GetBottom() - size - 2, size, size), open ? wxCONTROL_EXPANDED : 0);
   }
 }
@@ -334,7 +322,7 @@ void StylingEditor::onLeftDown(wxMouseEvent& ev) {
   FOR_EACH(v, viewers) {
     if (is_header(*v) && v->isVisible() && filter_words.empty() && pos.y >= v->bounding_box.top() && pos.y < v->bounding_box.bottom()) {
       const String& name = v->getField()->name;
-      if (!open_sections.erase(name)) open_sections.insert(name);
+      if (!closed_sections.erase(name)) closed_sections.insert(name);
       resizeViewers();
       redraw(true);
       return;

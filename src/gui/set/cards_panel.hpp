@@ -23,7 +23,6 @@ class wxSizer;
 class wxButton;
 class HoverButton;
 class CardLookEditor;
-class wxToggleButton;
 class FindInfo;
 class FilterCtrl;
 
@@ -104,7 +103,7 @@ private:
   DataEditor*            editor, *link_editor, *focused_editor;
   CardLookEditor*        look_editor;      ///< The colors and other choices of the selected card
   wxButton*              look_style;       ///< Go to the frames of the card
-  wxToggleButton*        look_all;         ///< Show all choices in the look_editor?
+  wxButton*              look_symbol;      ///< Choose the icon of the set
   wxSizer*               look_sizer;       ///< look_editor and the buttons below it
   FilteredImageCardList* card_list;
   wxPanel*               nodes_panel;
