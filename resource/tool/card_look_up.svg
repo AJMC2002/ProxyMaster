@@ -1,5 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20">
   <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <g fill="#f2b632" fill-opacity=".8" stroke="none">
+    <path d="M9 17.25H5.25a1.5 1.5 0 0 1-1.5-1.5V4.25a1.5 1.5 0 0 1 1.5-1.5h7a1.5 1.5 0 0 1 1.5 1.5V9z"/>
+    </g>
+    <g fill="#4a90d9" fill-opacity=".6" stroke="none">
+    <circle cx="13.5" cy="13.25" r="2.75"/>
+    </g>
     <path d="M9 17.25H5.25a1.5 1.5 0 0 1-1.5-1.5V4.25a1.5 1.5 0 0 1 1.5-1.5h7a1.5 1.5 0 0 1 1.5 1.5V9"/>
     <circle cx="13.5" cy="13.25" r="2.75"/>
     <path d="M15.5 15.25l2.25 2.25"/>
