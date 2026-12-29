@@ -8,7 +8,7 @@
 
 #include <util/prec.hpp>
 #include <gui/value/symbol.hpp>
-#include <gui/symbol/window.hpp>
+#include <gui/set_symbol_window.hpp>
 #include <data/action/value.hpp>
 #include <data/settings.hpp>
 #include <gui/util.hpp>
@@ -87,7 +87,6 @@ bool SymbolValueEditor::onLeftUp(const RealPoint& pos, wxMouseEvent&) {
 }
 
 bool SymbolValueEditor::onLeftDClick(const RealPoint& pos, wxMouseEvent&) {
-  // Use SetWindow as parent? Maybe not, the symbol editor will stay open when mainwindow closes
   editSymbol();
   return true;
 }
@@ -99,12 +98,7 @@ void SymbolValueEditor::determineSize(bool) {
 
 
 void SymbolValueEditor::editSymbol() {
-  SymbolWindow* wnd = new SymbolWindow(nullptr, getActionPerformer());
-  wnd->Show();
-}
-
-unique_ptr<ValueActionPerformer> SymbolValueEditor::getActionPerformer() {
-  return make_unique<ValueActionPerformer>(valueP(), editor().getCard(), editor().getSetForActions());
+  choose_set_symbol(wxGetTopLevelParent(&editor()), editor().getSetForActions(), valueP(), editor().getCard());
 }
 
 // ----------------------------------------------------------------------------- : Resetting
