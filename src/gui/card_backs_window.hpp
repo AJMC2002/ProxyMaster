@@ -81,18 +81,23 @@ private:
 
   void addClassic();
   void addPicture();
-  void choosePictureForCurrent();
+  /// Use another picture for the current back, the user can choose one if the filename is empty
+  void changePicture(const String& filename);
   void removePicture();
   void cropPicture();
   void removeSelected();
   void exportImage();
-  /// Let the user select a picture, and the part of it to use
-  bool choosePicture(String& filename, CardBack& back);
-  bool cropPicture(const String& filename, CardBack& back);
 };
 
 /// Make sure that the pictures for this back are available, the classic one is downloaded if needed. Shows a message if that fails
 bool prepare_card_back(Window* parent, const CardBack& back);
+
+/// Let the user select a picture for a back, if there is no filename yet, and the part of it to use
+bool choose_card_back_picture(Window* parent, CardBack& back, String& filename);
+/// Let the user select the part of a picture to use for a back
+bool crop_card_back_picture(Window* parent, CardBack& back, const String& filename);
+/// Use another picture for the current back, or for a new one if that is the classic back. The user can choose one if the filename is empty
+bool change_card_back_picture(Window* parent, CardBackLibrary& library, const String& filename);
 
 /// Name of a back in a list
 String card_back_label(const CardBack& back);

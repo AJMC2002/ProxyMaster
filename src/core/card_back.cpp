@@ -178,6 +178,31 @@ PixelSize card_back_picture_size(const CardBack& back, const PixelSize& card) {
   return {max(1, (int)std::lround(2 * OVAL_WIDTH * scale)), max(1, (int)std::lround(2 * OVAL_HEIGHT * scale))};
 }
 
+PixelRect card_back_picture_place(const CardBack& back, const PixelSize& card) {
+  if (!back.classic) return {0, 0, card.width, card.height};
+  const double scale = card.width / UNIT_WIDTH;
+  const PixelSize size = card_back_picture_size(back, card);
+  return {(int)std::lround((OVAL_X - OVAL_WIDTH) * scale), (int)std::lround((OVAL_Y - OVAL_HEIGHT) * scale), size.width, size.height};
+}
+
+CardBackPlaces card_back_text_places(const CardBack& back, const PixelSize& card, const CardBackPlaces& drawn) {
+  static const UnitRect ORIGINAL[] = {{64, 181, 612, 337}, {310, 275, 603, 319}, {168, 764, 504, 798}};
+  const double subtitle_middle = drawn[BACK_SUBTITLE].x > 0 ? drawn[BACK_SUBTITLE].x * UNIT_WIDTH / card.width : SUBTITLE_MIDDLE;
+  const UnitRect EMPTY[] = {
+    {TITLE_MIDDLE - 170, TITLE_TOP, TITLE_MIDDLE + 170, TITLE_TOP + TITLE_HEIGHT},
+    {subtitle_middle - SUBTITLE_WIDTH / 2, SUBTITLE_BASELINE - SUBTITLE_HEIGHT - 4, subtitle_middle + SUBTITLE_WIDTH / 2, SUBTITLE_BASELINE + 8},
+    {FOOTER_PLACE.left, FOOTER_PLACE.top, FOOTER_PLACE.right, FOOTER_PLACE.bottom}};
+  CardBackPlaces places = drawn;
+  const double scale = card.width / UNIT_WIDTH;
+  for (int i = 0; i < BACK_LINE_COUNT; ++i) {
+    if (places[i].width > 0) continue;
+    const UnitRect& r = back.isOriginal((CardBackLineId)i) ? ORIGINAL[i] : EMPTY[i];
+    const double move_x = back.lines[i].move_x * card.width / 1000.0, move_y = back.lines[i].move_y * card.width / 1000.0;
+    places[i] = {(int)std::lround(r.left * scale + move_x), (int)std::lround(r.top * scale + move_y), (int)std::lround((r.right - r.left) * scale), (int)std::lround((r.bottom - r.top) * scale)};
+  }
+  return places;
+}
+
 // ----------------------------------------------------------------------------- : Removing text
 
 template <size_t N>
@@ -376,7 +401,9 @@ static float blend_channel(PictureBlend blend, float below, float above) {
 /// Draw a picture on the leather in the oval
 static void draw_oval_picture(Raster& image, const Raster& picture, const Mask& picture_opacity, const CardBack& back) {
   const double scale = image.width / UNIT_WIDTH;
-  const PixelRect area = {(int)std::lround((OVAL_X - OVAL_WIDTH) * scale), (int)std::lround((OVAL_Y - OVAL_HEIGHT) * scale), picture.width, picture.height};
+  PixelRect area = card_back_picture_place(back, {image.width, image.height});
+  area.width = picture.width;
+  area.height = picture.height;
   const Mask things = find_things_on_leather(image, area, back.isOriginal(BACK_TITLE) || back.isOriginal(BACK_SUBTITLE), back.gems_on_top);
   for (int y = max(0, -area.y); y < min(area.height, image.height - area.y); ++y) {
     for (int x = max(0, -area.x); x < min(area.width, image.width - area.x); ++x) {
@@ -517,14 +544,42 @@ static TextPlace draw_line(Raster& image, const CardBackLine& line, double middl
 
 // ----------------------------------------------------------------------------- : CardBackRenderer
 
+std::vector<double> CardBackRenderer::letterEdges(const CardBack& back, CardBackLineId id) {
+  const CardBackLine& line = back.lines[id];
+  if (line.text.empty()) return {0.5};
+  const int height = 40; // only the proportions matter
+  const auto width = [&](const std::string& text) {
+    CardBackLine part = line;
+    part.text = text;
+    int ignored = 0;
+    return (double)(id == BACK_TITLE ? paint_title(letters, part, back.large_first_letter, height, 1.0, ignored) : letters.paint(text, line.font, height)).mask.width;
+  };
+  const double total = max(1.0, width(line.text));
+  // a letter at the end, because spaces have no shape of their own
+  const std::string end = "l";
+  const double end_width = letters.paint(end, line.font, height).mask.width;
+  const bool one_letter = first_letter_size(line.text) == line.text.size();
+  std::vector<double> edges = {0};
+  for (size_t i = first_letter_size(line.text); i < line.text.size();) {
+    edges.push_back(max(edges.back(), (width(line.text.substr(0, i) + end) - end_width) / total));
+    i += first_letter_size(line.text.substr(i));
+  }
+  // there is some space after a large first letter, that is not a part of the text
+  edges.push_back(one_letter ? 1.0 : max(1.0, (width(line.text + end) - end_width) / total));
+  return edges;
+}
+
 Raster CardBackRenderer::render(const CardBack& back, const PixelSize& size, CardBackPlaces* places) {
   CardBackPlaces ignored;
-  CardBackPlaces& text_places = places ? *places : ignored;
+  return render(back, size, places ? *places : ignored, true);
+}
+
+Raster CardBackRenderer::render(const CardBack& back, const PixelSize& size, CardBackPlaces& text_places, bool keep_subtitle) {
   text_places = {};
   Mask opacity;
   Raster image = back.classic ? pictures.classic(size) : pictures.picture(back, size, opacity);
   if (image.empty()) return image;
-  const bool new_title = !back.isOriginal(BACK_TITLE), new_subtitle = !back.isOriginal(BACK_SUBTITLE), new_footer = !back.isOriginal(BACK_FOOTER);
+  const bool new_title = !back.isOriginal(BACK_TITLE), new_subtitle = !keep_subtitle || !back.isOriginal(BACK_SUBTITLE), new_footer = !back.isOriginal(BACK_FOOTER);
   if (back.classic) {
     if (new_title || new_subtitle) remove_title(image, new_title, new_subtitle);
     if (new_footer) remove_footer(image);
@@ -543,6 +598,8 @@ Raster CardBackRenderer::render(const CardBack& back, const PixelSize& size, Car
       return paint_title(letters, title, back.large_first_letter, h, scale, first_width);
     });
     text_places[BACK_TITLE] = place.pixels;
+    // the large first letter of a short title would cover the original subtitle, so move that
+    if (!new_subtitle && place.first_right > SUBTITLE_PLACES[0].left - 6) return render(back, size, text_places, false);
     const double left = max(place.left, place.first_right + 10);
     if (place.right - left > 120) {
       subtitle_middle = (left + place.right) / 2;
@@ -554,6 +611,7 @@ Raster CardBackRenderer::render(const CardBack& back, const PixelSize& size, Car
     subtitle_middle = TITLE_MIDDLE;
     subtitle_width = TITLE_WIDTH;
   }
+  if (new_subtitle && subtitle.text.empty()) text_places[BACK_SUBTITLE].x = (int)std::lround(subtitle_middle * image.width / UNIT_WIDTH);
   if (new_subtitle && !subtitle.text.empty()) {
     text_places[BACK_SUBTITLE] = draw_line(image, subtitle, subtitle_middle, SUBTITLE_BASELINE, subtitle_width, SUBTITLE_HEIGHT, SMALL_STYLE, [&](int h, int&) {
       return letters.paint(subtitle.text, subtitle.font, h);

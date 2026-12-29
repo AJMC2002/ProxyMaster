@@ -294,6 +294,68 @@ static void test_editing() {
   check(library.all().size() == 1 && store.backs.empty(), "the classic back can't be removed");
 }
 
+/// Where the mouse finds text
+static void test_places() {
+  const PixelSize size = {745, 1040};
+  CardBack back = classic_card_back();
+  CardBackPlaces places = card_back_text_places(back, size, {});
+  for (const PixelRect& r : places) check(r.width > 0 && r.height > 0 && r.x > 0 && r.x + r.width < size.width, "original text has a place");
+  check(places[BACK_FOOTER].y > places[BACK_SUBTITLE].y + places[BACK_SUBTITLE].height, "the footer is at the bottom");
+  back.lines[BACK_TITLE].text.clear();
+  check(card_back_text_places(back, size, {})[BACK_TITLE].width > 0, "an empty line has a place");
+  CardBackPlaces drawn = {};
+  drawn[BACK_TITLE] = {10, 20, 30, 40};
+  check(card_back_text_places(back, size, drawn)[BACK_TITLE].width == 30, "drawn text keeps its place");
+  const PixelRect oval = card_back_picture_place(back, size), whole = card_back_picture_place(picture_card_back(), size);
+  check(oval.x > 0 && oval.y > 0 && oval.x + oval.width < size.width && oval.y + oval.height < size.height, "the oval is inside the card");
+  check(whole.x == 0 && whole.width == size.width && whole.height == size.height, "a picture covers the whole back");
+}
+
+/// The large first letter of a short title would be on top of the subtitle that is in the classic picture
+static void test_short_title() {
+  SimplePictures pictures;
+  BlockLetters letters;
+  CardBackRenderer renderer(pictures, letters);
+  CardBack back = classic_card_back();
+  back.lines[BACK_TITLE].text = "Aa";
+  renderer.render(back, {672, 936});
+  check(letters.painted.find("The Gathering|") != std::string::npos, "the subtitle moves for a short title");
+  letters.painted.clear();
+  back.lines[BACK_TITLE].text = "Kitchens";
+  renderer.render(back, {672, 936});
+  check(letters.painted.find("The Gathering|") == std::string::npos, "the original subtitle stays for a long title");
+}
+
+/// Where the cursor is drawn in text
+static void test_letter_edges() {
+  SimplePictures pictures;
+  BlockLetters letters;
+  CardBackRenderer renderer(pictures, letters);
+  CardBack back = classic_card_back();
+  back.lines[BACK_FOOTER].text = "abcd";
+  const std::vector<double> edges = renderer.letterEdges(back, BACK_FOOTER);
+  check(edges.size() == 5 && edges[0] == 0 && std::abs(edges[2] - 0.5) < 0.01 && std::abs(edges[4] - 1) < 0.01, "edges of letters");
+  back.lines[BACK_FOOTER].text = "\xC3\xA9t\xC3\xA9";
+  check(renderer.letterEdges(back, BACK_FOOTER).size() == 4, "a letter can be more than one byte");
+  back.lines[BACK_FOOTER].text.clear();
+  check(renderer.letterEdges(back, BACK_FOOTER).size() == 1, "an empty line has one position");
+  const std::vector<double> title = renderer.letterEdges(back, BACK_TITLE);
+  back.lines[BACK_TITLE].text = "A";
+  const std::vector<double> short_title = renderer.letterEdges(back, BACK_TITLE);
+  check(short_title.size() == 2 && short_title[1] == 1, "the cursor is right after a single letter");
+  // an empty subtitle is where its text would be drawn
+  CardBackPlaces empty = {}, drawn = {};
+  const PixelSize size = {672, 936};
+  back.lines[BACK_SUBTITLE].text.clear();
+  renderer.render(back, size, &empty);
+  back.lines[BACK_SUBTITLE].text = "ab";
+  renderer.render(back, size, &drawn);
+  back.lines[BACK_SUBTITLE].text.clear();
+  const PixelRect place = card_back_text_places(back, size, empty)[BACK_SUBTITLE], text = drawn[BACK_SUBTITLE];
+  check(empty[BACK_SUBTITLE].width == 0 && std::abs(2 * place.x + place.width - 2 * text.x - text.width) <= 4, "the place of an empty subtitle");
+  check(title.size() == 6 && title[1] - title[0] > title[2] - title[1], "the first letter of the title is larger");
+}
+
 int main() {
   test_fit();
   test_distance();
@@ -301,6 +363,9 @@ int main() {
   test_library();
   test_oval();
   test_editing();
+  test_places();
+  test_letter_edges();
+  test_short_title();
   if (!failures) std::cout << "Fitting pictures and drawing card backs works" << '\n';
   return failures ? 1 : 0;
 }
