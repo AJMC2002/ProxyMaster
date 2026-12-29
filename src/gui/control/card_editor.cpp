@@ -414,7 +414,7 @@ void DataEditor::updateStatusText() {
 
 void DataEditor::updateToolTip() {
   String tip;
-  if (hovered_viewer && !viewerIsCurrent(hovered_viewer)) { // don't cover what the user is editing
+  if (hovered_viewer && !viewerIsCurrent(hovered_viewer) && !TooltipBlocker::isActive()) { // don't cover what the user is editing
     const Field& field = *hovered_viewer->getField();
     tip = field.description.get();
     if (nativeLook() && tip == field.caption.get()) tip.clear(); // that is already next to it

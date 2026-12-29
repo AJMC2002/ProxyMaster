@@ -471,6 +471,47 @@ void init_system_font() {
     if (size > 0) g_object_set(gtk_settings, "gtk-font-name", new_name, nullptr);
     g_free(new_name);
     pango_font_description_free(font);
+int TooltipBlocker::active = 0;
+
+#ifdef __WXGTK__
+/// Turn off the tooltips of a widget and everything in it
+static void remove_tooltips(GtkWidget* widget, gpointer removed) {
+  if (gtk_widget_get_has_tooltip(widget)) {
+    static_cast<vector<void*>*>(removed)->push_back(g_object_ref(widget));
+    gtk_widget_set_has_tooltip(widget, FALSE);
+  }
+  if (GTK_IS_CONTAINER(widget)) gtk_container_forall(GTK_CONTAINER(widget), remove_tooltips, removed);
+}
+#endif
+
+void TooltipBlocker::start(Window* window) {
+  if (started) return;
+  started = true;
+  ++active;
+#ifdef __WXGTK__
+  // GTK only hides it after the mouse click is handled, that is too late
+  GList* windows = gtk_window_list_toplevels();
+  for (GList* it = windows; it; it = it->next) {
+    if (gtk_window_get_type_hint(GTK_WINDOW(it->data)) == GDK_WINDOW_TYPE_HINT_TOOLTIP) gtk_widget_hide(GTK_WIDGET(it->data));
+  }
+  g_list_free(windows);
+  remove_tooltips(gtk_widget_get_toplevel(window->GetHandle()), &widgets);
+#endif
+}
+
+void TooltipBlocker::stop() {
+  if (!started) return;
+  started = false;
+  --active;
+#ifdef __WXGTK__
+  for (void* widget : widgets) {
+    gtk_widget_set_has_tooltip(GTK_WIDGET(widget), TRUE);
+    g_object_unref(widget);
+  }
+  widgets.clear();
+#endif
+}
+
   }
   g_free(font_name);
   GtkCssProvider* css = gtk_css_provider_new();
