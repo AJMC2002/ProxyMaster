@@ -10,18 +10,13 @@
 #include <gui/card_search_panel.hpp>
 #include <gui/loading_picture.hpp>
 #include <gui/web_image.hpp>
-#include <util/version.hpp>
+#include <gui/web_requests.hpp>
 #include <wx/mstream.h>
 #include <wx/statbmp.h>
-#include <wx/webrequest.h>
 
 const wxSize PICTURE_SIZE(215, 300);
 const int TIME_BEFORE_SEARCH = 150; // milliseconds, don't search for every letter when typing fast
 const int TIME_BEFORE_PRINTINGS = 150;
-const int MAX_ATTEMPTS = 3;
-const int TIME_BETWEEN_SEARCHES = 500; // scryfall refuses requests for some time if there are more than two searches per second
-
-// ----------------------------------------------------------------------------- : CardSearchRequests
 
 /// What a request is for. There is only one at a time for each of these, a new one replaces the previous one
 enum SearchRequestKind {
@@ -32,122 +27,12 @@ enum SearchRequestKind {
   REQUEST_KIND_COUNT
 };
 
-/// Gets things from the internet in the background, the results arrive as events in the main thread
-class CardSearchRequests : public wxEvtHandler {
-public:
-  /// Called with the HTTP status and the contents, the status is 0 if there was no answer
-  typedef std::function<void(int, const std::string&)> Callback;
-
-  CardSearchRequests() {
-    Bind(wxEVT_WEBREQUEST_STATE, &CardSearchRequests::onState, this);
-    for (int kind = 0; kind < REQUEST_KIND_COUNT; ++kind) {
-      timers[kind].Bind(wxEVT_TIMER, [this, kind](wxTimerEvent&) { startNow((SearchRequestKind)kind); });
-    }
-  }
-
-  void get(SearchRequestKind kind, const String& url, const Callback& on_done) {
-    cancel(kind);
-    start(kind, url, on_done, 1);
-  }
-
-  void cancel(SearchRequestKind kind) {
-    timers[kind].Stop();
-    Active old = active[kind];
-    active[kind] = Active(); // before cancelling, so the event for that is ignored
-    if (old.request.IsOk()) old.request.Cancel();
-  }
-
-  /// Stop everything and delete this object. Not right away, there can still be events for it
-  void close() {
-    closed = true;
-    for (int kind = 0; kind < REQUEST_KIND_COUNT; ++kind) cancel((SearchRequestKind)kind);
-    destroyIfDone();
-  }
-
-private:
-  struct Active {
-    int id = 0;
-    wxWebRequest request;
-    String url;
-    Callback on_done;
-    int attempt = 0;
-  };
-  Active active[REQUEST_KIND_COUNT];
-  wxTimer timers[REQUEST_KIND_COUNT]; ///< For requests that have to wait
-  int next_id = 1;
-  set<int> unfinished; ///< Ids of requests for which there will be more events, also cancelled ones
-  bool closed = false;
-
-  void destroyIfDone() {
-    if (closed && unfinished.empty()) wxTheApp->ScheduleForDestruction(this);
-  }
-
-  void start(SearchRequestKind kind, const String& url, const Callback& on_done, int attempt) {
-    active[kind] = {0, wxWebRequest(), url, on_done, attempt};
-    startNow(kind);
-  }
-
-  /// Start the request, or wait if there was another search just before it
-  void startNow(SearchRequestKind kind) {
-    static wxLongLong last_search = 0;
-    Active& a = active[kind];
-    if (a.url.find(_("/cards/search?")) != String::npos) {
-      wxLongLong now = wxGetUTCTimeMillis();
-      wxLongLong wait = last_search + TIME_BETWEEN_SEARCHES - now;
-      if (wait > 0 && wait <= TIME_BETWEEN_SEARCHES) {
-        timers[kind].StartOnce(wait.ToLong());
-        return;
-      }
-      last_search = now;
-    }
-    a.id = next_id++;
-    a.request = wxWebSession::GetDefault().CreateRequest(this, a.url, a.id);
-    if (!a.request.IsOk()) {
-      Callback on_done = a.on_done;
-      a = Active();
-      return on_done(0, std::string());
-    }
-    a.request.SetHeader(_("User-Agent"), _("ProxyMaster/") + app_version.toString());
-    a.request.SetHeader(_("Accept"), kind == REQUEST_PICTURE ? _("image/*") : _("application/json"));
-    unfinished.insert(a.id);
-    a.request.Start();
-  }
-
-  void onState(wxWebRequestEvent& ev) {
-    auto state = ev.GetState();
-    if (state == wxWebRequest::State_Active || state == wxWebRequest::State_Idle) return;
-    unfinished.erase(ev.GetId());
-    if (closed) return destroyIfDone();
-    for (int kind = 0; kind < REQUEST_KIND_COUNT; ++kind) {
-      Active& a = active[kind];
-      if (a.id != ev.GetId()) continue;
-      Active done = a;
-      a = Active();
-      wxWebResponse response = ev.GetResponse();
-      int status = response.IsOk() ? response.GetStatus() : 0;
-      if (status == 0 && done.attempt < MAX_ATTEMPTS) {
-        // for example, the server closed the connection because it was not used for some time
-        start((SearchRequestKind)kind, done.url, done.on_done, done.attempt + 1);
-        return;
-      }
-      std::string contents;
-      wxInputStream* in = state == wxWebRequest::State_Completed && response.IsOk() ? response.GetStream() : nullptr;
-      if (in) {
-        char buffer[16384];
-        while (size_t count = in->Read(buffer, sizeof(buffer)).LastRead()) contents.append(buffer, count);
-      }
-      done.on_done(status, contents);
-      return;
-    }
-  }
-};
-
 // ----------------------------------------------------------------------------- : CardSearchPanel
 
 CardSearchPanel::CardSearchPanel(Window* parent, const std::function<void(const CardListEntry&)>& on_add)
   : wxPanel(parent, wxID_ANY)
   , on_add(on_add)
-  , requests(new CardSearchRequests) {
+  , requests(new WebRequests(REQUEST_KIND_COUNT)) {
   search_cards = new wxRadioButton(this, wxID_ANY, _BUTTON_("search for cards"), wxDefaultPosition, wxDefaultSize, wxRB_GROUP);
   search_tokens = new wxRadioButton(this, wxID_ANY, _BUTTON_("search for tokens"));
   search_cards->SetValue(true);
@@ -392,7 +277,7 @@ void CardSearchPanel::showPicture() {
     if (!image.IsOk()) return;
     pictures[url] = wxBitmap(shrink_to_fit(image, PICTURE_SIZE));
     picture->SetBitmap(pictures[url]);
-  });
+  }, _("image/*"));
 }
 
 // ----------------------------------------------------------------------------- : CardSearchPanel : adding
