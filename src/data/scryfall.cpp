@@ -430,6 +430,29 @@ bool find_magic_cards(const vector<CardListEntry>& entries, vector<FoundCard>& o
   return true;
 }
 
+// ----------------------------------------------------------------------------- : Set symbols
+
+bool download_set_symbol(const String& set_code, const String& filename, const DownloadProgressCallback& progress) {
+  String code;
+  for (wxUniChar c : set_code) {
+    if (c.IsAscii() && isalnum(c)) code += c;
+  }
+  if (code.empty()) return true;
+  DownloadDirectory temp;
+  const String answer = temp.path + _("/set.json");
+  const String url = String(SCRYFALL_API) + _("/sets/") + code.Lower();
+  if (!download_files({{url, answer, -1, String(), true}}, progress)) return false;
+  if (!wxFileExists(answer)) return true;
+  String symbol_url;
+  try {
+    symbol_url = from_utf8(get_string(json::parse(read_whole_file(answer)).as_object(), "icon_svg_uri"));
+  } catch (const std::exception&) {
+    throw Error(_("Unexpected answer from ") + url);
+  }
+  if (symbol_url.empty()) return true;
+  return download_files({{symbol_url, filename}}, progress);
+}
+
 // ----------------------------------------------------------------------------- : Searching
 
 static String query_encode(const String& text) {

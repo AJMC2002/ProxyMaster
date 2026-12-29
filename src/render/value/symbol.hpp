@@ -24,5 +24,8 @@ public:
   
 protected:
   vector<Bitmap> symbols;  ///< Cached images
+  
+  /// The width in which the symbols have to fit
+  virtual double symbolsWidth() const { return bounding_box.width; }
 };
 

@@ -34,6 +34,10 @@ void SymbolValueViewer::draw(RotatedDC& dc) {
       ar = min(style().max_aspect_ratio, max(style().min_aspect_ratio, ar));
       // render and filter variations
       FOR_EACH(variation, style().variations) {
+        if (symbol->pictureFor(variation->name)) {
+          symbols.push_back(Bitmap(render_symbol(symbol, *variation, int(wh * style().max_aspect_ratio), int(wh))));
+          continue;
+        }
         Image img = render_symbol(symbol, *variation->filter, variation->border_radius, int(200 * ar), 200);
         Image resampled(int(wh * ar), int(wh), false);
         resample(img, resampled);
@@ -47,6 +51,7 @@ void SymbolValueViewer::draw(RotatedDC& dc) {
   int x = 0;
   for (size_t i = 0 ; i < symbols.size() ; ++i) {
     // todo : labels?
+    if (i > 0 && x + symbols[i].GetWidth() > symbolsWidth()) break; // don't draw over what is next to it
     dc.DrawBitmap(symbols[i], RealPoint(x, 0));
     x += symbols[i].GetWidth() + 2;
   }

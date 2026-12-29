@@ -13,6 +13,7 @@
 #include <gfx/color.hpp>
 
 DECLARE_POINTER_TYPE(Symbol);
+class SymbolVariation;
 class SymbolFilter;
 
 // ----------------------------------------------------------------------------- : Symbol filtering
@@ -25,6 +26,9 @@ void filter_symbol(Image& symbol, const SymbolFilter& filter);
 
 /// Render a Symbol to an Image and filter it
 Image render_symbol(const SymbolP& symbol, const SymbolFilter& filter, double border_radius = 0.05, int width = 100, int height = 100, bool edit_hints = false, bool allow_smaller = false);
+
+/// Render a variation of a symbol, this can also be a picture. The result can be smaller, to keep the proportions
+Image render_symbol(const SymbolP& symbol, const SymbolVariation& variation, int width, int height);
 
 /// Is a point inside a symbol?
 enum SymbolSet

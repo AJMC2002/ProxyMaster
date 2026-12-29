@@ -17,6 +17,14 @@
 /** Handles MSE1 symbols by cutting out the symbol rectangle */
 SymbolP import_symbol(Image& img);
 
+/// Make a symbol with the shape of a picture.
+/** The shape is everything that is not transparent, or that has another color than the corner if nothing is.
+ *  The proportions are kept. Returns null if there is no shape in the picture */
+SymbolP picture_to_symbol(const Image& img);
+
+/// Remove the transparent space around a picture, and make it smaller if it has more detail than is useful for a symbol
+Image trim_symbol_picture(const Image& img);
+
 /// Does the image represent a MSE1 symbol file?
 /** Does some heuristic checks */
 bool is_mse1_symbol(const Image& img);

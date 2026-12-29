@@ -19,6 +19,7 @@
 #include <gfx/bezier.hpp>
 #include <util/error.hpp>
 #include <util/platform.hpp>
+#include <util/version.hpp>
 
 // ----------------------------------------------------------------------------- : Image preprocessing
 
@@ -115,9 +116,9 @@ bool is_mse1_symbol(const Image& img) {
 }
 
 struct ImageData {
-  int width, height;
-  Byte* data;
-  mutable Byte dummy;
+  int width = 0, height = 0;
+  Byte* data = nullptr;
+  mutable Byte dummy = EMPTY;
   inline Byte& operator () (int x, int y) const {
     if (x < 0 || x >= width || y < 0 || y >= height) {
       return (dummy = EMPTY); // outside, return empty
@@ -205,15 +206,8 @@ SymbolShapeP read_symbol_shape(const ImageData& data) {
 }
 
 
-SymbolP image_to_symbol(Image& img) {
-  int w = img.GetWidth(), h = img.GetHeight();
-  // get rid of alpha channel
-  fill_alpha(img, w, h);
-  // threshold the image
-  greyscale(img);
-  threshold(img.GetData(), w, h);
-  // read as many symbol shapes as we can
-  ImageData data = {w,h,img.GetData()};
+/// Read as many symbol shapes as we can
+static SymbolP read_symbol(const ImageData& data) {
   SymbolP symbol(new Symbol);
   while (true) {
     SymbolShapeP shape = read_symbol_shape(data);
@@ -222,6 +216,16 @@ SymbolP image_to_symbol(Image& img) {
   }
   reverse(symbol->parts.begin(), symbol->parts.end());
   return symbol;
+}
+
+SymbolP image_to_symbol(Image& img) {
+  int w = img.GetWidth(), h = img.GetHeight();
+  // get rid of alpha channel
+  fill_alpha(img, w, h);
+  // threshold the image
+  greyscale(img);
+  threshold(img.GetData(), w, h);
+  return read_symbol({w, h, img.GetData()});
 }
 
 void fill_alpha(Image& img, int w, int h) {
@@ -264,6 +268,64 @@ SymbolP import_symbol(Image& img) {
   return symbol;
 }
 
+
+// ----------------------------------------------------------------------------- : Picture to symbol
+
+static bool has_transparency(const Image& img) {
+  const Byte* alpha = img.GetAlpha();
+  return alpha && any_of(alpha, alpha + (size_t)img.GetWidth() * img.GetHeight(), [](Byte a) { return a < 128; });
+}
+
+Image trim_symbol_picture(const Image& img) {
+  Image out = img;
+  if (has_transparency(img)) {
+    const int w = img.GetWidth(), h = img.GetHeight();
+    int left = w, top = h, right = -1, bottom = -1;
+    for (int y = 0 ; y < h ; ++y) {
+      for (int x = 0 ; x < w ; ++x) {
+        if (img.GetAlpha(x, y) < 8) continue;
+        left = min(left, x); right  = max(right,  x);
+        top  = min(top,  y); bottom = max(bottom, y);
+      }
+    }
+    if (right < 0) return img; // nothing to see
+    out = img.GetSubImage(wxRect(wxPoint(left, top), wxPoint(right, bottom)));
+  }
+  const int max_size = 512;
+  const int size = max(out.GetWidth(), out.GetHeight());
+  return size <= max_size ? out : resample(out, max(1, out.GetWidth() * max_size / size), max(1, out.GetHeight() * max_size / size));
+}
+
+SymbolP picture_to_symbol(const Image& img) {
+  const int size = 200; // more is not visible on a card
+  Image small = trim_symbol_picture(img);
+  const double scale = (size - 4) / (double)max(small.GetWidth(), small.GetHeight());
+  const int w = max(1, int(small.GetWidth() * scale)), h = max(1, int(small.GetHeight() * scale));
+  small = small.Scale(w, h, wxIMAGE_QUALITY_HIGH);
+  // what is a part of the shape? The picture before trimming, because that can remove everything that is transparent
+  const bool transparency = has_transparency(img) && small.HasAlpha();
+  auto in_shape = [&](int x, int y) {
+    if (transparency) return small.GetAlpha(x, y) >= 128;
+    return max(max(abs(small.GetRed  (x, y) - small.GetRed  (0, 0)),
+                   abs(small.GetGreen(x, y) - small.GetGreen(0, 0))),
+                   abs(small.GetBlue (x, y) - small.GetBlue (0, 0))) >= 96;
+  };
+  // put it in the middle of a square, a symbol gets its proportions from the space around it
+  vector<Byte> marks((size_t)size * size, EMPTY);
+  bool found = false;
+  for (int y = 0 ; y < h ; ++y) {
+    for (int x = 0 ; x < w ; ++x) {
+      if (!in_shape(x, y)) continue;
+      marks[((size_t)y + (size - h) / 2) * size + x + (size - w) / 2] = FULL;
+      found = true;
+    }
+  }
+  if (!found) return SymbolP();
+  SymbolP symbol = read_symbol({size, size, marks.data()});
+  simplify_symbol(*symbol);
+  after_reading(*symbol, file_version_symbol); // for the bounds
+  return symbol;
+}
 
 // ----------------------------------------------------------------------------- : Simplify symbol
 
