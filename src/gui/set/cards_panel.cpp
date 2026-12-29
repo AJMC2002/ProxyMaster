@@ -72,7 +72,7 @@ CardsPanel::CardsPanel(Window* parent, int id)
   look_symbol     = new wxButton(this, ID_CARD_LOOK_SYMBOL, _BUTTON_("change set symbol"));
   look_symbol->SetToolTip(_HELP_("change set symbol"));
   look_symbol->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
-    if (SymbolValueP symbol = setSymbol()) choose_set_symbol(this, set, symbol);
+    if (SymbolValueP symbol = editable_set_symbol(set)) choose_set_symbol(this, set, symbol);
   });
   splitter        = new wxSplitterWindow(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxTAB_TRAVERSAL);
   card_list       = new FilteredImageCardList(splitter, ID_CARD_LIST);
@@ -744,7 +744,7 @@ void CardsPanel::selectCard(const CardP& card) {
   editor->InvalidateBestSize();
   look_editor->showCard(card);
   look_sizer->Show(look_style, (bool)card, true);
-  look_sizer->Show(look_symbol, card && setSymbol(), true);
+  look_sizer->Show(look_symbol, card && editable_set_symbol(set), true);
   updateCardZoom();
   vector<pair<CardP, String>> linked_cards = card ? card->getLinkedCards(*set) : vector<pair<CardP, String>>();
   int count = (int)linked_cards.size();
@@ -803,15 +803,6 @@ void CardsPanel::selectCard(const CardP& card) {
   updateNotesPosition();
   wxCommandEvent ev(EVENT_SIZE_CHANGE, GetId());
   ProcessEvent(ev);
-}
-
-SymbolValueP CardsPanel::setSymbol() const {
-  if (!set) return SymbolValueP();
-  FOR_EACH(value, set->data) {
-    SymbolValueP symbol = dynamic_pointer_cast<SymbolValue>(value);
-    if (symbol && symbol->fieldP->editable) return symbol;
-  }
-  return SymbolValueP();
 }
 
 void CardsPanel::selectFirstCard() {

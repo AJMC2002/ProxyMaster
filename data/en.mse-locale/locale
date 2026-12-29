@@ -61,6 +61,7 @@ menu:
 	import cards:						&Import Cards
 	remove card:						&Delete Selected Card
 	look up cards:						Look &Up Cards and Tokens...	Ctrl+L
+	change set symbol:					Set icon...
 	add card csv:						From &CSV or TSV...
 	add card json:						From &JSON...
 	link card:							&Link Cards to Selected Card...
@@ -753,7 +754,6 @@ label:
 	symbol variations:					On your cards
 	image files:						Images
 
-	# auto replace dialog
 	# official symbol window
 	magic set search hint:				Name, code or year of a set
 	magic set name:						Set
@@ -765,6 +765,7 @@ label:
 	magic set symbol loading:			Getting the icon
 	magic set symbol failed:			Could not get this icon from scryfall.com
 
+	# auto replace dialog
 	auto match:							Match
 	auto replace:						Replace
 
@@ -941,8 +942,8 @@ button:
 	# set symbol window
 	symbol picture:						Choose &picture...
 	official symbol:					&Magic set...
-	draw symbol:						&Draw...
 	use official symbol:				Use this icon
+	draw symbol:						&Draw...
 	remove symbol:						&Remove
 	recolor symbol:						Use the &shape, and color it by rarity
 	keep symbol colors:					&Keep the colors of the picture
@@ -1356,7 +1357,6 @@ error:
 	negative image height:				Image with zero or negative height created in function '%s'
 	can't load image:					Failed to load image. Ensure the image's actual format matches its saved extension.
 	no shape in picture:				There is no shape in this picture. It needs a transparent background, or a background in one color.
-	no such set:						There is no Magic set with the code '%s'.
 	can't save symbol:					Failed to save symbol file '%s'.
 	can't write symbol:					Failed to write to symbol file '%s'.
 	symbol image has alpha:				For best results, image should be black and white with no transparency.

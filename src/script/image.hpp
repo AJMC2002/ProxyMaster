@@ -67,6 +67,8 @@ public:
   inline bool threadSafe() const { return !value || value->threadSafe(); }
   /// Is this image specific to the set (the local_package)?
   inline bool local() const { return value && value->local(); }
+  /// Is this image a symbol, for example the icon of the set?
+  inline bool isSymbol() const { return value && value->isSymbol(); }
   /// Is this image blank?
   inline bool isBlank() const { return !value || value->isBlank(); }
   
