@@ -94,8 +94,7 @@ void NewSetWindow::onGameSelect(wxCommandEvent&) {
   //handle_pending_errors(); // errors are ignored until set window is shown
   settings.default_game = game->name();
   stylesheet_list->showData<StyleSheet>(game->name() + _("*"));
-  stylesheet_list->select(settings.gameSettingsFor(*game).default_stylesheet);
-  if (!stylesheet_list->hasSelection()) stylesheet_list->selectFirst();
+  stylesheet_list->selectFirst();
   UpdateWindowUI(wxUPDATE_UI_RECURSE);
 }
 
