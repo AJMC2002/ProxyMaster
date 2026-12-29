@@ -20,6 +20,7 @@ public:
   vector<CardBack> load() override;
   void save(CardBack& back) override;
   void setPicture(CardBack& back, const std::string& filename) override;
+  void removePicture(CardBack& back) override;
   void remove(const CardBack& back) override;
 
   /// The file with the original picture of a back
@@ -37,7 +38,7 @@ bool download_classic_card_back(const DownloadProgressCallback& progress);
 class CardBackImages : public CardBackPictures {
 public:
   Raster classic(const PixelSize& size) override;
-  Raster picture(const CardBack& back, const PixelSize& size) override;
+  Raster picture(const CardBack& back, const PixelSize& size, Mask& opacity) override;
 
 private:
   // The last pictures that were used, so changing the text doesn't read them again
@@ -46,7 +47,9 @@ private:
   Image  picture_image;
   String picture_file;
   Raster last_picture;
+  Mask last_opacity;
   PictureCrop last_crop;
+  bool last_classic_back = false;
 };
 
 // ----------------------------------------------------------------------------- : Using card backs

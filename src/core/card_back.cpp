@@ -33,7 +33,7 @@ CardBack classic_card_back() {
   back.lines[BACK_TITLE]   .font = "Beleren Small Caps";
   back.lines[BACK_SUBTITLE].font = "ModMatrix";
   back.lines[BACK_FOOTER]  .font = "MagicMedieval";
-  back.lines[BACK_TITLE]   .color = {84, 158, 184};
+  back.lines[BACK_TITLE].color = {81, 120, 125};
   back.lines[BACK_SUBTITLE].color = {186, 212, 214};
   back.lines[BACK_FOOTER]  .color = {20, 26, 22};
   return back;
@@ -81,6 +81,66 @@ std::string unused_card_back_name(const std::vector<CardBack>& backs, const std:
   return result;
 }
 
+// ----------------------------------------------------------------------------- : CardBackLibrary
+
+void CardBackLibrary::load(const std::string& id) {
+  std::vector<CardBack> new_backs = all_card_backs(store);
+  size_t found = 0;
+  for (size_t i = 0; i < new_backs.size(); ++i) {
+    if (new_backs[i].id == id) found = i;
+  }
+  backs.swap(new_backs);
+  selected = found;
+  changed = false;
+}
+
+void CardBackLibrary::select(size_t index) {
+  save();
+  if (index < backs.size()) selected = index;
+}
+
+void CardBackLibrary::save() {
+  if (!changed) return;
+  store.save(current());
+  changed = false;
+}
+
+void CardBackLibrary::add(CardBack back, const std::string& name, const std::string& picture_filename) {
+  save();
+  back.id.clear();
+  back.name = unused_card_back_name(backs, name);
+  try {
+    if (picture_filename.empty()) store.save(back);
+    else store.setPicture(back, picture_filename);
+  } catch (...) {
+    if (!back.id.empty()) store.remove(back); // it is not complete
+    throw;
+  }
+  load(back.id);
+}
+
+void CardBackLibrary::setPicture(const std::string& filename, const PictureCrop& crop) {
+  CardBack back = current();
+  back.crop = crop;
+  store.setPicture(back, filename);
+  current() = back;
+  changed = false;
+}
+
+void CardBackLibrary::removePicture() {
+  CardBack back = current();
+  back.crop = PictureCrop();
+  store.removePicture(back);
+  current() = back;
+  changed = false;
+}
+
+void CardBackLibrary::remove() {
+  if (!canChange()) return;
+  store.remove(current());
+  load(backs[selected - 1].id);
+}
+
 // ----------------------------------------------------------------------------- : Places on the classic back
 
 /// The positions below are in pixels of a picture with this width
@@ -106,6 +166,17 @@ static const double TITLE_MIDDLE = 337, TITLE_TOP = 190, TITLE_WIDTH = 524, TITL
 static const double FIRST_LETTER_SCALE = 1.72;
 static const double SUBTITLE_MIDDLE = 437, SUBTITLE_BASELINE = 308, SUBTITLE_WIDTH = 250, SUBTITLE_HEIGHT = 22;
 static const double FOOTER_MIDDLE = 336, FOOTER_BASELINE = 793, FOOTER_WIDTH = 350, FOOTER_HEIGHT = 26;
+
+/// The inside of the oval
+static const double OVAL_X = 338, OVAL_Y = 467, OVAL_WIDTH = 258, OVAL_HEIGHT = 384; // the middle, and half of the size
+/// The gems are between these rows
+static const double GEMS_TOP = 350, GEMS_BOTTOM = 745;
+
+PixelSize card_back_picture_size(const CardBack& back, const PixelSize& card) {
+  if (!back.classic) return card;
+  const double scale = card.width / UNIT_WIDTH;
+  return {max(1, (int)std::lround(2 * OVAL_WIDTH * scale)), max(1, (int)std::lround(2 * OVAL_HEIGHT * scale))};
+}
 
 // ----------------------------------------------------------------------------- : Removing text
 
@@ -256,6 +327,70 @@ static void remove_footer(Raster& image) {
   }
 }
 
+// ----------------------------------------------------------------------------- : Picture in the oval
+
+/// About how far a position is from the edge of the oval, less than 0 is outside
+static double distance_to_oval_edge(double x, double y) {
+  const double dx = (x - OVAL_X) / OVAL_WIDTH, dy = (y - OVAL_Y) / OVAL_HEIGHT;
+  return (1 - std::sqrt(dx * dx + dy * dy)) * OVAL_WIDTH;
+}
+
+/// Find what is on top of the leather in the oval: letters, gems, and the box of the footer
+static Mask find_things_on_leather(const Raster& image, const PixelRect& area, bool title, bool gems) {
+  const double scale = image.width / UNIT_WIDTH;
+  Mask things(area.width, area.height);
+  for (int y = 0; y < area.height; ++y) {
+    const double uy = (y + area.y + 0.5) / scale;
+    if (!gems && uy > GEMS_TOP && uy < GEMS_BOTTOM) continue;
+    const bool text = (title && uy > 176 && uy < 345) || uy > GEMS_BOTTOM;
+    for (int x = 0; x < area.width; ++x) {
+      // the edge of the oval has other colors, only text goes over it
+      if (!text && distance_to_oval_edge((x + area.x + 0.5) / scale, uy) < 12) continue;
+      // the average color nearby, because the leather has a lot of grain
+      int sum[3] = {0, 0, 0};
+      for (int ny = max(0, y + area.y - 1); ny <= min(image.height - 1, y + area.y + 1); ++ny) {
+        for (int nx = max(0, x + area.x - 1); nx <= min(image.width - 1, x + area.x + 1); ++nx) {
+          for (int i = 0; i < 3; ++i) sum[i] += image.at(nx, ny)[i];
+        }
+      }
+      const float r = (float)max(1, sum[0]), g = (float)sum[1] / r, b = (float)sum[2] / r;
+      if (r < 9 * 88 || r > 9 * 190 || std::fabs(g - 0.63f) > 0.11f || std::fabs(b - 0.27f) > 0.16f) things.at(x, y) = 255;
+    }
+  }
+  // fill the thin lines of leather color between the parts of a letter
+  const auto gap = (float)(3 * scale);
+  std::vector<float> distance = distance_to_shape(things);
+  Mask outside(area.width, area.height);
+  for (size_t i = 0; i < distance.size(); ++i) outside.alpha[i] = distance[i] > gap ? 255 : 0;
+  distance = distance_to_shape(outside);
+  for (size_t i = 0; i < distance.size(); ++i) things.alpha[i] = to_channel(255 * (distance[i] - gap + 1.5));
+  return things;
+}
+
+static float blend_channel(PictureBlend blend, float below, float above) {
+  if (blend == BLEND_MULTIPLY) return below * above / 255;
+  if (blend == BLEND_OVERLAY) return below < 127.5f ? 2 * below * above / 255 : 255 - 2 * (255 - below) * (255 - above) / 255;
+  return above;
+}
+
+/// Draw a picture on the leather in the oval
+static void draw_oval_picture(Raster& image, const Raster& picture, const Mask& picture_opacity, const CardBack& back) {
+  const double scale = image.width / UNIT_WIDTH;
+  const PixelRect area = {(int)std::lround((OVAL_X - OVAL_WIDTH) * scale), (int)std::lround((OVAL_Y - OVAL_HEIGHT) * scale), picture.width, picture.height};
+  const Mask things = find_things_on_leather(image, area, back.isOriginal(BACK_TITLE) || back.isOriginal(BACK_SUBTITLE), back.gems_on_top);
+  for (int y = max(0, -area.y); y < min(area.height, image.height - area.y); ++y) {
+    for (int x = max(0, -area.x); x < min(area.width, image.width - area.x); ++x) {
+      const double inside = distance_to_oval_edge((x + area.x + 0.5) / scale, (y + area.y + 0.5) / scale);
+      if (inside <= 0) continue;
+      double opacity = min(1.0, inside / 4) * back.opacity / 100 * (255 - things.at(x, y)) / 255;
+      if (!picture_opacity.empty()) opacity = opacity * picture_opacity.at(x, y) / 255;
+      unsigned char* below = image.at(x + area.x, y + area.y);
+      const unsigned char* above = picture.at(x, y);
+      for (int i = 0; i < 3; ++i) below[i] = to_channel(below[i] + (blend_channel(back.blend, below[i], above[i]) - below[i]) * opacity);
+    }
+  }
+}
+
 // ----------------------------------------------------------------------------- : Drawing text
 
 /// An outline around letters
@@ -272,9 +407,19 @@ struct LetterStyle {
 };
 
 static const PixelColor INK = {18, 12, 8};
-static const LetterStyle TITLE_STYLE  = {{{5.6, INK}, {3.1, {222, 104, 42}}, {1.0, INK}}, 1.0, 0.0};
+static const LetterStyle TITLE_STYLE = {{{5.6, INK}, {2.8, {200, 97, 47}}, {1.0, INK}}, 1.0, 0.0};
 static const LetterStyle SMALL_STYLE  = {{{1.8, INK}}, 0.0, 0.25};
 static const LetterStyle PRINT_STYLE  = {};
+
+/// The grain in the letters of the original title: mostly fine, with some larger spots. The result has an average of 0 and a deviation of 1
+static float letter_grain(float x, float y) {
+  return 1.45f * smooth_noise(x, y, 1.9f, 5) + 1.45f * smooth_noise(0.8f * x + 0.6f * y, 0.8f * y - 0.6f * x, 1.6f, 6) + 0.75f * smooth_noise(x, y, 6, 4) + 0.75f * smooth_noise(x, y, 19, 3);
+}
+
+/// Variation between olive and blue in the original title, these spots are larger. Also has an average of 0 and a deviation of 1
+static float letter_hue(float x, float y) {
+  return 1.45f * smooth_noise(x, y, 5, 7) + 1.3f * smooth_noise(x, y, 14, 8) + 1.3f * smooth_noise(x, y, 34, 9);
+}
 
 /// Put a shape on another one
 static void add_shape(Mask& target, const Mask& shape, int left, int top) {
@@ -311,14 +456,14 @@ static void draw_shape(Raster& image, const Mask& shape, int left, int top, cons
       for (const Outline& outline : style.outlines) blend_pixel(pixel, outline.color, (float)(outline.radius * scale) + 0.5f - d);
       if (mask.at(x, y) == 0) continue;
       // the color of the letters themselves
-      double light = 1.0;
+      double light = 1.0, grain = 0, hue = 0;
       if (style.texture > 0) {
-        const auto fx = (float)ix, fy = (float)iy;
-        const auto s = (float)scale;
-        light += style.texture * (0.16 * smooth_noise(fx, fy, 26 * s, 3) + 0.14 * smooth_noise(fx, fy, 7 * s, 4) + 0.22 * smooth_noise(fx, fy, 1.7f * s, 5));
+        grain = style.texture * letter_grain((float)(ix / scale), (float)(iy / scale));
+        hue = style.texture * letter_hue((float)(ix / scale), (float)(iy / scale));
       }
       if (style.lighting > 0) light += style.lighting * (1.0 - 2.0 * y / mask.height);
-      blend_pixel(pixel, {to_channel(color.r * light), to_channel(color.g * light), to_channel(color.b * light)}, mask.at(x, y) / 255.0f);
+      // the dark spots of the original have less red
+      blend_pixel(pixel, {to_channel(color.r * (light + 0.21 * grain - 0.11 * hue)), to_channel(color.g * (light + 0.18 * grain)), to_channel(color.b * (light + 0.19 * grain + 0.05 * hue))}, mask.at(x, y) / 255.0f);
     }
   }
 }
@@ -376,12 +521,17 @@ Raster CardBackRenderer::render(const CardBack& back, const PixelSize& size, Car
   CardBackPlaces ignored;
   CardBackPlaces& text_places = places ? *places : ignored;
   text_places = {};
-  Raster image = back.classic ? pictures.classic(size) : pictures.picture(back, size);
+  Mask opacity;
+  Raster image = back.classic ? pictures.classic(size) : pictures.picture(back, size, opacity);
   if (image.empty()) return image;
   const bool new_title = !back.isOriginal(BACK_TITLE), new_subtitle = !back.isOriginal(BACK_SUBTITLE), new_footer = !back.isOriginal(BACK_FOOTER);
   if (back.classic) {
     if (new_title || new_subtitle) remove_title(image, new_title, new_subtitle);
     if (new_footer) remove_footer(image);
+    if (!back.picture.empty() && back.opacity > 0) {
+      const Raster picture = pictures.picture(back, card_back_picture_size(back, size), opacity);
+      if (!picture.empty()) draw_oval_picture(image, picture, opacity, back);
+    }
   }
   const CardBackLine& title = back.lines[BACK_TITLE], &subtitle = back.lines[BACK_SUBTITLE], &footer = back.lines[BACK_FOOTER];
   // the subtitle comes below the small letters of the title

@@ -9,9 +9,11 @@
 #include <core/card_back.hpp>
 #include <core/picture_fit.hpp>
 #include <core/raster.hpp>
+#include <algorithm>
 #include <cmath>
 #include <iostream>
 #include <map>
+#include <stdexcept>
 
 static int failures = 0;
 
@@ -108,11 +110,12 @@ public:
     }
     return image;
   }
-  Raster picture(const CardBack&, const PixelSize& size) override { return available ? Raster(size.width, size.height) : Raster(); }
+  Raster picture(const CardBack&, const PixelSize& size, Mask&) override { return available ? Raster(size.width, size.height) : Raster(); }
 };
 
 class MemoryStore : public CardBackStore {
 public:
+  bool broken = false;
   std::map<std::string, CardBack> backs;
   std::vector<CardBack> load() override {
     std::vector<CardBack> out;
@@ -120,11 +123,16 @@ public:
     return out;
   }
   void save(CardBack& back) override {
+    if (broken) throw std::runtime_error("broken");
     if (back.id.empty()) back.id = "back" + std::to_string(backs.size());
     backs[back.id] = back;
   }
   void setPicture(CardBack& back, const std::string& filename) override {
     back.picture = filename;
+    save(back);
+  }
+  void removePicture(CardBack& back) override {
+    back.picture.clear();
     save(back);
   }
   void remove(const CardBack& back) override { backs.erase(back.id); }
@@ -201,11 +209,98 @@ static void test_library() {
   check(unused_card_back_name(backs, "A") == "A 2" && unused_card_back_name(backs, "C") == "C", "unused names");
 }
 
+/// Leather with a gem, and a white picture for the oval
+class OvalPictures : public CardBackPictures {
+public:
+  int opacity = 255;
+  PixelSize asked;
+  Raster classic(const PixelSize& size) override {
+    Raster image(size.width, size.height);
+    for (int y = 0; y < size.height; ++y) {
+      for (int x = 0; x < size.width; ++x) {
+        const bool gem = std::abs(x - 336) < 15 && std::abs(y - 500) < 15;
+        const unsigned char leather[] = {140, 88, 38}, blue[] = {60, 90, 200};
+        for (int i = 0; i < 3; ++i) image.at(x, y)[i] = gem ? blue[i] : leather[i];
+      }
+    }
+    return image;
+  }
+  Raster picture(const CardBack&, const PixelSize& size, Mask& mask) override {
+    asked = size;
+    mask = Mask(size.width, size.height);
+    std::fill(mask.alpha.begin(), mask.alpha.end(), (unsigned char)opacity);
+    Raster image(size.width, size.height);
+    std::fill(image.rgb.begin(), image.rgb.end(), (unsigned char)255);
+    return image;
+  }
+};
+
+static void test_oval() {
+  const PixelSize size = {672, 936};
+  OvalPictures pictures;
+  BlockLetters letters;
+  CardBackRenderer renderer(pictures, letters);
+  const Raster original = pictures.classic(size);
+  CardBack back = classic_card_back();
+  back.picture = "picture.png";
+  Raster image = renderer.render(back, size);
+  check(pictures.asked.width == 516 && pictures.asked.height == 768, "the picture has the size of the oval");
+  check(image.at(200, 600)[0] == 255 && image.at(200, 600)[2] == 255, "the picture covers the leather");
+  check(image.at(336, 500)[2] == 200 && image.at(336, 500)[0] == 60, "gems are on top");
+  check(image.at(20, 20)[0] == 140 && image.at(90, 150)[0] == 140 && image.at(336, 80)[0] == 140, "nothing changes outside the oval");
+  back.gems_on_top = false;
+  check(renderer.render(back, size).at(336, 500)[0] == 255, "gems can be covered");
+  back.opacity = 50;
+  image = renderer.render(back, size);
+  check(std::abs(image.at(200, 600)[0] - 198) <= 1 && std::abs(image.at(200, 600)[2] - 147) <= 1, "half of the opacity");
+  back.opacity = 0;
+  check(renderer.render(back, size).rgb == original.rgb, "an invisible picture");
+  back.opacity = 100;
+  back.blend = BLEND_MULTIPLY;
+  check(renderer.render(back, size).rgb == original.rgb, "multiplying with white");
+  back.blend = BLEND_NORMAL;
+  pictures.opacity = 0;
+  check(renderer.render(back, size).rgb == original.rgb, "transparent parts of a picture");
+}
+
+static void test_editing() {
+  MemoryStore store;
+  CardBackLibrary library(store);
+  check(library.all().size() == 1 && !library.canChange(), "only the classic back");
+  library.add(classic_card_back(), "Back");
+  library.add(picture_card_back(), "Back", "picture.png");
+  check(library.current().name == "Back 2" && library.current().picture == "picture.png" && library.canChange() && store.backs.size() == 2, "adding backs");
+  const std::string id = library.current().id;
+  library.current().lines[BACK_TITLE].text = "Me";
+  library.change();
+  store.broken = true;
+  bool failed = false;
+  try {
+    library.select(0);
+  } catch (const std::runtime_error&) {
+    failed = true;
+  }
+  check(failed && library.current().id == id && library.current().lines[BACK_TITLE].text == "Me", "changes are kept if they can't be saved");
+  store.broken = false;
+  library.select(0);
+  check(!library.canChange() && store.backs[id].lines[BACK_TITLE].text == "Me", "changes are saved later");
+  library.load(id);
+  library.removePicture();
+  check(library.current().picture.empty() && store.backs[id].picture.empty(), "removing a picture");
+  library.remove();
+  check(library.current().name == "Back" && store.backs.size() == 1, "the back before it is selected after removing one");
+  library.remove();
+  library.remove();
+  check(library.all().size() == 1 && store.backs.empty(), "the classic back can't be removed");
+}
+
 int main() {
   test_fit();
   test_distance();
   test_render();
   test_library();
+  test_oval();
+  test_editing();
   if (!failures) std::cout << "Fitting pictures and drawing card backs works" << '\n';
   return failures ? 1 : 0;
 }
