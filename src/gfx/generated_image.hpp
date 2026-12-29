@@ -58,6 +58,8 @@ public:
   virtual bool threadSafe() const { return true; }
   /// Is this image specific to the set (the local_package)?
   virtual bool local() const { return false; }
+  /// Is this a symbol from the set, for example its icon?
+  virtual bool isSymbol() const { return false; }
   /// Is this image blank?
   virtual bool isBlank() const { return false; }
   
@@ -470,11 +472,11 @@ public:
   {}
   Image generate(const Options& opt) override;
   bool operator == (const GeneratedImage& that) const override;
-private:
-  String name;
   #ifdef __WXGTK__
     bool threadSafe() const override { return false; }
   #endif
+private:
+  String name;
 };
 
 // ----------------------------------------------------------------------------- : Arbitrary
@@ -500,6 +502,7 @@ public:
   Image generate(const Options& opt) override;
   bool operator == (const GeneratedImage& that) const override;
   bool local() const override { return is_local; }
+  bool isSymbol() const override { return true; }
   
   #ifdef __WXGTK__
     bool threadSafe() const override { return false; }

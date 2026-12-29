@@ -14,6 +14,7 @@
 #include <render/value/choice.hpp>
 
 DECLARE_SHARED_POINTER_TYPE(DropDownList);
+DECLARE_POINTER_TYPE(SymbolValue);
 DECLARE_POINTER_TYPE(ThumbnailRequest);
 
 // ----------------------------------------------------------------------------- : ChoiceValueEditor
@@ -96,6 +97,19 @@ protected:
   void   onShow() override;
   void   select(size_t item) override;
   size_t selection() const override;
+  size_t itemCount() const override;
+  String itemText(size_t item) const override;
+  bool   lineBelow(size_t item) const override;
+  bool   itemEnabled(size_t item) const override;
+  void   drawIcon(DC& dc, int x, int y, size_t item, bool selected) const override;
+  DropDownList* submenu(size_t item) const override;
   DropDownList* createSubMenu(ChoiceField::ChoiceP group) const override;
+
+private:
+  /// If the choices are shown with the icon of the set (the rarity), there is an extra item below them to change that icon
+  SymbolValueP set_symbol;
+  bool isSetSymbolItem(size_t item) const { return set_symbol && item == DropDownChoiceListBase::itemCount(); }
+  /// Are most of the choices shown as the icon of the set?
+  bool showsSetSymbol() const;
 };
 

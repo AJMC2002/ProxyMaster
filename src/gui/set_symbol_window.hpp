@@ -21,6 +21,9 @@ DECLARE_POINTER_TYPE(SymbolVariation);
 
 // ----------------------------------------------------------------------------- : SetSymbolWindow
 
+/// The symbol of a set that the user can change, or null if there is none
+SymbolValueP editable_set_symbol(const SetP& set);
+
 /// Let the user choose the symbol of a set, and perform the action to change it
 void choose_set_symbol(Window* parent, const SetP& set, const SymbolValueP& value, const CardP& card = CardP());
 

@@ -31,6 +31,15 @@
 
 // ----------------------------------------------------------------------------- : Choosing
 
+SymbolValueP editable_set_symbol(const SetP& set) {
+  if (!set) return SymbolValueP();
+  FOR_EACH(value, set->data) {
+    SymbolValueP symbol = dynamic_pointer_cast<SymbolValue>(value);
+    if (symbol && symbol->fieldP->editable) return symbol;
+  }
+  return SymbolValueP();
+}
+
 void choose_set_symbol(Window* parent, const SetP& set, const SymbolValueP& value, const CardP& card) {
   SetSymbolWindow window(parent, set, value);
   if (window.ShowModal() != wxID_OK) return;
@@ -53,7 +62,6 @@ void choose_set_symbol(Window* parent, const SetP& set, const SymbolValueP& valu
 
 static Image load_symbol_picture(const String& filename) {
   Image image;
-  #ifdef wxHAS_SVG
   if (filename.Lower().EndsWith(_(".svg"))) {
     image = svg_to_image(read_whole_file(filename), wxSize(512, 512));
   } else {

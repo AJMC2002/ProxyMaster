@@ -77,8 +77,6 @@ public:
 private:
   /// Do a search or replace action for the given FindInfo in all cards
   bool search(FindInfo& find, bool from_start);
-  /// The symbol of the set, or null if the game doesn't have those
-  SymbolValueP setSymbol() const;
   class SearchFindInfo;
   class ReplaceFindInfo;
   friend class CardsPanel::SearchFindInfo;

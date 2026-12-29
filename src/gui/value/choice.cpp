@@ -8,6 +8,7 @@
 
 #include <util/prec.hpp>
 #include <gui/value/choice.hpp>
+#include <gui/set_symbol_window.hpp>
 #include <gui/util.hpp>
 #include <gui/thumbnail_thread.hpp>
 #include <data/action/value.hpp>
@@ -224,10 +225,44 @@ void DropDownChoiceList::onShow() {
   DropDownChoiceListBase::onShow();
   // we need thumbnail images soon
   generateThumbnailImages();
+  // the images are ready now
+  set_symbol = isRoot() && !is_slider && showsSetSymbol() ? editable_set_symbol(dynamic_cast<ChoiceValueEditor&>(cve).editor().getSetForActions()) : SymbolValueP();
+}
+
+bool DropDownChoiceList::showsSetSymbol() const {
+  size_t symbols = 0;
+  for (auto const& [name, image] : style().choice_images) symbols += image.isSymbol();
+  return symbols * 2 > style().choice_images.size();
+}
+
+size_t DropDownChoiceList::itemCount() const {
+  return DropDownChoiceListBase::itemCount() + (set_symbol ? 1 : 0);
+}
+String DropDownChoiceList::itemText(size_t item) const {
+  return isSetSymbolItem(item) ? _MENU_("change set symbol") : DropDownChoiceListBase::itemText(item);
+}
+bool DropDownChoiceList::lineBelow(size_t item) const {
+  if (isSetSymbolItem(item)) return false;
+  return isSetSymbolItem(item + 1) || DropDownChoiceListBase::lineBelow(item);
+}
+bool DropDownChoiceList::itemEnabled(size_t item) const {
+  return isSetSymbolItem(item) || DropDownChoiceListBase::itemEnabled(item);
+}
+void DropDownChoiceList::drawIcon(DC& dc, int x, int y, size_t item, bool selected) const {
+  if (!isSetSymbolItem(item)) DropDownChoiceListBase::drawIcon(dc, x, y, item, selected);
+}
+DropDownList* DropDownChoiceList::submenu(size_t item) const {
+  return isSetSymbolItem(item) ? nullptr : DropDownChoiceListBase::submenu(item);
 }
 
 void DropDownChoiceList::select(size_t item) {
-  if (isFieldDefault(item)) {
+  if (isSetSymbolItem(item)) {
+    // not directly, because we are still handling an event of this list
+    DataEditor& editor = dynamic_cast<ChoiceValueEditor&>(cve).editor();
+    editor.CallAfter([&editor, set = editor.getSetForActions(), symbol = set_symbol] {
+      choose_set_symbol(wxGetTopLevelParent(&editor), set, symbol);
+    });
+  } else if (isFieldDefault(item)) {
     dynamic_cast<ChoiceValueEditor&>(cve).change( Defaultable<String>() );
   } else {
     ChoiceField::ChoiceP choice = getChoice(item);
