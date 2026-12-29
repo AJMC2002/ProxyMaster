@@ -552,9 +552,11 @@ bool DropDownList::onCharInParent(wxKeyEvent& ev) {
     } else {
       switch (k) {
         case WXK_UP:
-          return selectItem(selected_item - 1);
+          selectItem(selected_item - 1);
+          break; // also at the first item, otherwise the key moves the focus to another control
         case WXK_DOWN:
-          return selectItem(selected_item + 1);
+          selectItem(selected_item + 1);
+          break;
         case WXK_RETURN:
           if (!showSubMenu() && (selected_item == NO_SELECTION || itemEnabled(selected_item))) {
             hide(true, false); // don't veto; always close
