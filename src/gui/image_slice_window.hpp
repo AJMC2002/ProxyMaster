@@ -14,6 +14,8 @@ class ImageSlicePreview;
 class ImageSliceSelector;
 class wxSpinEvent;
 class wxSpinCtrl;
+class wxColourPickerCtrl;
+class wxColourPickerEvent;
 DECLARE_POINTER_TYPE(AlphaMask);
 
 // ----------------------------------------------------------------------------- : ImageSlice
@@ -23,6 +25,15 @@ enum PreferedProperty
 {  PREFER_NONE
 ,  PREFER_WIDTH
 ,  PREFER_HEIGHT
+};
+
+/// Ways to fit an image in the available space
+enum ImageFit
+{  FIT_FILL     ///< Fill all of the space, the image is cut off
+,  FIT_WHOLE    ///< Show the whole image, with space around it
+,  FIT_STRETCH  ///< Show the whole image and fill all of the space, this changes the proportions
+,  FIT_ORIGINAL ///< Don't scale
+,  FIT_CUSTOM   ///< Something else
 };
 
 /// A slice of an image, i.e. a selected rectangle
@@ -37,7 +48,7 @@ public:
   bool   adaptive_target_size; ///< If this is not for a card field, target_size will just be selection size
   wxRect selection;            ///< Area to slice from source
   Color  background;           ///< Color for areas outside the source image
-  bool   allow_outside;        ///< Allow the slice to extend outside the source image? TODO: This currently crashes
+  bool   allow_outside;        ///< Allow the slice to extend outside the source image?
   bool   aspect_fixed;         ///< Aspect ratio lock?
   
   // Filters
@@ -46,6 +57,10 @@ public:
   
   /// Enforce relations between values
   void constrain(PreferedProperty prefer = PREFER_NONE);
+  /// Select a part of the source in one of the predefined ways
+  void fit(ImageFit fit);
+  /// In which way does the current selection fit?
+  ImageFit currentFit() const;
   /// Attempt to center the current constraints
   void centerSelection();
   void centerSelectionHorizontally();
@@ -58,6 +73,11 @@ public:
   inline double zoomY() const { return target_size.GetHeight() / (double)selection.height; }
   inline void zoomX(double zoom) { selection.width  = int(target_size.GetWidth()  / zoom); }
   inline void zoomY(double zoom) { selection.height = int(target_size.GetHeight() / zoom); }
+
+private:
+  ImageFit last_fit = FIT_CUSTOM; ///< Last argument to fit()
+  wxSize   last_fit_size;         ///< Size of the selection after that
+  bool     last_fit_aspect_fixed = true;
 };
 
 
@@ -68,6 +88,8 @@ struct PreviouslyUsedSliceSettings {
   wxRect selection;
   int    sharpen_amount = 0;
   bool   aspect_fixed = false;
+  bool   allow_outside = false;
+  Color  background;
 };
 
 /// Dialog for selecting a slice of an image
@@ -81,6 +103,7 @@ public:
   // --------------------------------------------------- : Previously Used Settings
 
   static map<String, String> previously_used_settings_path;  // map from cardname to filename
+  static map<String, String> previous_results;               // map from cardname to the name of the resulting file in the set
   static map<pair<String, String>, PreviouslyUsedSliceSettings> previously_used_settings_value; // map from filename+cardname pair to settings
 
   // --------------------------------------------------- : Data
@@ -94,6 +117,8 @@ private:
   wxRadioBox*          size, *grid;
   wxSpinCtrl*          top, *left, *width, *height;
   wxCheckBox*          fix_aspect;
+  wxCheckBox*          allow_outside;
+  wxColourPickerCtrl*  background;
   wxSpinCtrl*          zoom, *zoom_x, *zoom_y;
   wxSizer*             zoom_sizer, *zoom_fixed, *zoom_free;
   wxCheckBox*          sharpen;
@@ -115,6 +140,8 @@ private:
   void onChangeHeight       (wxCommandEvent&);
   void onSelectionCenter    (wxCommandEvent&);
   void onChangeFixAspect    (wxCommandEvent&);
+  void onChangeOutside      (wxCommandEvent&);
+  void onChangeBackground   (wxColourPickerEvent&);
   void onChangeZoom         (wxSpinEvent&);
   void onChangeZoomX        (wxSpinEvent&);
   void onChangeZoomY        (wxSpinEvent&);
@@ -189,7 +216,9 @@ private:
   int mouseX = 0, mouseY = 0;      ///< starting mouse position
   int dragX = 0,  dragY = 0;      ///< corner that is being dragged
   wxRect start_selection;    ///< selection in slice at start of dragging
-  double scaleX = 0.0, scaleY = 0.0;    ///< Amount the source image is scaled to fit in this control
+  wxRect view;               ///< Part of the source that is visible, larger than the source if the selection can be outside it
+  double scale = 0.0;        ///< Amount the source image is scaled to fit in this control
+  wxPoint origin;            ///< Position of the top left corner of the source image in this control
   static const int border = 8;
   
   // --------------------------------------------------- : Events
@@ -214,6 +243,10 @@ private:
   // Draw a handle, dx and dy indicate the side, can be {-1,0,1}
   void drawHandle(DC& dc, int dx, int dy);
   void createBitmap();
+  /// Determine view, scale and origin
+  void updateView();
+  /// Convert a rectangle in the source image to coordinates in this control
+  wxRect toControl(const wxRect& r) const;
   
   
 };

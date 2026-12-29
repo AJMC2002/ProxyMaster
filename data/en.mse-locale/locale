@@ -94,6 +94,7 @@ menu:
 	reminder text:						&Reminder Text	Ctrl+R
 	insert symbol:						I&nsert Symbol...	Ctrl+Shift+M
 	choose image:						C&hoose Picture...
+	adjust image:						&Adjust Picture...
 
 	# spelling
 	no spelling suggestions:			(no suggestions)
@@ -238,6 +239,7 @@ help:
 	symbols:							Draws the selected text with symbols
 	insert symbol:						Choose a symbol to insert, such as a mana symbol
 	choose image:						Choose a picture from your computer
+	adjust image:						Choose which part of this picture is visible, and how it fits
 	reminder text:						Show reminder text for the selected keyword
 	font:								Open a font picker dialogue to modify the selected text
 
@@ -711,11 +713,15 @@ label:
 	# image slicer dialog
 	original with dimensions:			Original (%s x %s):
 	result with dimensions:				Result (%s x %s):
-	size:								Size
-	original size:						&Original Size
-	size to fit:						Size to &Fit
-	force to fit:						F&orce to Fit
-	custom size:						&Custom Size
+	picture fit:						How to fit
+	fill space:							&Fill, cut off the edges
+	whole picture:						&Show the whole picture
+	stretch to fit:						S&tretch, change the shape
+	original size:						&Original size
+	custom size:						&Custom
+	empty space:						Empty space
+	allow empty space:					&Allow empty space
+	empty space color:					Color of the empty space
 	selection:							Selection
 	selection left:						&Left
 	selection top:						&Top
@@ -1089,7 +1095,9 @@ title:
 	select cards print:					Print Cards
 
 	# slice
-	slice image:						Slice Image
+	slice image:						Fit Picture
+	set symbol:							Set Icon
+	official symbol:					Icon of a Magic Set
 
 	# pack
 	custom pack:						Custom Pack Type

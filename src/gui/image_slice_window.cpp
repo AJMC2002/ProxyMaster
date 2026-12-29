@@ -14,9 +14,11 @@
 #include <gfx/gfx.hpp>
 #include <gfx/raster_op.hpp>
 #include <wx/spinctrl.h>
+#include <wx/clrpicker.h>
 #include <wx/dcbuffer.h>
 
 map<String, String> ImageSliceWindow::previously_used_settings_path;
+map<String, String> ImageSliceWindow::previous_results;
 map<pair<String, String>, PreviouslyUsedSliceSettings> ImageSliceWindow::previously_used_settings_value;
 
 // ----------------------------------------------------------------------------- : ImageSlice
@@ -31,6 +33,36 @@ ImageSlice::ImageSlice(const Image& source, const String& source_path, const Str
   if (adaptive_target_size) {
     this->target_size = wxSize(source.GetWidth(), source.GetHeight());
   }
+  // keep the space around transparent pictures transparent
+  if (!source.HasAlpha()) background = Color(0,0,0);
+}
+
+void ImageSlice::fit(ImageFit fit) {
+  last_fit = fit;
+  if (fit != FIT_CUSTOM) {
+    const int sw = source.GetWidth(), sh = source.GetHeight();
+    const int tw = target_size.GetWidth(), th = target_size.GetHeight();
+    selection = wxRect(0, 0, sw, sh);
+    aspect_fixed = fit != FIT_STRETCH;
+    allow_outside = false;
+    if (fit == FIT_WHOLE) {
+      allow_outside = true;
+      if ((long long)sw * th > (long long)sh * tw) selection.height = max(1, int(((long long)sw * th + tw - 1) / tw)); // round up, nothing can be cut off
+      else                                         selection.width  = max(1, int(((long long)sh * tw + th - 1) / th));
+    } else if (fit == FIT_ORIGINAL) {
+      allow_outside = tw > sw || th > sh;
+      selection.SetSize(target_size);
+    }
+    constrain();
+    selection.x = (sw - selection.width)  / 2;
+    selection.y = (sh - selection.height) / 2;
+  }
+  last_fit_size = selection.GetSize();
+  last_fit_aspect_fixed = aspect_fixed;
+}
+
+ImageFit ImageSlice::currentFit() const {
+  return selection.GetSize() == last_fit_size && aspect_fixed == last_fit_aspect_fixed ? last_fit : FIT_CUSTOM;
 }
 
 void ImageSlice::constrain(PreferedProperty prefer) {
@@ -58,6 +90,11 @@ void ImageSlice::constrain(PreferedProperty prefer) {
       selection.height -= int(-diff / target_size.GetWidth());
     }
   }
+  if (allow_outside) {
+    // some of the source must be visible
+    selection.x = min(max(selection.x, 1 - selection.width),  source.GetWidth()  - 1);
+    selection.y = min(max(selection.y, 1 - selection.height), source.GetHeight() - 1);
+  }
   if (adaptive_target_size) {
     target_size = wxSize(selection.width, selection.height);
   }
@@ -81,16 +118,36 @@ void ImageSlice::centerSelectionVertically() {
 }
 
 Image ImageSlice::getSlice() const {
-  if (selection.width == target_size.GetWidth() && selection.height == target_size.GetHeight() && selection.x == 0 && selection.y == 0) {
+  const wxRect inside = selection.Intersect(wxRect(0, 0, source.GetWidth(), source.GetHeight()));
+  if (inside == selection && selection.GetSize() == target_size) {
     // exactly the right size
     return source.GetSubImage(selection);
   }
-  Image target(target_size.GetWidth(), target_size.GetHeight(), false);
-  if (sharpen && sharpen_amount > 0 && sharpen_amount <= 100) {
-    sharp_resample_and_clip(source, target, selection, sharpen_amount);
-  } else {
-    resample_and_clip(source, target, selection);
+  auto resample_part = [this](const wxRect& part, const wxSize& size) {
+    Image out(size.GetWidth(), size.GetHeight(), false);
+    if (sharpen && sharpen_amount > 0 && sharpen_amount <= 100) {
+      sharp_resample_and_clip(source, out, part, sharpen_amount);
+    } else {
+      resample_and_clip(source, out, part);
+    }
+    return out;
+  };
+  if (inside == selection) return resample_part(selection, target_size);
+  // The selection is larger than the source, first fill everything with the background
+  const int tw = target_size.GetWidth(), th = target_size.GetHeight();
+  Image target(tw, th, false);
+  target.SetRGB(wxRect(0, 0, tw, th), background.r, background.g, background.b);
+  if (source.HasAlpha() || background.a < 255) {
+    target.InitAlpha();
+    memset(target.GetAlpha(), background.a, (size_t)tw * th);
   }
+  if (inside.IsEmpty()) return target;
+  // then put the part that does exist on top of it
+  const int left   = min(tw - 1, max(0, int(round((inside.x - selection.x) * zoomX()))));
+  const int top    = min(th - 1, max(0, int(round((inside.y - selection.y) * zoomY()))));
+  const int width  = min(tw - left, max(1, int(round(inside.width  * zoomX()))));
+  const int height = min(th - top,  max(1, int(round(inside.height * zoomY()))));
+  target.Paste(resample_part(inside, wxSize(width, height)), left, top, wxIMAGE_ALPHA_BLEND_COMPOSE);
   return target;
 }
 
@@ -114,14 +171,25 @@ ImageSliceWindow::ImageSliceWindow(Window* parent, const Image& source, const St
   if (previously_used_settings_value.find(settings_entry) != previously_used_settings_value.end()) {
     const PreviouslyUsedSliceSettings& previous_settings = previously_used_settings_value[settings_entry];
     slice.aspect_fixed = previous_settings.aspect_fixed;
-    slice.sharpen = true;
+    slice.sharpen = previous_settings.sharpen_amount > 0;
     slice.sharpen_amount = previous_settings.sharpen_amount;
     slice.selection = previous_settings.selection;
+    slice.allow_outside = previous_settings.allow_outside;
+    slice.background = previous_settings.background;
     slice.constrain();
+    // was it one of the predefined ways?
+    const ImageSlice previous = slice;
+    for (ImageFit fit : {FIT_FILL, FIT_WHOLE, FIT_STRETCH, FIT_ORIGINAL}) {
+      slice.fit(fit);
+      if (slice.selection.GetSize() == previous.selection.GetSize() && slice.aspect_fixed == previous.aspect_fixed && slice.allow_outside == previous.allow_outside) break;
+    }
+    slice.selection     = previous.selection;
+    slice.aspect_fixed  = previous.aspect_fixed;
+    slice.allow_outside = previous.allow_outside;
+    slice.target_size   = previous.target_size;
   }
   else {
-    slice.constrain();
-    slice.centerSelection();
+    slice.fit(slice.adaptive_target_size ? FIT_STRETCH : FIT_FILL);
   }
 
   // init controls
@@ -135,11 +203,12 @@ ImageSliceWindow::ImageSliceWindow(Window* parent, const Image& source, const St
   selector  = new ImageSliceSelector(this, ID_SELECTOR, slice);
   preview   = new ImageSlicePreview (this, ID_PREVIEW,  slice, mask, 0);
   
-  String sizes[] = { _LABEL_("original size")
-                   , _LABEL_("size to fit")
-                   , _LABEL_("force to fit")
+  String sizes[] = { _LABEL_("fill space") // in the same order as ImageFit
+                   , _LABEL_("whole picture")
+                   , _LABEL_("stretch to fit")
+                   , _LABEL_("original size")
                    , _LABEL_("custom size") };
-  size      = new wxRadioBox(this, ID_SIZE, _LABEL_("size"), defPos, wxDefaultSize, 4, sizes, 1);
+  size      = new wxRadioBox(this, ID_SIZE, _LABEL_("picture fit"), defPos, wxDefaultSize, 5, sizes, 1);
   
   left      = new wxSpinCtrl(this, ID_LEFT,   _(""), defPos, spinSize);
   top       = new wxSpinCtrl(this, ID_TOP,    _(""), defPos, spinSize);
@@ -160,8 +229,9 @@ ImageSliceWindow::ImageSliceWindow(Window* parent, const Image& source, const St
   
   sharpen        = new wxCheckBox(this, ID_SHARPEN, _LABEL_("sharpen filter"));
   sharpen_amount = new wxSlider(this, ID_SHARPEN_AMOUNT, 0, 0, 100);
-//  allowOutside= new CheckBox(&this, idSliceAllowOutside, _("Allow selection outside source"))
-//  bgColor       = new ColorSelector(&this, wxID_ANY)
+  allow_outside  = new wxCheckBox(this, ID_ALLOW_OUTSIDE, _LABEL_("allow empty space"));
+  background     = new wxColourPickerCtrl(this, ID_BACKGROUND_COLOR, slice.background, defPos, wxDefaultSize, wxCLRP_DEFAULT_STYLE | wxCLRP_SHOW_ALPHA);
+  background->SetToolTip(_LABEL_("empty space color"));
 
   String grids[] = { _LABEL_("none")
                    , _LABEL_("grid halves")
@@ -171,9 +241,11 @@ ImageSliceWindow::ImageSliceWindow(Window* parent, const Image& source, const St
   grid = new wxRadioBox(this, ID_GRID, _LABEL_("grid"), defPos, wxDefaultSize, 5, grids, 1);
 
   if (slice.adaptive_target_size) {
-    // the target always equals the selection, so zoom is always 100%, and only "force to fit" (whole source) and "custom size" make sense
-    size->Enable(0, false); // original size
-    size->Enable(1, false); // size to fit
+    // the target always equals the selection, so zoom is always 100%, and only the whole source and a custom size make sense
+    size->Enable(FIT_FILL, false);
+    size->Enable(FIT_WHOLE, false);
+    size->Enable(FIT_ORIGINAL, false);
+    allow_outside->Enable(false);
     zoom->Enable(false);
     zoom_x->Enable(false);
     zoom_y->Enable(false);
@@ -213,16 +285,19 @@ ImageSliceWindow::ImageSliceWindow(Window* parent, const Image& source, const St
           wxBoxSizer* s7A = new wxBoxSizer(wxHORIZONTAL);
             wxBitmapButton* center_vertically_button = new wxBitmapButton(this, ID_SELECTION_CENTER_VERTICALLY, wxBitmap(load_resource_image(_("shape_align_middle"))));
             center_vertically_button->SetToolTip(_LABEL_("selection center vertically"));
+            center_vertically_button->SetMinSize(wxSize(top->GetBestSize().y, top->GetBestSize().y));
             s7A->Add(center_vertically_button);
             s7A->AddStretchSpacer();
 
             wxBitmapButton* center_horizontally_button = new wxBitmapButton(this, ID_SELECTION_CENTER_HORIZONTALLY, wxBitmap(load_resource_image(_("shape_align_center"))));
             center_horizontally_button->SetToolTip(_LABEL_("selection center horizontally"));
+            center_horizontally_button->SetMinSize(wxSize(top->GetBestSize().y, top->GetBestSize().y));
             s7A->Add(center_horizontally_button);
             s7A->AddStretchSpacer();
 
             wxBitmapButton* center_button = new wxBitmapButton(this, ID_SELECTION_CENTER, wxBitmap(load_resource_image(_("shape_align_both"))));
             center_button->SetToolTip(_LABEL_("selection center both"));
+            center_button->SetMinSize(wxSize(top->GetBestSize().y, top->GetBestSize().y));
             s7A->Add(center_button);
           s7->Add(s7A, 1, wxEXPAND, 0);
         s6->Add(s7, 1, wxEXPAND | wxALL, 4);
@@ -245,10 +320,16 @@ ImageSliceWindow::ImageSliceWindow(Window* parent, const Image& source, const St
         s8->Add(sA, 0, wxEXPAND | wxALL, 4);
       s5->Add(s8, 0, wxEXPAND | wxALL, 4);
       s5->AddStretchSpacer(1);
+      wxSizer* sC = new wxBoxSizer(wxVERTICAL);
+      wxSizer* sD = new wxStaticBoxSizer(wxVERTICAL, this, _LABEL_("empty space"));
+        sD->Add(allow_outside, 0, wxEXPAND | (wxALL & ~wxBOTTOM), 4);
+        sD->Add(background,    0, wxEXPAND | wxALL, 4);
+      sC->Add(sD, 0, wxEXPAND | wxBOTTOM, 4);
       wxSizer* sB = new wxStaticBoxSizer(wxVERTICAL, this, _LABEL_("filter"));
         sB->Add(sharpen,        0, wxEXPAND | (wxALL & ~wxBOTTOM), 4);
         sB->Add(sharpen_amount, 0, wxEXPAND | wxALL, 4);
-      s5->Add(sB, 0, wxEXPAND | wxALL, 4);
+      sC->Add(sB, 1, wxEXPAND);
+      s5->Add(sC, 0, wxEXPAND | wxALL, 4);
       s5->AddStretchSpacer(1);
       s5->Add(grid, 0, wxEXPAND | wxALL, 4);
       s5->AddStretchSpacer(1);
@@ -268,7 +349,7 @@ void ImageSliceWindow::onOk(wxCommandEvent&) {
 Image ImageSliceWindow::getImage() const {
   Image img = slice.getSlice();
   previously_used_settings_path[slice.card_name] = slice.source_path;
-  previously_used_settings_value[{ slice.source_path, slice.card_name }] = { slice.selection, slice.sharpen_amount, slice.aspect_fixed };
+  previously_used_settings_value[{ slice.source_path, slice.card_name }] = { slice.selection, slice.sharpen ? slice.sharpen_amount : 0, slice.aspect_fixed, slice.allow_outside, slice.background };
   return img;
 }
 
@@ -276,28 +357,8 @@ Image ImageSliceWindow::getImage() const {
 
 void ImageSliceWindow::onChangeSize(wxCommandEvent&) {
   if (!initialized) return;
-  int sel = size->GetSelection();
-  if (sel == 0) {
-    // original size
-    slice.selection.width  = slice.target_size.GetWidth();
-    slice.selection.height = slice.target_size.GetHeight();
-    slice.aspect_fixed = true;
-    onUpdateFromControl();
-  } else if (sel == 1) {
-    // size to fit
-    slice.selection.x = slice.selection.y = 0;
-    slice.selection.width  = slice.source.GetWidth();
-    slice.selection.height = slice.source.GetHeight();
-    slice.aspect_fixed = true;
-    onUpdateFromControl();
-  } else if (sel == 2) {
-    // force to fit
-    slice.selection.x = slice.selection.y = 0;
-    slice.selection.width  = slice.source.GetWidth();
-    slice.selection.height = slice.source.GetHeight();
-    slice.aspect_fixed = false;
-    onUpdateFromControl();
-  }
+  slice.fit((ImageFit)size->GetSelection());
+  onUpdateFromControl();
 }
 
 void ImageSliceWindow::onChangeGrid(wxCommandEvent&) {
@@ -330,6 +391,17 @@ void ImageSliceWindow::onChangeHeight(wxCommandEvent&) {
 void ImageSliceWindow::onChangeFixAspect(wxCommandEvent&) {
   if (!initialized) return;
   slice.aspect_fixed = fix_aspect->GetValue();
+  onUpdateFromControl();
+}
+
+void ImageSliceWindow::onChangeOutside(wxCommandEvent&) {
+  if (!initialized) return;
+  slice.allow_outside = allow_outside->GetValue();
+  onUpdateFromControl();
+}
+void ImageSliceWindow::onChangeBackground(wxColourPickerEvent&) {
+  if (!initialized) return;
+  slice.background = background->GetColour();
   onUpdateFromControl();
 }
 
@@ -397,26 +469,14 @@ void ImageSliceWindow::onSelectionCenter(wxCommandEvent& ev) {
 
 void ImageSliceWindow::updateControls() {
   if (slice.adaptive_target_size) {
-    // the target always equals the selection, so only "force to fit" (whole source) and "custom size" make sense
-    bool whole_source = slice.selection.x == 0 && slice.selection.y == 0 &&
-                        slice.selection.width  == slice.source.GetWidth() &&
-                        slice.selection.height == slice.source.GetHeight();
-    size->SetSelection(whole_source ? 2 : 3);
+    // the target always equals the selection, so only the whole source and a custom size make sense
+    size->SetSelection(slice.selection == wxRect(0, 0, slice.source.GetWidth(), slice.source.GetHeight()) ? FIT_STRETCH : FIT_CUSTOM);
     result_label->SetLabel(_LABEL_2_("result with dimensions", to_string(slice.target_size.GetWidth()), to_string(slice.target_size.GetHeight())));
-  } else if (slice.selection.width == slice.target_size.GetWidth() && slice.selection.height == slice.target_size.GetHeight()) {
-    size->SetSelection(0); // original size
-  } else if (slice.selection.x == 0 && slice.selection.width  == slice.source.GetWidth() &&
-             slice.selection.y == 0 && slice.selection.height == slice.source.GetHeight() && !slice.aspect_fixed) {
-    size->SetSelection(2); // force to fit
-  } else if (slice.selection.width  <= slice.source.GetWidth()  &&
-             slice.selection.height <= slice.source.GetHeight() &&
-             fabs(slice.zoomX() - slice.zoomY()) < 0.01 &&
-            (  (slice.selection.x == 0 && slice.selection.width  == slice.source.GetWidth())
-             ||(slice.selection.y == 0 && slice.selection.height == slice.source.GetHeight()))) {
-    size->SetSelection(1); // size to fit
   } else {
-    size->SetSelection(3); // custom size
+    size->SetSelection(slice.currentFit());
   }
+  allow_outside->SetValue(slice.allow_outside);
+  background->Enable(slice.allow_outside);
   left      ->SetValue(slice.selection.x);
   top       ->SetValue(slice.selection.y);
   width     ->SetValue(slice.selection.width);
@@ -457,6 +517,8 @@ BEGIN_EVENT_TABLE(ImageSliceWindow, wxDialog)
   EVT_BUTTON          (ID_SELECTION_CENTER_HORIZONTALLY, ImageSliceWindow::onSelectionCenter)
   EVT_BUTTON          (ID_SELECTION_CENTER_VERTICALLY,   ImageSliceWindow::onSelectionCenter)
   EVT_CHECKBOX        (ID_FIX_ASPECT,                    ImageSliceWindow::onChangeFixAspect)
+  EVT_CHECKBOX        (ID_ALLOW_OUTSIDE,                 ImageSliceWindow::onChangeOutside)
+  EVT_COLOURPICKER_CHANGED(ID_BACKGROUND_COLOR,          ImageSliceWindow::onChangeBackground)
   EVT_SPINCTRL        (ID_ZOOM,                          ImageSliceWindow::onChangeZoom)
   EVT_SPINCTRL        (ID_ZOOM_X,                        ImageSliceWindow::onChangeZoomX)
   EVT_SPINCTRL        (ID_ZOOM_Y,                        ImageSliceWindow::onChangeZoomY)
@@ -622,11 +684,31 @@ ImageSliceSelector::ImageSliceSelector(Window* parent, int id, ImageSlice& slice
 }
 
 void ImageSliceSelector::update() {
+  if (!mouse_down) updateView(); // otherwise everything would move while dragging
   Refresh(false);
 }
 
+void ImageSliceSelector::updateView() {
+  const wxRect source(0, 0, slice.source.GetWidth(), slice.source.GetHeight());
+  view = source;
+  if (slice.allow_outside) {
+    view.Union(slice.selection);
+    view.Inflate(view.width / 20, view.height / 20);
+  }
+  const wxSize s = GetClientSize();
+  const double old_scale = scale;
+  scale = max(0.0001, min((s.x - 2 * border) / (double)view.width, (s.y - 2 * border) / (double)view.height));
+  origin.x = int((s.x - view.width  * scale) / 2 - view.x * scale);
+  origin.y = int((s.y - view.height * scale) / 2 - view.y * scale);
+  if (scale != old_scale) bitmap = wxNullBitmap;
+}
+
+wxRect ImageSliceSelector::toControl(const wxRect& r) const {
+  return wxRect(int(r.x * scale) + origin.x, int(r.y * scale) + origin.y, max(1, int(r.width * scale)), max(1, int(r.height * scale)));
+}
+
 void ImageSliceSelector::onSize(wxSizeEvent&) {
-  bitmap = wxNullBitmap;
+  updateView();
   Refresh(false);
 }
 
@@ -639,12 +721,9 @@ void ImageSliceSelector::onPaint(wxPaintEvent&) {
 void ImageSliceSelector::draw(DC& dc) {
   if (!bitmap.Ok()) createBitmap();
   if (!bitmap.Ok()) return;
-  // Selected region
   wxSize s = GetClientSize();
-  int left   = int(slice.selection.x * scaleX + border);
-  int top    = int(slice.selection.y * scaleY + border);
-  int width  = int(slice.selection.width  * scaleX);
-  int height = int(slice.selection.height * scaleY);
+  const wxRect source(origin, bitmap.GetSize());
+  const wxRect selected = toControl(slice.selection);
   // background
   {
     RotatedDC rdc(dc, 0, RealRect(0,0,s.x,s.y), 1, QUALITY_LOW);
@@ -653,7 +732,7 @@ void ImageSliceSelector::draw(DC& dc) {
   // edge
   {
     wxRegion r(0,0,s.x,s.y);
-    r.Subtract(wxRect(border,border, s.x-2*border, s.y-2*border));
+    r.Subtract(source);
     dc.SetDeviceClippingRegion(r);
     draw_with_raster_op(dc, wxAND, [&](DC& dc) {
       dc.SetPen(*wxTRANSPARENT_PEN);
@@ -662,21 +741,28 @@ void ImageSliceSelector::draw(DC& dc) {
     });
     dc.DestroyClippingRegion();
   }
+  // the part of the selection that will be empty
+  if (slice.allow_outside && slice.background.a > 0) {
+    dc.SetPen(*wxTRANSPARENT_PEN);
+    dc.SetBrush(slice.background);
+    dc.DrawRectangle(selected);
+  }
   // bitmap : unselected
-  dc.DrawBitmap(bitmap_no_sel, border, border, true);
+  dc.DrawBitmap(bitmap_no_sel, source.x, source.y, true);
   // draw selected part ungreyed over it
   {
     wxMemoryDC mdc;
     mdc.SelectObject(bitmap);
-    dc.Blit(left, top, width, height, &mdc, left - border, top - border);
+    const wxRect part = selected.Intersect(source);
+    if (!part.IsEmpty()) dc.Blit(part.x, part.y, part.width, part.height, &mdc, part.x - source.x, part.y - source.y);
     mdc.SelectObject(wxNullBitmap);
   }
   // border around source
   dc.SetBrush(*wxTRANSPARENT_BRUSH);
   dc.SetPen(*wxBLACK_PEN);
-  dc.DrawRectangle(left - 1, top - 1, width + 2, height + 2);
+  dc.DrawRectangle(selected.Inflate(1, 1));
   dc.SetPen(Color(64,64,64));
-  dc.DrawRectangle(left - 2, top - 2, width + 4, height + 4);
+  dc.DrawRectangle(selected.Inflate(2, 2));
   // Draw handles on all sides
   dc.SetBrush(Color(0,0,128));
   dc.SetPen(*wxWHITE_PEN);
@@ -736,12 +822,10 @@ void desaturate_image(Image& img) {
 
 void ImageSliceSelector::createBitmap() {
   // create image, resampled to fit in control
-  wxSize s = GetClientSize();
-  int width = s.GetWidth() - 2*border, height = s.GetHeight() - 2*border;
+  if (scale <= 0) updateView();
+  int width = max(1, int(slice.source.GetWidth() * scale)), height = max(1, int(slice.source.GetHeight() * scale));
   Image img = resample(slice.source, width, height);
   bitmap = Bitmap(img);
-  scaleX = (double)width  / slice.source.GetWidth();
-  scaleY = (double)height / slice.source.GetHeight();
   // Initialize bitmap_no_sel to be the same bitmap, only with a faded color and blurred
   Image img_no_sel(width, height, false);
   blur_image(img, img_no_sel);
@@ -776,12 +860,13 @@ void ImageSliceSelector::onLeftUp(wxMouseEvent&) {
   mouse_down = false;
   if (HasCapture()) ReleaseMouse();
   SetCursor(wxNullCursor);
+  update();
 }
 
 void ImageSliceSelector::onMotion(wxMouseEvent& ev) {
   if (mouse_down) {
-    double deltaX = (ev.GetX() - mouseX) / scaleX;
-    double deltaY = (ev.GetY() - mouseY) / scaleY;
+    double deltaX = (ev.GetX() - mouseX) / scale;
+    double deltaY = (ev.GetY() - mouseY) / scale;
     // are we on a handle?
     if (dragX == 0 && dragY == 0) {
       // dragging entire selection
@@ -857,10 +942,8 @@ bool ImageSliceSelector::onAnyHandle(const wxMouseEvent& ev, int* dxOut, int* dy
   return false;
 }
 wxPoint ImageSliceSelector::handlePos(int dx, int dy) const {
-  return wxPoint(
-    int(scaleX * (slice.selection.x + ((dx + 1) * slice.selection.width)  * 0.5) + border),
-    int(scaleY * (slice.selection.y + ((dy + 1) * slice.selection.height) * 0.5) + border)
-  );
+  const wxRect r = toControl(slice.selection);
+  return wxPoint(r.x + (dx + 1) * r.width / 2, r.y + (dy + 1) * r.height / 2);
 }
 
 // ----------------------------------------------------------------------------- : ImageSliceSelector : Event table

@@ -46,6 +46,8 @@ public:
 private:
   /// Let the user choose an image file
   void chooseImage();
+  /// Let the user select another part of the current image
+  void adjustImage();
   /// Load an image file and let the user select a part of it
   void loadImage(const String& filename);
   /// Name to remember the settings of the image slice window with

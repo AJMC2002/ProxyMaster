@@ -91,13 +91,15 @@ bool ImageValueEditor::onLeftDClick(const RealPoint&, wxMouseEvent&) {
 
 bool ImageValueEditor::onContextMenu(wxMenu& m, wxContextMenuEvent&) {
   m.InsertSeparator(0);
+  if (!value().filename.empty()) m.Insert(0, make_menu_item_tr(&m, ID_ADJUST_IMAGE, nullptr, "adjust_image"));
   m.Insert(0, make_menu_item_tr(&m, ID_CHOOSE_IMAGE, "open", "choose_image"));
   return true;
 }
 
 bool ImageValueEditor::onCommand(int id) {
-  if (id != ID_CHOOSE_IMAGE) return false;
-  chooseImage();
+  if      (id == ID_CHOOSE_IMAGE) chooseImage();
+  else if (id == ID_ADJUST_IMAGE) adjustImage();
+  else return false;
   return true;
 }
 
@@ -120,7 +122,7 @@ String ImageValueEditor::hint() const {
 
 String ImageValueEditor::cardName() const {
   CardP card = parent.getCard();
-  return card ? card->identification() : _("clipboard"); // use card.uid instead of card->identification() ?
+  return (card ? card->uid : getLocalPackage().absoluteFilename()) + _("/") + field().name; // a card can have more pictures
 }
 
 void ImageValueEditor::chooseImage() {
@@ -142,6 +144,28 @@ void ImageValueEditor::chooseImage() {
     filename = dlg.GetPath();
     settings.default_image_dir = wxPathOnly(filename);
     loadImage(filename);
+  }
+}
+
+void ImageValueEditor::adjustImage() {
+  // start with the original if this picture was made from it, that has more detail and the parts that were cut off
+  const String cardname = cardName();
+  auto original = ImageSliceWindow::previously_used_settings_path.find(cardname);
+  auto result   = ImageSliceWindow::previous_results.find(cardname);
+  if (original != ImageSliceWindow::previously_used_settings_path.end() && result != ImageSliceWindow::previous_results.end() &&
+      result->second == value().filename.toStringForKey() && wxFileExists(original->second)) {
+    Image image;
+    if (image_load_file(image, original->second)) {
+      sliceImage(image, original->second, cardname);
+      return;
+    }
+  }
+  try {
+    Image image;
+    auto image_file = getLocalPackage().openIn(value().filename);
+    if (image_load_file(image, *image_file)) sliceImage(image, value().filename.toStringForKey(), cardname);
+  } catch (const Error& e) {
+    handle_error(e);
   }
 }
 
@@ -180,6 +204,7 @@ void ImageValueEditor::sliceImage(const Image& image, const String& filename, co
       queue_message(MESSAGE_ERROR, _ERROR_1_("can't write image to set", out_path));
       return;
     }
+    ImageSliceWindow::previous_results[cardname] = new_image_file.toStringForKey();
     addAction(value_action(valueP(), new_image_file));
   }
 }
