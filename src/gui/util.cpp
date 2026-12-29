@@ -469,6 +469,11 @@ void init_system_font() {
   gtk_style_context_add_provider_for_screen(screen, GTK_STYLE_PROVIDER(css), GTK_STYLE_PROVIDER_PRIORITY_USER + 1);
   // wxWidgets remembers this font
   wxSystemSettings::GetFont(wxSYS_DEFAULT_GUI_FONT);
+  // lists open below their box. As menus they would cover it, and those can be too small and only show arrows to scroll
+  GtkCssProvider* lists = gtk_css_provider_new();
+  gtk_css_provider_load_from_data(lists, "combobox { -GtkComboBox-appears-as-list: 1; }", -1, nullptr);
+  gtk_style_context_add_provider_for_screen(screen, GTK_STYLE_PROVIDER(lists), GTK_STYLE_PROVIDER_PRIORITY_USER + 1);
+  g_object_unref(lists);
   // buttons should still look like the theme wants
   gtk_style_context_remove_provider_for_screen(screen, GTK_STYLE_PROVIDER(css));
   g_object_unref(css);
