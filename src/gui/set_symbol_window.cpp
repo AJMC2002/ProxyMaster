@@ -8,6 +8,7 @@
 
 #include <util/prec.hpp>
 #include <gui/set_symbol_window.hpp>
+#include <gui/official_symbol_window.hpp>
 #include <gui/add_cards.hpp>
 #include <gui/packages_window.hpp>
 #include <gui/symbol/window.hpp>
@@ -16,16 +17,15 @@
 #include <data/card.hpp>
 #include <data/field/symbol.hpp>
 #include <data/format/image_to_symbol.hpp>
-#include <data/scryfall.hpp>
 #include <data/set.hpp>
 #include <data/settings.hpp>
 #include <data/stylesheet.hpp>
 #include <gfx/gfx.hpp>
 #include <render/symbol/filter.hpp>
-#include <util/file_utils.hpp>
+#include <util/download.hpp> // read_whole_file
+#include <util/error.hpp>
 #include <util/rotation.hpp>
 #include <util/version.hpp>
-#include <wx/bmpbndl.h>
 #include <wx/radiobut.h>
 #include <wx/statbmp.h>
 
@@ -55,12 +55,10 @@ static Image load_symbol_picture(const String& filename) {
   Image image;
   #ifdef wxHAS_SVG
   if (filename.Lower().EndsWith(_(".svg"))) {
-    const wxSize size(512, 512);
-    const wxBitmapBundle bundle = wxBitmapBundle::FromSVGFile(filename, size);
-    if (bundle.IsOk()) image = bundle.GetBitmap(size).ConvertToImage();
-  } else
-  #endif
-  image_load_file(image, filename);
+    image = svg_to_image(read_whole_file(filename), wxSize(512, 512));
+  } else {
+    image_load_file(image, filename);
+  }
   if (!image.Ok()) {
     queue_message(MESSAGE_ERROR, _ERROR_("can't load image"));
     return Image();
@@ -108,7 +106,7 @@ SetSymbolWindow::SetSymbolWindow(Window* parent, const SetP& set, const SymbolVa
   if (can_look_up_cards(set)) {
     official = new wxButton(this, wxID_ANY, _BUTTON_("official symbol"));
     official->SetToolTip(_HELP_("official symbol"));
-    official->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { usePicture(downloadPicture()); });
+    official->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { usePicture(chooseOfficial()); });
   }
   wxButton* draw_button = new wxButton(this, wxID_ANY, _BUTTON_("draw symbol"));
   draw_button->SetToolTip(_HELP_("draw symbol"));
@@ -180,28 +178,9 @@ Image SetSymbolWindow::choosePicture() {
   return load_symbol_picture(dialog.GetPath());
 }
 
-Image SetSymbolWindow::downloadPicture() {
-  const String code = wxGetTextFromUser(_LABEL_("official set code"), _TITLE_("official symbol"), String(), this).Trim().Trim(false);
-  // not in a DownloadDirectory, there can only be one of those and it is used while downloading
-  const String temp = code.empty() ? String() : wxFileName::CreateTempFileName(_("mse-symbol"));
-  if (temp.empty()) return Image();
-  const String svg = temp + _(".svg");
-  Image image;
-  PackagesProgressDialog progress(this, 0, 1);
-  progress.SetTitle(_TITLE_("official symbol"));
-  try {
-    const bool ok = download_set_symbol(code, svg, [&](long long, long long) {
-      return progress.setDetail(0, -1, _LABEL_("connecting updates"));
-    });
-    if (ok && wxFileExists(svg)) image = load_symbol_picture(svg);
-    else if (ok) queue_message(MESSAGE_ERROR, _ERROR_1_("no such set", code));
-  } catch (const Error& e) {
-    handle_error(e);
-  }
-  progress.finish();
-  remove_file(temp);
-  if (wxFileExists(svg)) remove_file(svg);
-  return image;
+Image SetSymbolWindow::chooseOfficial() {
+  OfficialSymbolWindow window(this);
+  return window.ShowModal() == wxID_OK ? trim_symbol_picture(window.getImage()) : Image();
 }
 
 void SetSymbolWindow::usePicture(const Image& new_picture) {

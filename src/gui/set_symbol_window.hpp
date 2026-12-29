@@ -55,8 +55,8 @@ private:
   
   /// Ask for a picture, the result is not Ok if there is none
   Image choosePicture();
-  /// Ask for the code of an official set, and download its symbol
-  Image downloadPicture();
+  /// Ask for an official set, and use its symbol
+  Image chooseOfficial();
   /// Use a picture for all variations
   void usePicture(const Image& new_picture);
   /// Use the shape or the colors of the picture
