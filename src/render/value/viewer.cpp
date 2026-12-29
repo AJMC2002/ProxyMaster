@@ -36,7 +36,7 @@ bool ValueViewer::containsPoint(const RealPoint& p) const {
   return getMask().isOpaque(p, bounding_box.size());
 }
 RealRect ValueViewer::boundingBoxBorder() const {
-  return bounding_box.grow(nativeLook() ? NATIVE_BOX_PADDING + 1 : 1);
+  return bounding_box.grow(nativeLook() ? NATIVE_BOX_PADDING + 1 : 5); // the border of the field under the mouse is wider
 }
 bool ValueViewer::isVisible() const {
   return !hidden
@@ -71,29 +71,45 @@ bool ValueViewer::setFieldBorderPen(RotatedDC& dc) {
   if (!(what & DRAW_BORDERS)) return false;
   if (what & DRAW_ACTIVE) {
     dc.SetPen(wxPen(Color(0, 128, 255), 1, wxPENSTYLE_SOLID));
-  } else if (what & DRAW_HOVER) {
-    dc.SetPen(dotted_pen(Color(0, 128, 255)));
   } else {
-    dc.SetPen(dotted_pen(Color(128, 128, 128)));
+    dc.SetPen(dotted_pen(nativeLook() ? Color(128, 128, 128) : Color(255, 255, 255)));
   }
   return true;
 }
 
 void ValueViewer::drawFieldBorder(RotatedDC& dc) {
-  if (setFieldBorderPen(dc)) {
-    dc.SetBrush(*wxTRANSPARENT_BRUSH);
-    const AlphaMask& alpha_mask = getMask(dc);
-    if (alpha_mask.isLoaded()) {
-      // from mask
-      vector<wxPoint> points;
-      alpha_mask.convexHull(points);
-      if (points.size() < 3) return;
-      FOR_EACH(p, points) p = dc.trPixelNoZoom(RealPoint(p.x,p.y));
-      dc.getDC().DrawPolygon((int)points.size(), &points[0]);
-    } else {
-      // simple rectangle
-      dc.DrawRectangle(dc.getInternalRect().grow(dc.trInvS(1)));
-    }
+  if (!setFieldBorderPen(dc)) return;
+  dc.SetBrush(*wxTRANSPARENT_BRUSH);
+  if (!nativeLook() && !(drawWhat() & DRAW_ACTIVE)) {
+    // white dots on a dark line can be seen on every background
+    dc.SetPen(wxPen(Color(0, 0, 0, 110), 1));
+    drawOutline(dc);
+    setFieldBorderPen(dc);
+  }
+  drawOutline(dc);
+}
+
+void ValueViewer::drawHoverBorder(RotatedDC& dc) {
+  if (!getField()->editable || !(drawWhat() & DRAW_BORDERS)) return;
+  dc.SetBrush(*wxTRANSPARENT_BRUSH);
+  dc.SetPen(wxPen(Color(255, 255, 255), 4));
+  drawOutline(dc);
+  dc.SetPen(wxPen(Color(0, 110, 230), 2));
+  drawOutline(dc);
+}
+
+void ValueViewer::drawOutline(RotatedDC& dc) {
+  const AlphaMask& alpha_mask = getMask(dc);
+  if (alpha_mask.isLoaded()) {
+    // from mask
+    vector<wxPoint> points;
+    alpha_mask.convexHull(points);
+    if (points.size() < 3) return;
+    FOR_EACH(p, points) p = dc.trPixelNoZoom(RealPoint(p.x, p.y));
+    dc.getDC().DrawPolygon((int)points.size(), &points[0]);
+  } else {
+    // simple rectangle
+    dc.DrawRectangle(dc.getInternalRect().grow(dc.trInvS(1)));
   }
 }
 

@@ -87,7 +87,13 @@ protected:
   bool setFieldBorderPen(RotatedDC& dc);
   /// Draws a border around the field
   void drawFieldBorder(RotatedDC& dc);
-  
+  /// Draw a line around the viewer with the current pen
+  void drawOutline(RotatedDC& dc);
+
+public:
+  /// Draw a border that is easy to see, on top of everything else. For the field under the mouse
+  void drawHoverBorder(RotatedDC& dc);
+
   /// Redraw this viewer
   void redraw();
   
