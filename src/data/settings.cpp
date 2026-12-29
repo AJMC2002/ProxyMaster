@@ -385,6 +385,7 @@ IMPLEMENT_REFLECTION_NO_SCRIPT(Settings) {
   REFLECT(print_cutter_lines);
   REFLECT(print_paper);
   REFLECT(print_card_back);
+  REFLECT(card_back);
   REFLECT(dark_mode_type);
   REFLECT(text_size);
   REFLECT(card_fit_window);

@@ -13,6 +13,7 @@
 #include <wx/fdrepdlg.h>
 #include <gui/card_select_window.hpp>
 
+class CardsPanel;
 class SetWindowPanel;
 class CardListBase;
 class wxFindDialogEvent;
@@ -44,6 +45,7 @@ private:
   
   // gui items
   vector<SetWindowPanel*> panels;        ///< All panels on this window
+  CardsPanel& cardsPanel();
   SetWindowPanel*         current_panel;
   wxMenu*                 export_menu = nullptr;
   size_t own_tools = 0; ///< Number of tools in the toolbar that are not from a panel

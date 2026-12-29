@@ -234,6 +234,7 @@ public:
   CutterLinesType print_cutter_lines;
   PrintPaperType print_paper;
   String print_card_back; ///< Id of the card back to print on the other side, or empty
+  String card_back;       ///< Id of the card back that is shown when a card is flipped, or empty for the classic one
 
   // --------------------------------------------------- : Dark Mode
 

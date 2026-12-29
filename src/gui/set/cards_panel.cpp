@@ -9,6 +9,7 @@
 #include <util/prec.hpp>
 #include <gui/set/cards_panel.hpp>
 #include <gui/control/image_card_list.hpp>
+#include <gui/control/card_back_panel.hpp>
 #include <gui/control/card_editor.hpp>
 #include <gui/control/card_look_editor.hpp>
 #include <gui/control/text_ctrl.hpp>
@@ -74,6 +75,11 @@ CardsPanel::CardsPanel(Window* parent, int id)
   look_symbol->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
     if (SymbolValueP symbol = editable_set_symbol(set)) choose_set_symbol(this, set, symbol);
   });
+  look_flip = new wxButton(this, ID_CARD_FLIP, _BUTTON_("flip card"));
+  look_flip->SetToolTip(_HELP_("flip card"));
+  Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { flipCard(); }, ID_CARD_FLIP); // there is also one on the back
+  card_back = new CardBackPanel(this);
+  card_back->Hide();
   splitter        = new wxSplitterWindow(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxTAB_TRAVERSAL);
   card_list       = new FilteredImageCardList(splitter, ID_CARD_LIST);
   nodes_panel     = new wxPanel(splitter, wxID_ANY);
@@ -136,8 +142,10 @@ CardsPanel::CardsPanel(Window* parent, int id)
             wxSizer* look_buttons = new wxBoxSizer(wxHORIZONTAL);
               look_buttons->Add(look_style);
               look_buttons->Add(look_symbol, 0, wxLEFT, 8);
+              look_buttons->Add(look_flip, 0, wxLEFT, 8);
             look_sizer->Add(look_buttons, 0, wxTOP, 8);
           s_left->Add(look_sizer, 0, wxTOP, 8);
+              s_left->Add(card_back);
           s->Add(s_left, 0, wxEXPAND | wxRIGHT, 6);
           s->Add(splitter, 1, wxEXPAND);
           SetSizer(s);
@@ -171,6 +179,7 @@ wxMenu* CardsPanel::makeCardMenu() const {
   add_menu_item_tr(menu, ID_CARD_AND_LINK_COPY, "card_copy", "copy card and links");
   add_menu_item_tr(menu, ID_CARD_BULK, "card_modify_multiple", "bulk modify");
   menu->AppendSeparator();
+  add_menu_item_tr(menu, ID_CARD_FLIP, "card_flip", "flip card");
   add_menu_item_tr(menu, wxID_ANY, "card_rotate", "orientation", wxITEM_NORMAL, makeRotateMenu());
   // This probably belongs in the window menu, but there we can't remove the separator once it is added
   add_menu_item_tr(menu, ID_SELECT_COLUMNS, nullptr, "card_list_columns");
@@ -249,7 +258,8 @@ void CardsPanel::updateCardCounts() {
 
 void CardsPanel::updateNotesPosition() {
   wxSize card_and_link_size = card_and_link->CalcMin();
-  int room_below_editor = GetSize().y - card_and_link_size.y - look_sizer->CalcMin().y - 8;
+  int room_below_editor = card_back->IsShown() ? GetSize().y - card_back->GetBestSize().y - 8
+                                               : GetSize().y - card_and_link_size.y - look_sizer->CalcMin().y - 8;
   bool should_be_below = room_below_editor > 100;
   // move?
   if (should_be_below && !notes_below_editor) {
@@ -308,6 +318,7 @@ void CardsPanel::updateCardZoom() {
   editor->setZoom(zoom);
   link_editor->setZoom(zoom);
   for (CardViewer* viewer : link_viewers) viewer->setZoom(zoom);
+  if (card_back->IsShown()) card_back->setCardSize(editor->cardSize(zoom > 0 ? zoom : 1.0), GetClientSize().y - 8);
   // the menus are as wide as the card
   look_editor->SetMinSize(wxSize(max(look_size.x, editor->GetBestSize().x), look_size.y));
 }
@@ -399,6 +410,7 @@ void CardsPanel::initUI(wxToolBar* tb, wxMenuBar* mb) {
   tb->AddSeparator();
   add_tool_tr(tb, ID_CARD_REMOVE, "card_del", "remove_card");
   add_tool_tr(tb, ID_CARD_LINK, "card_link", "link_card");
+  add_tool_tr(tb, ID_CARD_FLIP, "card_flip", "flip card");
   add_tool_tr(tb, ID_CARD_ROTATE, "card_rotate", "rotate_card", false, wxITEM_DROPDOWN);
   tb->SetDropdownMenu(ID_CARD_ROTATE, makeRotateMenu());
   // Filter/search textbox
@@ -456,6 +468,7 @@ void CardsPanel::onUpdateUI(wxUpdateUIEvent& ev) {
       break;
     }
     case ID_CARD_REMOVE:        ev.Enable(card_list->canDelete());      break;
+    case ID_CARD_FLIP:          ev.Enable((bool)card_list->getCard()); break;
     case ID_CARD_LINK:          ev.Enable(card_list->canLink());        break;
     case ID_CARD_ADD_TOKENS_OF: ev.Enable(card_list->canCopy()); break;
     case ID_CARD_AND_LINK_COPY: ev.Enable(card_list->canCopy());        break;
@@ -533,6 +546,9 @@ void CardsPanel::onCommand(int id) {
     case ID_CARD_BULK:
       card_list->doBulkModification();
       break;
+    case ID_CARD_FLIP:
+      flipCard();
+      break;
     case ID_CARD_ROTATE:
     case ID_CARD_ROTATE_0: case ID_CARD_ROTATE_90: case ID_CARD_ROTATE_180: case ID_CARD_ROTATE_270: {
       StyleSheetSettings& ss = settings.stylesheetSettingsFor(set->stylesheetFor(card_list->getCard()));
@@ -588,7 +604,38 @@ void CardsPanel::onCommand(int id) {
   }
 }
 
+void CardsPanel::flipCard() {
+  const CardP card = card_list->getCard();
+  if (!card) return;
+  if (card_back->IsShown()) {
+    showCardBack(false);
+    return;
+  }
+  const pair<CardP, CardP> faces = card->getFrontFaceBackFacePair(*set);
+  if (faces.first && faces.second) {
+    setCard(faces.first == card ? faces.second : faces.first, true);
+  } else {
+    showCardBack(true);
+  }
+}
+
+void CardsPanel::showCardBack(bool show) {
+  if (card_back->IsShown() == show) return;
+  if (show) card_back->open();
+  else card_back->save();
+  card_back->Show(show);
+  selectCard(card_list->getCard()); // shows or hides the front
+}
+
+void CardsPanel::saveCardBack() {
+  if (card_back->IsShown()) card_back->save();
+}
+void CardsPanel::reloadCardBack() {
+  if (card_back->IsShown()) card_back->reload();
+}
+
 void CardsPanel::editName() {
+  showCardBack(false);
   editor->updateStyles(false); // to know which fields are visible
   if (editor->selectIdentifying()) editor->SetFocus();
 }
@@ -707,6 +754,7 @@ bool CardsPanel::doReplaceAll(wxFindReplaceData& what) {
 }
 
 bool CardsPanel::search(FindInfo& find, bool from_start) {
+  showCardBack(false);
   CardP current = card_list->getCard();
   bool include = from_start || !current;
   size_t count = set->cards.size();
@@ -735,16 +783,26 @@ CardP CardsPanel::selectedCard() const {
 void CardsPanel::selectCard(const CardP& card) {
   if (!set) return; // we want onChangeSet first
 
+  if (card_back->IsShown() && card != editor->getCard()) {
+    // another card starts with its front
+    card_back->save();
+    card_back->Hide();
+  }
+  const bool front = !card_back->IsShown();
+
   updating_card = true;
 
   card_list->setCard(card);
 
   editor->setCard(card);
-  editor_scroller->Show((bool)card); // there is no card after deleting all of them
+  editor_scroller->Show(card && front); // there is no card after deleting all of them
+  link_scroller->Show(front);
   editor->InvalidateBestSize();
   look_editor->showCard(card);
-  look_sizer->Show(look_style, (bool)card, true);
-  look_sizer->Show(look_symbol, card && editable_set_symbol(set), true);
+  look_editor->Show(front);
+  look_sizer->Show(look_style, card && front, true);
+  look_sizer->Show(look_symbol, card && front && editable_set_symbol(set), true);
+  look_sizer->Show(look_flip, card && front, true);
   updateCardZoom();
   vector<pair<CardP, String>> linked_cards = card ? card->getLinkedCards(*set) : vector<pair<CardP, String>>();
   int count = (int)linked_cards.size();
