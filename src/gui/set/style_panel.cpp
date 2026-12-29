@@ -21,7 +21,6 @@
 #include <data/stylesheet.hpp>
 #include <data/action/set.hpp>
 #include <data/action/value.hpp>
-#include <wx/tglbtn.h>
 
 // ----------------------------------------------------------------------------- : StylePanel : initialization
 
@@ -44,6 +43,8 @@ void StylePanel::initControls() {
   wxSizer* s = new wxBoxSizer(wxHORIZONTAL);
   s->Add(preview, 0, wxRIGHT, 6);
   wxSizer* s2 = new wxBoxSizer(wxVERTICAL);
+  frame_of = new wxStaticText(this, wxID_ANY, _(" "), wxDefaultPosition, wxDefaultSize, wxST_ELLIPSIZE_END);
+  s2->Add(frame_of, 0, wxEXPAND | wxBOTTOM, 4);
   s2->Add(list, 0, wxEXPAND | wxBOTTOM, 4);
   wxSizer* s3 = new wxBoxSizer(wxHORIZONTAL);
   s3->Add(stylesheet_filter, 0, wxALIGN_CENTER_VERTICAL);
@@ -59,10 +60,6 @@ void StylePanel::initControls() {
   option_filter->clearFilter();
   wxSizer* s5 = new wxBoxSizer(wxHORIZONTAL);
   s5->Add(option_filter, 0, wxALIGN_CENTER_VERTICAL);
-  all_options = new wxToggleButton(styling_box, wxID_ANY, _BUTTON_("more styling options"));
-  all_options->SetToolTip(_HELP_("more styling options"));
-  all_options->Bind(wxEVT_TOGGLEBUTTON, [this](wxCommandEvent&) { editor->showAll(all_options->GetValue()); });
-  s5->Add(all_options, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, 8);
   s5->Add(use_custom_options, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, 12);
   s4->Add(s5, 0, wxEXPAND | wxALL, 4);
   s4->Add(editor, 2, wxEXPAND, 0);
@@ -209,6 +206,9 @@ void StylePanel::updateOptions() {
   use_for_all->Enable(card && card->stylesheet);
   use_custom_options->Enable((bool)card);
   use_custom_options->SetValue(card ? card->has_styling : false);
+  // choosing a frame is only for this card, but the options are usually shared
+  frame_of->SetLabelText(card ? _LABEL_1_("frame of card", card->identification()) : _LABEL_("no card for frame"));
+  options_sizer->GetStaticBox()->SetLabel(card && card->has_styling ? _LABEL_("styling options of card") : _LABEL_("styling options"));
   // not all frames have options
   const bool has_options = !set->stylesheetFor(card).styling_fields.empty();
   if (options_sizer->AreAnyItemsShown() != has_options) {

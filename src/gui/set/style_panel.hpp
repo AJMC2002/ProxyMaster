@@ -13,7 +13,6 @@
 #include <gui/control/filter_ctrl.hpp>
 
 class CardViewer;
-class wxToggleButton;
 class PackageList;
 class StylingEditor;
 
@@ -56,12 +55,12 @@ private:
   CardViewer*    preview = nullptr;    ///< Card preview
   PackageList*   list = nullptr;    ///< List of stylesheets
   StylingEditor* editor = nullptr;    ///< Editor for styling information
+  wxStaticText*  frame_of = nullptr;     ///< Says which card gets the frame
   wxButton*      use_for_all = nullptr;
   wxCheckBox*    use_custom_options = nullptr;
   FilterCtrl* stylesheet_filter = nullptr;
   FilterCtrl* option_filter = nullptr;
-  wxToggleButton* all_options = nullptr;
-  wxSizer*       options_sizer = nullptr; ///< Everything for changing the styling options
+  wxStaticBoxSizer* options_sizer = nullptr; ///< Everything for changing the styling options
   String stylesheet_filter_value;
   CardP          card;    ///< Card we are working on
   bool list_size_already_initialized = false;

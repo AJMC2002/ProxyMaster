@@ -29,7 +29,6 @@
 #include <wx/gbsizer.h>
 #include <wx/scrolwin.h>
 #include <wx/settings.h>
-#include <wx/tglbtn.h>
 
 // ----------------------------------------------------------------------------- : CardsPanel
 
@@ -62,13 +61,6 @@ CardsPanel::CardsPanel(Window* parent, int id)
     link_unlinks[i]->Bind(wxEVT_BUTTON, [this, i](wxCommandEvent&) { onUnlink(i); });
   }
   look_editor     = new CardLookEditor(this, ID_CARD_LOOK_EDITOR);
-  look_all        = new wxToggleButton(this, ID_CARD_LOOK_ALL, _BUTTON_("more card choices"));
-  look_all->SetToolTip(_HELP_("more card choices"));
-  look_all->Bind(wxEVT_TOGGLEBUTTON, [this](wxCommandEvent&) {
-    look_editor->showAll(look_all->GetValue());
-    // GTK is still busy with the button, moving things now doesn't always work
-    CallAfter([this] { Layout(); });
-  });
   look_style      = new wxButton(this, ID_CARD_LOOK_STYLE, _BUTTON_("change card frame"));
   look_style->SetToolTip(_HELP_("change card frame"));
   look_style->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
@@ -136,7 +128,6 @@ CardsPanel::CardsPanel(Window* parent, int id)
             look_sizer->Add(look_editor, 0, wxEXPAND);
             wxSizer* look_buttons = new wxBoxSizer(wxHORIZONTAL);
               look_buttons->Add(look_style);
-              look_buttons->Add(look_all, 0, wxLEFT, 8);
             look_sizer->Add(look_buttons, 0, wxTOP, 8);
           s_left->Add(look_sizer, 0, wxTOP, 8);
           s->Add(s_left, 0, wxEXPAND | wxRIGHT, 6);
@@ -745,7 +736,6 @@ void CardsPanel::selectCard(const CardP& card) {
   editor->InvalidateBestSize();
   look_editor->showCard(card);
   look_sizer->Show(look_style, (bool)card, true);
-  look_sizer->Show(look_all, card && (look_editor->hasMore() || look_all->GetValue()), true);
   updateCardZoom();
   vector<pair<CardP, String>> linked_cards = card ? card->getLinkedCards(*set) : vector<pair<CardP, String>>();
   int count = (int)linked_cards.size();

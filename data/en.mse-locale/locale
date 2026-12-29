@@ -114,7 +114,7 @@ menu:
 	window:								&Window
 	new window:							&New Window
 	cards tab:							&Cards	Alt+1
-	style tab:							St&yle	Alt+2
+	style tab:							Card f&rame	Alt+2
 	set info tab:						&Set Information	Alt+3
 	keywords tab:						&Keywords	Alt+4
 	stats tab:							S&tatistics	Alt+5
@@ -258,7 +258,7 @@ help:
 	new window:							Creates another window to edit the same set
 	cards tab:							Edit the cards in the set
 	set info tab:						Edit information about the set, its creator, etc.
-	style tab:							Change the style of cards
+	style tab:							Choose the frame of a card, and change how it looks
 	keywords tab:						Define extra keywords for this set
 	stats tab:							Show statistics about the cards in the set
 	random pack tab:					Try how the set works out in practice by generating random booster packs.
@@ -272,8 +272,6 @@ help:
 	# new set window
 	search game list control:			Filter the game list. Use - to exclude games. Use field: to search in a specific field. Use quotes for literal search. Separate multiple queries with a space.
 	search styling options:				Type a word to only show the frame options that contain it.
-	more styling options:				Also show the options for fine tuning, such as offsets and font sizes.
-	more card choices:					Show or hide the other choices on this card.
 	change card frame:					Choose another frame for this card, and change the options of the frame.
 	search stylesheet list control:		Filter the stylesheet list. Use - to exclude styles. Use field: to search in a specific field. Use quotes for literal search. Separate multiple queries with a space.
 
@@ -376,7 +374,7 @@ tool:
 	# tabs
 	cards tab:							Cards
 	set info tab:						Set info
-	style tab:							Style
+	style tab:							Card frame
 	keywords tab:						Keywords
 	stats tab:							Statistics
 	random pack tab:					Random packs
@@ -443,7 +441,7 @@ tooltip:
 	# tabs
 	cards tab:							Card list
 	set info tab:						Set information
-	style tab:							Styling options
+	style tab:							Card frame
 	keywords tab:						Keywords
 	stats tab:							Statistics
 	random pack tab:					Random pack generation
@@ -554,7 +552,10 @@ label:
 		If you make a copy of the keyword your copy will take precedence.
 
 	# style panel
-	styling options:					Frame options
+	styling options:					Frame options, for all cards with this frame
+	styling options of card:			Frame options, only for this card
+	frame of card:						Frame of %s
+	no card for frame:					There is no card to choose a frame for.
 	search styling options:				Find an option
 
 	# console panel
@@ -908,12 +909,10 @@ button:
 	# cards panel
 	unlink:								Unlink
 	link select:						Select
-	more card choices:					More choices
 	change card frame:					Change frame
 
 	# style panel
 	use for all cards:					Use for &all cards
-	more styling options:				More options
 	use custom styling options:			Use these options for this card &only
 
 	# set info panel

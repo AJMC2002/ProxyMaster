@@ -89,8 +89,6 @@ public:
   void showCard(const CardP& card);
   /// Only show the options that contain all these words
   void setOptionFilter(const String& filter);
-  /// Also show the options for fine tuning?
-  void showAll(bool all);
 protected:
   void onChangeSet() override;
   void onInit() override;
@@ -100,9 +98,8 @@ protected:
 private:
   DECLARE_EVENT_TABLE();
   
-  bool             all = false;
   vector<String>   filter_words;  ///< In lower case
-  std::set<String> open_sections; ///< Names of the headers that have the options below them shown
+  std::set<String> closed_sections; ///< Names of the headers that have the options below them hidden
   
   void onLeftDown(wxMouseEvent&);
   /// Does this field match the filter?
