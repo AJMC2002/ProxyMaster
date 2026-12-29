@@ -45,6 +45,48 @@ bool prepare_card_back(Window* parent, const CardBack& back) {
   }
 }
 
+// ----------------------------------------------------------------------------- : Pictures
+
+bool choose_card_back_picture(Window* parent, CardBack& back, String& filename) {
+  if (filename.empty()) {
+    wxFileDialog dlg(parent, _TITLE_("open image file"), settings.default_image_dir, String(), image_file_types(), wxFD_OPEN | wxFD_FILE_MUST_EXIST);
+    if (dlg.ShowModal() != wxID_OK) return false;
+    filename = dlg.GetPath();
+    settings.default_image_dir = wxPathOnly(filename);
+  }
+  return crop_card_back_picture(parent, back, filename);
+}
+
+bool crop_card_back_picture(Window* parent, CardBack& back, const String& filename) {
+  Image image;
+  if (!wxFileExists(filename) || !image_load_file(image, filename)) {
+    wxMessageBox(_ERROR_("can't load image"), _TITLE_("card backs"), wxOK | wxICON_ERROR, parent);
+    return false;
+  }
+  const AlphaMask no_mask;
+  const PixelSize size = card_back_picture_size(back, {CARD_BACK_WIDTH, CARD_BACK_HEIGHT});
+  ImageSliceWindow window(parent, image, filename, _("card back/") + String::FromUTF8(back.id), wxSize(size.width, size.height), no_mask, &back.crop);
+  if (window.ShowModal() != wxID_OK) return false;
+  back.crop = window.getCrop();
+  return true;
+}
+
+bool change_card_back_picture(Window* parent, CardBackLibrary& library, const String& chosen) {
+  String filename = chosen;
+  CardBack back = library.current();
+  back.crop = PictureCrop();
+  if (back.classic) back.crop.background.a = 0; // the leather is behind it
+  if (!choose_card_back_picture(parent, back, filename)) return false;
+  try {
+    if (library.canChange()) library.setPicture(filename.utf8_string(), back.crop);
+    else library.add(back, _LABEL_("new card back").utf8_string(), filename.utf8_string());
+    return true;
+  } catch (const Error& e) {
+    handle_error(e);
+    return false;
+  }
+}
+
 String card_back_label(const CardBack& back) {
   return back.id == CLASSIC_BACK_ID ? _LABEL_("classic card back") : String::FromUTF8(back.name);
 }
@@ -72,7 +114,7 @@ CardBacksWindow::CardBacksWindow(Window* parent, const String& id)
   wxButton* add_classic = new wxButton(this, wxID_ANY, _BUTTON_("new classic back"));
   wxButton* add_picture = new wxButton(this, wxID_ANY, _BUTTON_("new picture back"));
   remove = new wxButton(this, wxID_ANY, _BUTTON_("delete card back"));
-  preview = new CardBackPreview(this, library, pictures, letters, [this] { onChange(); });
+  preview = new CardBackPreview(this, library, pictures, letters, {[this] { onChange(); }, [this](const String& filename) { changePicture(filename); }, [] {}});
   preview->SetMinSize(wxSize(440, 440 * CARD_BACK_HEIGHT / CARD_BACK_WIDTH));
   hint = new wxStaticText(this, wxID_ANY, String(), wxDefaultPosition, wxDefaultSize, wxST_NO_AUTORESIZE | wxALIGN_CENTRE_HORIZONTAL);
   hint->SetMinSize(wxSize(-1, 2 * GetCharHeight() + 4));
@@ -101,6 +143,7 @@ CardBacksWindow::CardBacksWindow(Window* parent, const String& id)
         s5->Add(createLine(BACK_FOOTER, _LABEL_("card back footer"), fonts), 0, wxEXPAND | wxBOTTOM, 8);
         s5->Add(createPictureBox(), 0, wxEXPAND);
         s2->Add(s5, 0, wxEXPAND);
+        preview->setTextFields({lines[BACK_TITLE].text, lines[BACK_SUBTITLE].text, lines[BACK_FOOTER].text});
         s->Add(s2, 1, wxEXPAND | wxALL, 12);
         wxSizer* s7 = new wxBoxSizer(wxHORIZONTAL);
         s7->Add(export_image);
@@ -150,7 +193,6 @@ wxSizer* CardBacksWindow::createLine(CardBackLineId id, const String& title, con
   c.color = new wxColourPickerCtrl(parent, wxID_ANY);
   c.size = new wxSpinCtrl(parent, wxID_ANY, String(), wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 20, 400, 100);
   c.reset = new wxButton(parent, wxID_ANY, _BUTTON_("reset card back line"));
-  c.font->SetToolTip(_LABEL_("card back font"));
   c.color->SetToolTip(_LABEL_("card back color"));
   c.size->SetToolTip(_LABEL_("card back text size"));
   box->Add(c.text, 0, wxEXPAND | wxALL, 4);
@@ -227,7 +269,7 @@ wxSizer* CardBacksWindow::createPictureBox() {
   oval_options->Add(gems_on_top);
   picture_box->Add(oval_options, 0, wxEXPAND | (wxALL & ~wxTOP), 4);
   // events
-  choose_picture->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { choosePictureForCurrent(); });
+  choose_picture->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { changePicture(String()); });
   crop->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { cropPicture(); });
   remove_picture->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { removePicture(); });
   opacity->Bind(wxEVT_SLIDER, [this](wxCommandEvent&) {
@@ -332,21 +374,13 @@ void CardBacksWindow::addPicture() {
   if (!save()) return;
   String filename;
   CardBack back = picture_card_back();
-  if (!choosePicture(filename, back)) return;
+  if (!choose_card_back_picture(this, back, filename)) return;
   attempt([&] { library.add(back, wxFileName(filename).GetName().utf8_string(), filename.utf8_string()); });
   updateList();
 }
 
-void CardBacksWindow::choosePictureForCurrent() {
-  if (!save()) return;
-  String filename;
-  CardBack back = current();
-  back.crop = PictureCrop();
-  if (back.classic) back.crop.background.a = 0; // the leather is behind it
-  if (!choosePicture(filename, back)) return;
-  attempt([&] { library.setPicture(filename.utf8_string(), back.crop); });
-  updateControls();
-  preview->update();
+void CardBacksWindow::changePicture(const String& filename) {
+  if (save() && change_card_back_picture(this, library, filename)) updateList();
 }
 
 void CardBacksWindow::removePicture() {
@@ -358,29 +392,7 @@ void CardBacksWindow::removePicture() {
 }
 
 void CardBacksWindow::cropPicture() {
-  if (cropPicture(CardBackFiles::pictureFile(current()), current())) onChange();
-}
-
-bool CardBacksWindow::choosePicture(String& filename, CardBack& back) {
-  wxFileDialog dlg(this, _TITLE_("open image file"), settings.default_image_dir, String(), image_file_types(), wxFD_OPEN | wxFD_FILE_MUST_EXIST);
-  if (dlg.ShowModal() != wxID_OK) return false;
-  filename = dlg.GetPath();
-  settings.default_image_dir = wxPathOnly(filename);
-  return cropPicture(filename, back);
-}
-
-bool CardBacksWindow::cropPicture(const String& filename, CardBack& back) {
-  Image image;
-  if (!wxFileExists(filename) || !image_load_file(image, filename)) {
-    wxMessageBox(_ERROR_("can't load image"), _TITLE_("card backs"), wxOK | wxICON_ERROR, this);
-    return false;
-  }
-  const AlphaMask no_mask;
-  const PixelSize size = card_back_picture_size(back, {CARD_BACK_WIDTH, CARD_BACK_HEIGHT});
-  ImageSliceWindow window(this, image, filename, _("card back/") + getSelected(), wxSize(size.width, size.height), no_mask, &back.crop);
-  if (window.ShowModal() != wxID_OK) return false;
-  back.crop = window.getCrop();
-  return true;
+  if (crop_card_back_picture(this, current(), CardBackFiles::pictureFile(current()))) onChange();
 }
 
 void CardBacksWindow::removeSelected() {

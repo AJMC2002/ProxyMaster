@@ -9,8 +9,10 @@
 #include <util/prec.hpp>
 #include <gui/control/card_back_panel.hpp>
 #include <gui/control/card_back_preview.hpp>
+#include <gui/about_window.hpp> // for HoverButton
 #include <gui/card_backs_window.hpp>
 #include <data/settings.hpp>
+#include <gui/util.hpp>
 #include <util/error.hpp>
 #include <util/window_id.hpp>
 
@@ -20,15 +22,17 @@ const int SAVE_DELAY = 800; // milliseconds
 
 CardBackPanel::CardBackPanel(Window* parent)
   : wxPanel(parent, wxID_ANY) {
-  preview = new CardBackPreview(this, library, pictures, letters, [this] { onChange(); });
+  preview = new CardBackPreview(this, library, pictures, letters, {[this] { onChange(); }, [this](const String& filename) { onPicture(filename); }, [this] { showMenu(); }});
   choice = new wxChoice(this, wxID_ANY);
   wxButton* edit = new wxButton(this, wxID_ANY, _BUTTON_("edit card back"));
   edit->SetToolTip(_HELP_("card backs"));
-  wxButton* flip = new wxButton(this, ID_CARD_FLIP, _BUTTON_("flip card"));
-  flip->SetToolTip(_HELP_("flip card"));
+  HoverButton* flip = make_card_button(this, ID_CARD_FLIP, _("tool/card_flip"), _TOOLTIP_("flip card"), _HELP_("flip card"));
   // init sizer
   wxSizer* s = new wxBoxSizer(wxVERTICAL);
-  s->Add(preview);
+  wxSizer* s3 = new wxBoxSizer(wxHORIZONTAL);
+  s3->Add(preview);
+  s3->Add(flip, 0, wxLEFT, 4);
+  s->Add(s3);
   controls = new wxBoxSizer(wxVERTICAL);
   wxFlexGridSizer* grid = new wxFlexGridSizer(2, 4, 8);
   grid->AddGrowableCol(1);
@@ -45,9 +49,9 @@ CardBackPanel::CardBackPanel(Window* parent)
     grid->Add(text[i], 1, wxEXPAND);
   }
   controls->Add(grid, 0, wxEXPAND | wxTOP, 8);
-  controls->Add(flip, 0, wxTOP, 8);
   s->Add(controls, 0, wxEXPAND);
   SetSizer(s);
+  preview->setTextFields({text[BACK_TITLE], text[BACK_SUBTITLE], text[BACK_FOOTER]});
   // events
   choice->Bind(wxEVT_CHOICE, [this](wxCommandEvent&) { onSelect(); });
   edit->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { onEdit(); });
@@ -137,6 +141,53 @@ void CardBackPanel::onChange() {
   library.change();
   save_timer.StartOnce(SAVE_DELAY);
   preview->update();
+}
+
+void CardBackPanel::onPicture(const String& filename) {
+  if (!save() || !change_card_back_picture(wxGetTopLevelParent(this), library, filename)) return;
+  updateChoice();
+  storeSelected();
+  updateText();
+}
+
+void CardBackPanel::onCrop() {
+  if (crop_card_back_picture(wxGetTopLevelParent(this), library.current(), CardBackFiles::pictureFile(library.current()))) onChange();
+}
+
+void CardBackPanel::onRemovePicture() {
+  if (!save()) return;
+  try {
+    library.removePicture();
+  } catch (const Error& e) {
+    handle_error(e);
+  }
+  preview->update();
+}
+
+void CardBackPanel::showMenu() {
+  enum { CHOOSE = 1,
+         CROP,
+         REMOVE,
+         OPTIONS };
+  const CardBack& back = library.current();
+  const bool has_picture = !back.picture.empty();
+  wxMenu menu;
+  menu.Append(CHOOSE, _BUTTON_("choose card back picture"));
+  menu.Append(CROP, _BUTTON_("crop card back"))->Enable(has_picture);
+  menu.Append(REMOVE, _BUTTON_("remove card back picture"))->Enable(has_picture && back.classic);
+  menu.AppendSeparator();
+  menu.Append(OPTIONS, _BUTTON_("all card back options"));
+  TooltipBlocker no_tooltips; // they would cover the menu
+  no_tooltips.start(this);
+  const int action = GetPopupMenuSelectionFromUser(menu);
+  no_tooltips.stop();
+  switch (action) {
+    case CHOOSE: onPicture(String()); break;
+    case CROP: onCrop(); break;
+    case REMOVE: onRemovePicture(); break;
+    case OPTIONS: onEdit(); break;
+    default: break;
+  }
 }
 
 void CardBackPanel::onEdit() {

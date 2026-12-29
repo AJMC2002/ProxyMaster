@@ -69,6 +69,8 @@ CardBack picture_card_back();
 
 /// Size of the picture for a back that is drawn at the given size: that of the whole card, or that of the oval of the classic back
 PixelSize card_back_picture_size(const CardBack& back, const PixelSize& card);
+/// Where that picture is on the card
+PixelRect card_back_picture_place(const CardBack& back, const PixelSize& card);
 
 // ----------------------------------------------------------------------------- : Ports
 
@@ -161,7 +163,12 @@ private:
 };
 
 /// Where the lines of a card back are, in pixels
+/** If nothing was drawn for a line then the width is 0. The x of an empty subtitle is the middle of where its text would be before it is moved, that depends on the title */
 typedef std::array<PixelRect, BACK_LINE_COUNT> CardBackPlaces;
+
+/// Where the lines of text are, also those that are in the classic picture, and where empty lines would be
+/** drawn are the places from CardBackRenderer::render */
+CardBackPlaces card_back_text_places(const CardBack& back, const PixelSize& card, const CardBackPlaces& drawn);
 
 /// Draws card backs
 class CardBackRenderer {
@@ -172,7 +179,13 @@ public:
   /** If places is given, then it is set to where the text was drawn, without the text that was already in the picture */
   Raster render(const CardBack& back, const PixelSize& size, CardBackPlaces* places = nullptr);
 
+  /// Positions before, between and after the letters of a line. 0 is the left side of its text, and 1 the right side
+  std::vector<double> letterEdges(const CardBack& back, CardBackLineId line);
+
 private:
   CardBackPictures& pictures;
   LetterPainter&    letters;
+
+  /// keep_subtitle: use the subtitle that is in the classic picture, if it was not changed
+  Raster render(const CardBack& back, const PixelSize& size, CardBackPlaces& text_places, bool keep_subtitle);
 };

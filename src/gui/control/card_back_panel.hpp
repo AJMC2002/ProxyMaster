@@ -18,7 +18,7 @@ class CardBackPreview;
 
 // ----------------------------------------------------------------------------- : CardBackPanel
 
-/// The other side of the cards, with its text. This is shown in place of the card editor
+/// The other side of the cards, it can be changed with the mouse. This is shown in place of the card editor
 class CardBackPanel : public wxPanel {
 public:
   explicit CardBackPanel(Window* parent);
@@ -49,6 +49,10 @@ private:
   void onText(int line);
   void onChange();
   void onEdit();
+  void onPicture(const String& filename);
+  void onCrop();
+  void onRemovePicture();
+  void showMenu();
   /// Show the backs in the list, and select the current one
   void updateChoice();
   void updateText();
