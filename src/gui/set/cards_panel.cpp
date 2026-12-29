@@ -24,6 +24,8 @@
 #include <data/add_cards_script.hpp>
 #include <data/action/set.hpp>
 #include <data/field/symbol.hpp>
+#include <data/field/text.hpp>
+#include <data/stylesheet.hpp>
 #include <data/settings.hpp>
 #include <util/find_replace.hpp>
 #include <util/tagged_string.hpp>
@@ -75,9 +77,10 @@ CardsPanel::CardsPanel(Window* parent, int id)
   look_symbol->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
     if (SymbolValueP symbol = editable_set_symbol(set)) choose_set_symbol(this, set, symbol);
   });
-  look_flip = new wxButton(this, ID_CARD_FLIP, _BUTTON_("flip card"));
-  look_flip->SetToolTip(_HELP_("flip card"));
+  flip_button = make_card_button(this, ID_CARD_FLIP, _("tool/card_flip"), _TOOLTIP_("flip card"), _HELP_("flip card"));
+  rotate_button = make_card_button(this, ID_CARD_ROTATE, _("tool/card_rotate"), _TOOLTIP_("rotate card"), _HELP_("rotate card"));
   Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { flipCard(); }, ID_CARD_FLIP); // there is also one on the back
+  Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { rotateCard(); }, ID_CARD_ROTATE);
   card_back = new CardBackPanel(this);
   card_back->Hide();
   splitter        = new wxSplitterWindow(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxTAB_TRAVERSAL);
@@ -118,6 +121,10 @@ CardsPanel::CardsPanel(Window* parent, int id)
           editor_sizer = new wxBoxSizer(wxVERTICAL);
           editor_sizer->Add(editor);
           editor_scroller->SetSizer(editor_sizer);
+          wxSizer* card_buttons = new wxBoxSizer(wxVERTICAL);
+          card_buttons->Add(flip_button);
+          card_buttons->Add(rotate_button, 0, wxTOP, 4);
+          card_and_link->Add(card_buttons, 0, wxLEFT, 4);
           card_and_link->Add(link_scroller, 0, wxEXPAND | wxLEFT, 6);
           link_boxes_sizer = new wxGridBagSizer(); // 2-column grid of link boxes; extra rows scroll
           link_scroller->SetSizer(link_boxes_sizer);
@@ -142,7 +149,6 @@ CardsPanel::CardsPanel(Window* parent, int id)
             wxSizer* look_buttons = new wxBoxSizer(wxHORIZONTAL);
               look_buttons->Add(look_style);
               look_buttons->Add(look_symbol, 0, wxLEFT, 8);
-              look_buttons->Add(look_flip, 0, wxLEFT, 8);
             look_sizer->Add(look_buttons, 0, wxTOP, 8);
           s_left->Add(look_sizer, 0, wxTOP, 8);
               s_left->Add(card_back);
@@ -297,6 +303,11 @@ wxSize CardsPanel::minimumSize() const {
   return wxSize(680, 300 + look_sizer->CalcMin().y);
 }
 
+int CardsPanel::lookHeight() const {
+  if (!card_back->IsShown()) front_look_height = look_sizer->CalcMin().y;
+  return front_look_height;
+}
+
 void CardsPanel::updateCardZoom() {
   if (!set) return;
   // the menus first, the card gets the room that is left
@@ -313,7 +324,7 @@ void CardsPanel::updateCardZoom() {
     const wxSize size = GetClientSize();
     zoom = fit_zoom(*editor, wxSize(
       int(size.x * (link_count ? 0.62 : 0.45) / (1 + link_width)),
-      size.y - look_sizer->CalcMin().y - 8));
+      size.y - lookHeight() - 8));
   }
   editor->setZoom(zoom);
   link_editor->setZoom(zoom);
@@ -410,9 +421,6 @@ void CardsPanel::initUI(wxToolBar* tb, wxMenuBar* mb) {
   tb->AddSeparator();
   add_tool_tr(tb, ID_CARD_REMOVE, "card_del", "remove_card");
   add_tool_tr(tb, ID_CARD_LINK, "card_link", "link_card");
-  add_tool_tr(tb, ID_CARD_FLIP, "card_flip", "flip card");
-  add_tool_tr(tb, ID_CARD_ROTATE, "card_rotate", "rotate_card", false, wxITEM_DROPDOWN);
-  tb->SetDropdownMenu(ID_CARD_ROTATE, makeRotateMenu());
   // Filter/search textbox
   tb->AddSeparator();
   assert(!filter);
@@ -550,11 +558,12 @@ void CardsPanel::onCommand(int id) {
       flipCard();
       break;
     case ID_CARD_ROTATE:
+      rotateCard();
+      break;
     case ID_CARD_ROTATE_0: case ID_CARD_ROTATE_90: case ID_CARD_ROTATE_180: case ID_CARD_ROTATE_270: {
       StyleSheetSettings& ss = settings.stylesheetSettingsFor(set->stylesheetFor(card_list->getCard()));
       ss.card_angle.assign(
-          id == ID_CARD_ROTATE     ? fmod((360 - 90 + ss.card_angle()), 360)
-        : id == ID_CARD_ROTATE_0   ? 0
+          id == ID_CARD_ROTATE_0   ? 0
         : id == ID_CARD_ROTATE_90  ? 90
         : id == ID_CARD_ROTATE_180 ? 180
         :                            270
@@ -617,6 +626,29 @@ void CardsPanel::flipCard() {
   } else {
     showCardBack(true);
   }
+}
+
+void CardsPanel::rotateCard() {
+  const CardP card = card_list->getCard();
+  if (!card) return;
+  const StyleSheet& stylesheet = set->stylesheetFor(card);
+  StyleSheetSettings& ss = settings.stylesheetSettingsFor(stylesheet);
+  set->updateStyles(card, false); // the styles can be those of a linked card with the same frame
+  // the ways to turn it such that some of the text can be read
+  vector<int> angles = {0};
+  FOR_EACH_CONST(style, stylesheet.card_style) {
+    if (!style->visible() || !style->fieldP->editable || !dynamic_cast<const TextStyle*>(style.get())) continue;
+    const int angle = (360 - (int)lround(style->angle()) % 360) % 360;
+    if (find(angles.begin(), angles.end(), angle) == angles.end()) angles.push_back(angle);
+  }
+  const int now = (int)lround(ss.card_angle());
+  if (angles.size() == 1) {
+    ss.card_angle.assign((now + 270) % 360);
+  } else {
+    auto it = find(angles.begin(), angles.end(), now);
+    ss.card_angle.assign(it == angles.end() || it + 1 == angles.end() ? 0 : *(it + 1));
+  }
+  set->actions.tellListeners(DisplayChangeAction(), true);
 }
 
 void CardsPanel::showCardBack(bool show) {
@@ -802,7 +834,8 @@ void CardsPanel::selectCard(const CardP& card) {
   look_editor->Show(front);
   look_sizer->Show(look_style, card && front, true);
   look_sizer->Show(look_symbol, card && front && editable_set_symbol(set), true);
-  look_sizer->Show(look_flip, card && front, true);
+  flip_button->Show(card && front);
+  rotate_button->Show(card && front);
   updateCardZoom();
   vector<pair<CardP, String>> linked_cards = card ? card->getLinkedCards(*set) : vector<pair<CardP, String>>();
   int count = (int)linked_cards.size();

@@ -181,15 +181,24 @@ HoverButton::HoverButton(Window* parent, int id, const String& name, const Color
   SetSize(DoGetBestSize());
 }
 
-void HoverButton::loadIcon(const String& name) {
-  if (icon_name == name) return;
+void HoverButton::loadIcon(const String& name, const wxSize& size) {
+  if (icon_name == name && !size.IsFullySpecified()) return;
   icon_name = name;
-  icon = Bitmap(load_resource_image(name));
+  icon = Bitmap(size.IsFullySpecified() ? load_resource_image(name, size) : load_resource_image(name));
   Refresh(false);
 }
 
 wxSize HoverButton::DoGetBestSize() const {
   return wxSize(20, 20);
+}
+
+HoverButton* make_card_button(Window* parent, int id, const String& icon, const String& tooltip, const String& help) {
+  HoverButton* button = new HoverButton(parent, id, icon, Color());
+  button->loadIcon(icon, wxSize(24, 24));
+  button->SetMinSize(wxSize(34, 34));
+  button->SetToolTip(tooltip);
+  button->SetHelpText(help);
+  return button;
 }
 
 int HoverButton::highlight() const {
