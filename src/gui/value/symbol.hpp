@@ -12,8 +12,6 @@
 #include <gui/value/editor.hpp>
 #include <render/value/symbol.hpp>
 
-class ValueActionPerformer;
-
 // ----------------------------------------------------------------------------- : SymbolValueEditor
 
 /// An editor 'control' for editing SymbolValues
@@ -36,12 +34,11 @@ public:
 private:
   void drawButton(RotatedDC& dc, const String& text);
   double buttonWidth() const;
+  double symbolsWidth() const override { return bounding_box.width - (nativeLook() ? buttonWidth() : 0); }
   /// Is the button at the given position? returns 0, or -1 if it is not
   int findButton(const RealPoint& pos);
-  /// Show the symbol editor
+  /// Let the user choose another symbol
   void editSymbol();
-  /// Get an object to perform actions for us
-  unique_ptr<ValueActionPerformer> getActionPerformer();
   
   // 0 for the button, or -1 for mouse down, but not on button, or -2 for mouse not down
   int button_down;

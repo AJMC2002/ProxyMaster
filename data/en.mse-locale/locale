@@ -275,6 +275,11 @@ help:
 	search game list control:			Filter the game list. Use - to exclude games. Use field: to search in a specific field. Use quotes for literal search. Separate multiple queries with a space.
 	search styling options:				Type a word to only show the frame options that contain it.
 	change card frame:					Choose another frame for this card, and change the options of the frame.
+	change set symbol:					Choose the icon of your set, and how it looks for each rarity.
+	official symbol:					Download the icon of a Magic set.
+	draw symbol:						Draw an icon in the symbol editor.
+	own symbol picture:					Choose a picture that is only used for this one.
+	remove own symbol picture:			Use the shared icon again.
 	search stylesheet list control:		Filter the stylesheet list. Use - to exclude styles. Use field: to search in a specific field. Use quotes for literal search. Separate multiple queries with a space.
 
 	# card select / image export
@@ -744,6 +749,11 @@ label:
 	grid fifths:						Fifths
 	none:								None
 
+	# set symbol window
+	symbol variations:					On your cards
+	official set code:					Code of the set, for example MH3:
+	image files:						Images
+
 	# auto replace dialog
 	auto match:							Match
 	auto replace:						Replace
@@ -879,7 +889,7 @@ label:
 	no version:							none
 
 	load image:							Double click to load image
-	no symbol:							No symbol
+	no symbol:							No icon yet
 	symbol hint:						Double click to edit symbol
 	insert symbol:						Click a symbol to insert it, press Esc to close
 	symbol field:						Click to choose symbols, or type them
@@ -916,13 +926,24 @@ button:
 	unlink:								Unlink
 	link select:						Select
 	change card frame:					Change frame
+	change set symbol:					Set icon
+
+	# set symbol window
+	symbol picture:						Choose &picture...
+	official symbol:					&Magic set...
+	draw symbol:						&Draw...
+	remove symbol:						&Remove
+	recolor symbol:						Use the &shape, and color it by rarity
+	keep symbol colors:					&Keep the colors of the picture
+	own symbol picture:					Own picture...
+	remove own symbol picture:			Remove
 
 	# style panel
 	use for all cards:					Use for &all cards
 	use custom styling options:			Use these options for this card &only
 
 	# set info panel
-	edit symbol:						Edit
+	edit symbol:						Change
 	symbol gallery:						Gallery
 
 	# keywords panel
@@ -1323,6 +1344,8 @@ error:
 	negative image width:				Image with zero or negative width created in function '%s'
 	negative image height:				Image with zero or negative height created in function '%s'
 	can't load image:					Failed to load image. Ensure the image's actual format matches its saved extension.
+	no shape in picture:				There is no shape in this picture. It needs a transparent background, or a background in one color.
+	no such set:						There is no Magic set with the code '%s'.
 	can't save symbol:					Failed to save symbol file '%s'.
 	can't write symbol:					Failed to write to symbol file '%s'.
 	symbol image has alpha:				For best results, image should be black and white with no transparency.

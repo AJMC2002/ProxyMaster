@@ -16,6 +16,7 @@
 #include <data/action/set.hpp>
 #include <data/action/value.hpp>
 #include <data/field/choice.hpp>
+#include <data/field/symbol.hpp>
 #include <data/field/color.hpp>
 
 // ----------------------------------------------------------------------------- : CardLookEditor
@@ -114,8 +115,11 @@ void CardLookEditor::onAction(const Action& action, bool undone) {
   }
   NativeLookEditor::onAction(action, undone);
   TYPE_CASE(action, ValueAction) {
+    // the icons of the choices can be made from a symbol of the set
+    const bool new_symbol = dynamic_cast<SymbolValue*>(action.valueP.get());
+    if (new_symbol) fields.clear(); // make everything again
     // not now, because the action can come from one of our own editors
-    if (action.card == card.get() && !update_pending) {
+    if ((new_symbol || action.card == card.get()) && !update_pending) {
       update_pending = true;
       CallAfter(&CardLookEditor::updateFields);
     }

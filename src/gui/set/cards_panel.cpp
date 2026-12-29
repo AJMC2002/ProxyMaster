@@ -15,12 +15,14 @@
 #include <gui/control/filter_ctrl.hpp>
 #include <gui/about_window.hpp> // for HoverButton
 #include <gui/add_cards.hpp>
+#include <gui/set_symbol_window.hpp>
 #include <gui/util.hpp>
 #include <data/set.hpp>
 #include <data/game.hpp>
 #include <data/card.hpp>
 #include <data/add_cards_script.hpp>
 #include <data/action/set.hpp>
+#include <data/field/symbol.hpp>
 #include <data/settings.hpp>
 #include <util/find_replace.hpp>
 #include <util/tagged_string.hpp>
@@ -66,6 +68,11 @@ CardsPanel::CardsPanel(Window* parent, int id)
   look_style->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
     // not directly, because this panel gets hidden
     wxPostEvent(GetParent(), wxCommandEvent(wxEVT_MENU, ID_WINDOW_STYLE));
+  });
+  look_symbol     = new wxButton(this, ID_CARD_LOOK_SYMBOL, _BUTTON_("change set symbol"));
+  look_symbol->SetToolTip(_HELP_("change set symbol"));
+  look_symbol->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
+    if (SymbolValueP symbol = setSymbol()) choose_set_symbol(this, set, symbol);
   });
   splitter        = new wxSplitterWindow(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxTAB_TRAVERSAL);
   card_list       = new FilteredImageCardList(splitter, ID_CARD_LIST);
@@ -128,6 +135,7 @@ CardsPanel::CardsPanel(Window* parent, int id)
             look_sizer->Add(look_editor, 0, wxEXPAND);
             wxSizer* look_buttons = new wxBoxSizer(wxHORIZONTAL);
               look_buttons->Add(look_style);
+              look_buttons->Add(look_symbol, 0, wxLEFT, 8);
             look_sizer->Add(look_buttons, 0, wxTOP, 8);
           s_left->Add(look_sizer, 0, wxTOP, 8);
           s->Add(s_left, 0, wxEXPAND | wxRIGHT, 6);
@@ -736,6 +744,7 @@ void CardsPanel::selectCard(const CardP& card) {
   editor->InvalidateBestSize();
   look_editor->showCard(card);
   look_sizer->Show(look_style, (bool)card, true);
+  look_sizer->Show(look_symbol, card && setSymbol(), true);
   updateCardZoom();
   vector<pair<CardP, String>> linked_cards = card ? card->getLinkedCards(*set) : vector<pair<CardP, String>>();
   int count = (int)linked_cards.size();
@@ -794,6 +803,15 @@ void CardsPanel::selectCard(const CardP& card) {
   updateNotesPosition();
   wxCommandEvent ev(EVENT_SIZE_CHANGE, GetId());
   ProcessEvent(ev);
+}
+
+SymbolValueP CardsPanel::setSymbol() const {
+  if (!set) return SymbolValueP();
+  FOR_EACH(value, set->data) {
+    SymbolValueP symbol = dynamic_pointer_cast<SymbolValue>(value);
+    if (symbol && symbol->fieldP->editable) return symbol;
+  }
+  return SymbolValueP();
 }
 
 void CardsPanel::selectFirstCard() {
