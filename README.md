@@ -19,7 +19,7 @@ It is a fork of [Magic Set Editor 2](https://github.com/G-e-n-e-v-e-n-s-i-S/Magi
  * Add tokens and emblems: a blank one, one you search for, or all the ones that your cards make
  * Pick mana symbols from a window with pictures, and drop or paste art right on the card
  * Cut, stretch or fit a picture to the card, and use your own picture, your own drawing or the icon of a Magic set as set icon, with another one for each rarity if you want
- * Make your own card backs, by changing the text on the Magic back or with your own picture, and print them on the other side of the cards
+ * Make your own card backs, with your own text and pictures on the Magic back or a picture of your own, and print them on the other side of the cards
  * Templates made on Windows also work when they mix up upper and lower case in file names
  * All downloaded fonts work, instead of only the first one
  * Templates can be installed from inside the program on Linux
