@@ -21,5 +21,11 @@ add_executable(card-list-test ${test_dir}/card_list/card_list_test.cpp src/data/
 target_link_libraries(card-list-test PRIVATE wxWidgets::wxWidgets ${Boost_LIBRARIES})
 add_test(NAME card-lists COMMAND card-list-test)
 
+# Fitting pictures and card backs, these files may not depend on wxWidgets
+file(GLOB core_sources src/core/*.cpp)
+add_executable(core-test ${test_dir}/core/core_test.cpp ${core_sources})
+target_include_directories(core-test PRIVATE src)
+add_test(NAME core COMMAND core-test)
+
 # Rendering tests
 # TODO

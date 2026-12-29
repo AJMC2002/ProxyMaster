@@ -139,6 +139,7 @@ private:
   void onFileProfiler        (wxCommandEvent&);
   void onFilePrint           (wxCommandEvent&);
   void onFilePrintPreview    (wxCommandEvent&);
+  void onFileCardBacks       (wxCommandEvent&);
   void onFileReload          (wxCommandEvent&);
   void onFileRecent          (wxCommandEvent&);
   void onFileExit            (wxCommandEvent&);

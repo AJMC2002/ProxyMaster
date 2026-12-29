@@ -21,6 +21,7 @@ menu:
 	export image:						Card &Image...
 	export images:						All Card I&mages...
 	check updates:						&Manage Downloads...
+	card backs:							Card &Backs...
 	print preview:						Print Pre&view...
 	print:								&Print...	Ctrl+P
 	reload data:						Reload Data	Ctrl+F5
@@ -175,6 +176,7 @@ help:
 	add card csv:						Add cards from a Comma Separated Values or Tab Separated Values file
 	add card json:						Add cards from a JSON file
 	check updates:						Download, update or uninstall games and card frames
+	card backs:							Make your own card backs, to print on the other side of the cards
 	print preview:						Shows cards as they will be printed
 	print:								Print cards from this set
 	reload data:						Reload all template files (game and style) as well as the set.
@@ -754,6 +756,26 @@ label:
 	symbol variations:					On your cards
 	image files:						Images
 
+	# card backs window
+	classic card back:					Magic (the default one)
+	new card back:						New back
+	card back name:						Name
+	card back title:					Title
+	card back subtitle:					Subtitle
+	card back footer:					Bottom line
+	card back font:						Font
+	card back color:					Color
+	card back size:						Size:
+	card back text size:				Size of the text
+	large first letter:					Large first letter
+	card back move hint:				Drag text on the picture to move it.
+	card back classic hint:				This one can't be changed. Use "New from Magic Back" to make your own version.
+	card back not available:			The picture of this back is not available
+	downloading classic back:			Downloading the Magic card back from Scryfall
+	delete card back question:
+		Delete the card back "%s"?
+		This can't be undone.
+
 	# official symbol window
 	magic set search hint:				Name, code or year of a set
 	magic set name:						Set
@@ -915,6 +937,11 @@ label:
 	cutter lines no intersect:			Only if they don't cross another card
 	cutter lines none:					None
 	printed card count:					Cards: %s, pages: %s
+	card back print:					Other side of the paper:
+	no card back:						Nothing
+	card back print help:
+		For this, print on both sides
+		and flip on the long edge.
 	print size:							Real size
 	print size help:
 		In the settings of your printer, choose 100% or "Actual size".
@@ -1038,10 +1065,20 @@ button:
 	number overwrite:					Replace the old file, but number cards with the same name
 	export images:						&Export...
 
+	# card backs window
+	new classic back:					&New from Magic Back
+	new picture back:					New from &Picture...
+	delete card back:					&Delete...
+	crop card back:						C&rop...
+	replace card back picture:			R&eplace Picture...
+	export card back:					E&xport Image...
+	reset card back line:				Reset
+
 	# print
 	select cards and copies:			&Select Cards and Copies...
 	print:								&Print...
 	print preview:						Pre&view
+	edit card backs:					Ed&it...
 	print test page:					Print &Test Page...
 
 	# auto replace
@@ -1136,6 +1173,7 @@ title:
 	custom pack:						Custom Pack Type
 
 	# print
+	card backs:							Card Backs
 	print preview:						Print Preview
 	test page:							Test Page
 	settings:							Settings
@@ -1322,6 +1360,8 @@ error:
 	json unknown script type:			Can't convert script value of type %s to JSON
 	game import script not map:			The import script of the game did not return a map
 	unknown data format:				Unknown data format
+	can't save card back:				Can't save the card back: %s
+	can't download classic back:		The Magic card back could not be downloaded.
 	cards bigger than page:				Some cards are bigger than the page, they will not be printed
 	json cant parse:					Failed to parse JSON file
 	json cant convert:					Input must be a string when importing from JSON
