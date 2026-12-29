@@ -79,8 +79,8 @@ public:
   /// Create a HoverButton, name is the resource name of the icon
   HoverButton(Window* parent, int id, const String& name, const Color& background = settings.darkModeColor(), bool accepts_focus = true);
   
-  /// Use a different icon for this button
-  void loadIcon(const String& name);
+  /// Use a different icon for this button, the size is only needed if it is not the normal one
+  void loadIcon(const String& name, const wxSize& size = wxDefaultSize);
   
 private:
   String icon_name; ///< Name of the loaded icon
@@ -95,5 +95,8 @@ protected:
   void refreshIfNeeded() override;
   void draw(DC& dc) override;
 };
+
+/// A button with an icon, to put next to a card
+HoverButton* make_card_button(Window* parent, int id, const String& icon, const String& tooltip, const String& help);
 
 

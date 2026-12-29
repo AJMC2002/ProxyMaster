@@ -109,7 +109,8 @@ private:
   CardLookEditor*        look_editor;      ///< The colors and other choices of the selected card
   wxButton*              look_style;       ///< Go to the frames of the card
   wxButton*              look_symbol;      ///< Choose the icon of the set
-  wxButton* look_flip;        ///< Show the other side of the card
+  HoverButton*           flip_button;      ///< Show the other side of the card, this is next to it
+  HoverButton*           rotate_button;    ///< Turn the card
   CardBackPanel* card_back;        ///< The other side of the card, shown instead of the editors and look_editor
   wxSizer*               look_sizer;       ///< look_editor and the buttons below it
   FilteredImageCardList* card_list;
@@ -129,6 +130,7 @@ private:
   String                 filter_value;     ///< value of filter, need separate variable because the control is destroyed
   wxStaticText*          counts = nullptr;
   bool                   notes_below_editor;
+  mutable int front_look_height = 0; ///< See lookHeight
   bool                   updating_card = false;
 
   /// Update card counts
@@ -151,6 +153,10 @@ private:
   void updateEditorScrollerSize();
   /// Show the other face of the selected card, or the back of all cards if it has only one
   void flipCard();
+  /// Height of the controls below the card. While the back is shown this is still that of the front, to give both the same size
+  int lookHeight() const;
+  /// Turn the selected card. If it has text in another direction, then until that can be read, and otherwise by a quarter
+  void rotateCard();
   /// Show the back of the cards, or go back to the front
   void showCardBack(bool show);
   /// Let the user type the name of the selected card
