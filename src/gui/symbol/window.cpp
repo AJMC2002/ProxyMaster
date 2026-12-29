@@ -63,6 +63,7 @@ SymbolWindow::SymbolWindow(Window* parent, unique_ptr<ValueActionPerformer> perf
     }
   }
   if (!symbol) symbol = default_symbol();
+  symbol->setPicture(String(), SymbolPictureP()); // otherwise you wouldn't see what you draw
   init(parent, symbol);
 }
 SymbolWindow::~SymbolWindow() {

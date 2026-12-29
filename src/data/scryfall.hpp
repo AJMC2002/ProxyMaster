@@ -18,6 +18,10 @@
 /// Convert the names of official symbols in braces to those of the Magic templates, for example "{R/P}" to "{H/R}"
 String convert_magic_symbols(const String& text);
 
+/// Download the symbol of an official set, as an svg image. Throws an Error if there is a problem.
+/** Returns false if the user cancelled. The file is not written if there is no set with this code */
+bool download_set_symbol(const String& set_code, const String& filename, const DownloadProgressCallback& progress);
+
 // ----------------------------------------------------------------------------- : Looking up cards
 
 /// The values for one card in the set editor

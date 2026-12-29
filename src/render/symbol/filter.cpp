@@ -10,6 +10,8 @@
 #include <render/symbol/filter.hpp>
 #include <render/symbol/viewer.hpp>
 #include <gfx/gfx.hpp>
+#include <data/symbol.hpp>
+#include <data/field/symbol.hpp>
 #include <util/error.hpp>
 
 // ----------------------------------------------------------------------------- : Symbol filtering
@@ -56,6 +58,17 @@ Image render_symbol(const SymbolP& symbol, const SymbolFilter& filter, double bo
   Image i = render_symbol(symbol, border_radius, width, height, edit_hints, allow_smaller);
   filter_symbol(i, filter);
   return i;
+}
+
+Image render_symbol(const SymbolP& symbol, const SymbolVariation& variation, int width, int height) {
+  if (SymbolPictureP picture = symbol->pictureFor(variation.name)) {
+    const Image image = picture->image();
+    if (image.Ok()) {
+      const double scale = min(width / (double)image.GetWidth(), height / (double)image.GetHeight());
+      return resample(image, max(1, int(image.GetWidth() * scale)), max(1, int(image.GetHeight() * scale)));
+    }
+  }
+  return render_symbol(symbol, *variation.filter, variation.border_radius, width, height, false, true);
 }
 
 // ----------------------------------------------------------------------------- : SymbolFilter

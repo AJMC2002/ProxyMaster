@@ -19,6 +19,7 @@ DECLARE_POINTER_TYPE(SymbolPart);
 DECLARE_POINTER_TYPE(SymbolShape);
 DECLARE_POINTER_TYPE(SymbolSymmetry);
 DECLARE_POINTER_TYPE(SymbolGroup);
+DECLARE_POINTER_TYPE(SymbolPicture);
 DECLARE_POINTER_TYPE(Symbol);
 
 // ----------------------------------------------------------------------------- : ControlPoint
@@ -298,11 +299,39 @@ public:
   DECLARE_REFLECTION_OVERRIDE();
 };
 
+// ----------------------------------------------------------------------------- : SymbolPicture
+
+/// A picture that is shown instead of the shapes of a symbol
+/** It is stored inside the symbol file, so programs that only know about the shapes can still use the symbol */
+class SymbolPicture : public IntrusivePtrBase<SymbolPicture> {
+public:
+  SymbolPicture() {}
+  SymbolPicture(const String& variation, const Image& image);
+  
+  String variation; ///< The variation (such as a rarity) it is for, or empty for all of them
+  String data;      ///< A png file, base64 encoded
+  
+  /// Decode the picture, the result is not Ok if that is not possible
+  Image image() const;
+  
+  DECLARE_REFLECTION();
+};
+
 // ----------------------------------------------------------------------------- : Symbol
 
 /// An editable symbol, consists of any number of SymbolParts
 class Symbol : public SymbolGroup {
 public:
+  /// Pictures to use instead of the parts
+  vector<SymbolPictureP> pictures;
+  
+  /// The picture to use for a variation, or null to draw the parts
+  SymbolPictureP pictureFor(const String& variation) const;
+  /// The picture that is made for exactly this variation, or null
+  SymbolPictureP ownPictureFor(const String& variation) const;
+  /// Change the picture for a variation, remove it if the picture is null
+  void setPicture(const String& variation, const SymbolPictureP& picture);
+  
   /// Actions performed on this symbol and the parts in it
   ActionStack actions;
   

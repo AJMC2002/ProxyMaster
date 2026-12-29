@@ -11,6 +11,8 @@
 #include <data/symbol.hpp>
 #include <script/to_value.hpp>
 #include <gfx/bezier.hpp>
+#include <wx/base64.h>
+#include <wx/mstream.h>
 
 // ----------------------------------------------------------------------------- : ControlPoint
 
@@ -337,10 +339,61 @@ IMPLEMENT_REFLECTION(SymbolGroup) {
   REFLECT(parts);
 }
 
+// ----------------------------------------------------------------------------- : SymbolPicture
+
+IMPLEMENT_REFLECTION_NO_SCRIPT(SymbolPicture) {
+  REFLECT(variation);
+  REFLECT(data);
+}
+
+SymbolPicture::SymbolPicture(const String& variation, const Image& image)
+  : variation(variation)
+{
+  wxMemoryOutputStream stream;
+  if (!image.SaveFile(stream, wxBITMAP_TYPE_PNG)) return;
+  const wxStreamBuffer* buffer = stream.GetOutputStreamBuffer();
+  data = wxBase64Encode(buffer->GetBufferStart(), stream.GetSize());
+}
+
+Image SymbolPicture::image() const {
+  const wxMemoryBuffer buffer = wxBase64Decode(data);
+  wxMemoryInputStream stream(buffer.GetData(), buffer.GetDataLen());
+  wxLogNull no_messages; // the shapes are used instead
+  Image image;
+  if (buffer.GetDataLen() > 0) image.LoadFile(stream, wxBITMAP_TYPE_PNG);
+  return image;
+}
+
+SymbolPictureP Symbol::ownPictureFor(const String& variation) const {
+  FOR_EACH_CONST(picture, pictures) {
+    if (picture->variation == variation) return picture;
+  }
+  return SymbolPictureP();
+}
+
+SymbolPictureP Symbol::pictureFor(const String& variation) const {
+  if (variation.empty()) return SymbolPictureP(); // the colors are chosen on the card
+  if (SymbolPictureP picture = ownPictureFor(variation)) return picture;
+  // the frames for Magic have other versions of some rarities, such as "olduncommon" and "invertedcommon"
+  for (const char* prefix : {"old", "inverted"}) {
+    String rest;
+    if (!variation.StartsWith(prefix, &rest)) continue;
+    if (SymbolPictureP picture = ownPictureFor(rest)) return picture;
+  }
+  // a watermark needs a shape without colors
+  return variation == _("watermark") ? SymbolPictureP() : ownPictureFor(String());
+}
+
+void Symbol::setPicture(const String& variation, const SymbolPictureP& picture) {
+  pictures.erase(remove_if(pictures.begin(), pictures.end(), [&](const SymbolPictureP& p) { return p->variation == variation; }), pictures.end());
+  if (picture) pictures.push_back(picture);
+}
+
 // ----------------------------------------------------------------------------- : Symbol
 
 IMPLEMENT_REFLECTION(Symbol) {
   REFLECT(parts);
+  REFLECT(pictures);
 }
 
 void Symbol::after_reading(Version v) {

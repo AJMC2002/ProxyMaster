@@ -689,11 +689,12 @@ Image SymbolToImage::generate(const Options& opt) {
   }
   int size = max(100, 3*max(opt.width,opt.height));
   if (opt.width <= 1 || opt.height <= 1) {
+    if (the_symbol->pictureFor(variation->name)) return render_symbol(the_symbol, *variation, size, size);
     return render_symbol(the_symbol, *variation->filter, variation->border_radius, size, size);
   } else {
     int width  = size * opt.width  / max(opt.width,opt.height);
     int height = size * opt.height / max(opt.width,opt.height);
-    return render_symbol(the_symbol, *variation->filter, variation->border_radius, width, height, false, true);
+    return render_symbol(the_symbol, *variation, width, height);
   }
 }
 bool SymbolToImage::operator == (const GeneratedImage& that) const {
