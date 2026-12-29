@@ -74,12 +74,14 @@ void SymbolPicker::show(SymbolFont& font, Context& ctx, const wxRect& next_to, b
   mouse_down = false;
   SetClientSize(size);
   Move(findPosition(GetSize(), next_to));
+  tooltips.start(GetParent());
   Show();
   Refresh(false);
 }
 
 void SymbolPicker::hide() {
   if (IsShown()) Hide();
+  tooltips.stop();
 }
 
 // ----------------------------------------------------------------------------- : Layout

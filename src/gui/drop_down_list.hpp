@@ -10,6 +10,7 @@
 
 #include <util/prec.hpp>
 #include <util/rotation.hpp>
+#include <gui/util.hpp>
 #include <wx/popupwin.h> // undocumented: wxPopupWindow
 
 class ValueViewer;
@@ -107,6 +108,7 @@ private:
   DropDownHider* hider, *hider2;     ///< Class to hide this window when we lose focus
   bool           close_on_mouse_out; ///< Was the list kept open after selecting a choice, if so, be eager to close it
   int            visible_start = 0;      ///< First visible pixel
+  TooltipBlocker tooltips;           ///< No tooltips while this list is open
   
   // --------------------------------------------------- : Events
   DECLARE_EVENT_TABLE();

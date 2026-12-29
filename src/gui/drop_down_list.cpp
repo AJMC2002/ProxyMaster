@@ -191,6 +191,7 @@ void DropDownList::show(bool in_place, wxPoint pos, RealRect* rect) {
   if (selected_item == NO_SELECTION && itemCount() > 0) selected_item = 0; // select first item by default
   mouse_down = false;
   close_on_mouse_out = false;
+  if (isRoot()) tooltips.start(GetParent());
   wxPopupWindow::Show();
   if (isRoot() && GetParent()->HasCapture()) {
     // release capture on parent
@@ -223,6 +224,7 @@ void DropDownList::hide(bool event, bool allow_veto) {
 void DropDownList::realHide() {
   if (!IsShown()) return;
   Window::Hide();
+  tooltips.stop();
   onHide();
   hideSubMenu();
   if (parent_menu) {

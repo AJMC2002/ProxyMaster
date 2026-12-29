@@ -100,6 +100,28 @@ void init_system_font();
 /// Color of the border around text boxes that we draw ourselves
 /** Based on the text color, because in some themes boxes have the same color as the window. */
 Color control_border_color();
+/// Turns off the tooltips in a window while a popup window is open
+/** On Wayland there can only be one popup at a time: a list doesn't open when a tooltip is visible,
+ *  and a tooltip that wants to appear next to an open list only gives a warning. */
+class TooltipBlocker {
+public:
+  TooltipBlocker() = default;
+  TooltipBlocker(const TooltipBlocker&) = delete;
+  TooltipBlocker& operator=(const TooltipBlocker&) = delete;
+  ~TooltipBlocker() { stop(); }
+
+  /// Hide the tooltip that is visible now, and don't show others in the window that contains this one
+  void start(Window* window);
+  void stop();
+  /// Are there windows without tooltips?
+  static bool isActive() { return active > 0; }
+
+private:
+  static int active;
+  bool started = false;
+  vector<void*> widgets; ///< GtkWidgets that should get their tooltip back
+};
+
 
 /// Background color of windows and dialogs
 /** wxWidgets gives the color of buttons instead, in some themes those are lighter than the window. */

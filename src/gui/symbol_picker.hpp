@@ -10,6 +10,7 @@
 
 #include <util/prec.hpp>
 #include <data/symbol_font.hpp>
+#include <gui/util.hpp>
 #include <wx/popupwin.h>
 #include <functional>
 
@@ -57,6 +58,7 @@ private:
   int description_top; ///< Where the description of the selected symbol starts
   size_t selected;        ///< Index in items, or NO_SELECTION
   bool mouse_down;      ///< Was the mouse pressed in this window?
+  TooltipBlocker tooltips; ///< No tooltips while this window is open
   function<void(const String&)> insert;
 
   /// Determine the position of all symbols, returns the size of the window
