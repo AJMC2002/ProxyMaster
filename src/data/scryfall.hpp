@@ -18,9 +18,21 @@
 /// Convert the names of official symbols in braces to those of the Magic templates, for example "{R/P}" to "{H/R}"
 String convert_magic_symbols(const String& text);
 
-/// Download the symbol of an official set, as an svg image. Throws an Error if there is a problem.
-/** Returns false if the user cancelled. The file is not written if there is no set with this code */
-bool download_set_symbol(const String& set_code, const String& filename, const DownloadProgressCallback& progress);
+/// An official Magic set
+struct MagicSet {
+  String name;
+  String code;       ///< In upper case
+  String year;
+  String symbol_url; ///< An svg image
+};
+
+/// Url to get all sets, use parse_magic_sets for the answer
+String magic_sets_url();
+/// Read an answer from scryfall, the newest sets are first. Throws an Error if it is not valid.
+/** Sets that only have the extras of another set with the same symbol, for example its tokens, are left out */
+vector<MagicSet> parse_magic_sets(const std::string& answer);
+/// The indices of the sets that match what the user typed: words from the name, a code or a year
+vector<size_t> find_magic_sets(const vector<MagicSet>& sets, const String& text);
 
 // ----------------------------------------------------------------------------- : Looking up cards
 

@@ -432,25 +432,47 @@ bool find_magic_cards(const vector<CardListEntry>& entries, vector<FoundCard>& o
 
 // ----------------------------------------------------------------------------- : Set symbols
 
-bool download_set_symbol(const String& set_code, const String& filename, const DownloadProgressCallback& progress) {
-  String code;
-  for (wxUniChar c : set_code) {
-    if (c.IsAscii() && isalnum(c)) code += c;
-  }
-  if (code.empty()) return true;
-  DownloadDirectory temp;
-  const String answer = temp.path + _("/set.json");
-  const String url = String(SCRYFALL_API) + _("/sets/") + code.Lower();
-  if (!download_files({{url, answer, -1, String(), true}}, progress)) return false;
-  if (!wxFileExists(answer)) return true;
-  String symbol_url;
+String magic_sets_url() {
+  return String(SCRYFALL_API) + _("/sets");
+}
+
+vector<MagicSet> parse_magic_sets(const std::string& answer) {
+  vector<MagicSet> out;
   try {
-    symbol_url = from_utf8(get_string(json::parse(read_whole_file(answer)).as_object(), "icon_svg_uri"));
+    const json::value data = json::parse(answer);
+    const json::array& sets = data.at("data").as_array();
+    map<std::string, std::string> symbols; // by code
+    for (auto const& set : sets) symbols[get_string(set.as_object(), "code")] = get_string(set.as_object(), "icon_svg_uri");
+    for (auto const& value : sets) {
+      const json::object& set = value.as_object();
+      const std::string symbol = get_string(set, "icon_svg_uri");
+      if (symbol.empty()) continue;
+      auto parent = symbols.find(get_string(set, "parent_set_code"));
+      if (parent != symbols.end() && parent->second == symbol) continue;
+      out.push_back({from_utf8(get_string(set, "name")), from_utf8(get_string(set, "code")).Upper(), from_utf8(get_string(set, "released_at")).Left(4), from_utf8(symbol)});
+    }
   } catch (const std::exception&) {
-    throw Error(_("Unexpected answer from ") + url);
+    throw Error(_("Unexpected answer from ") + magic_sets_url());
   }
-  if (symbol_url.empty()) return true;
-  return download_files({{symbol_url, filename}}, progress);
+  return out;
+}
+
+vector<size_t> find_magic_sets(const vector<MagicSet>& sets, const String& text) {
+  const wxArrayString words = wxStringTokenize(text.Lower());
+  vector<size_t> exact, start, other;
+  for (size_t i = 0; i < sets.size(); ++i) {
+    const String name = sets[i].name.Lower(), code = sets[i].code.Lower();
+    const bool matches = all_of(words.begin(), words.end(), [&](const String& word) {
+      return name.Contains(word) || code.StartsWith(word) || sets[i].year == word;
+    });
+    if (!matches) continue;
+    if (words.size() == 1 && code == words[0]) exact.push_back(i);
+    else if (!words.empty() && name.StartsWith(words[0])) start.push_back(i);
+    else other.push_back(i);
+  }
+  exact.insert(exact.end(), start.begin(), start.end());
+  exact.insert(exact.end(), other.begin(), other.end());
+  return exact;
 }
 
 // ----------------------------------------------------------------------------- : Searching

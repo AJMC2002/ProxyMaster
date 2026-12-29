@@ -276,7 +276,7 @@ help:
 	search styling options:				Type a word to only show the frame options that contain it.
 	change card frame:					Choose another frame for this card, and change the options of the frame.
 	change set symbol:					Choose the icon of your set, and how it looks for each rarity.
-	official symbol:					Download the icon of a Magic set.
+	official symbol:					Choose the icon of an official Magic set from a list.
 	draw symbol:						Draw an icon in the symbol editor.
 	own symbol picture:					Choose a picture that is only used for this one.
 	remove own symbol picture:			Use the shared icon again.
@@ -751,10 +751,20 @@ label:
 
 	# set symbol window
 	symbol variations:					On your cards
-	official set code:					Code of the set, for example MH3:
 	image files:						Images
 
 	# auto replace dialog
+	# official symbol window
+	magic set search hint:				Name, code or year of a set
+	magic set name:						Set
+	magic set code:						Code
+	magic set year:						Year
+	magic sets loading:					Getting the list of sets
+	magic sets failed:					Could not get the list of sets from scryfall.com
+	magic sets none:					There is no Magic set with this name
+	magic set symbol loading:			Getting the icon
+	magic set symbol failed:			Could not get this icon from scryfall.com
+
 	auto match:							Match
 	auto replace:						Replace
 
@@ -932,6 +942,7 @@ button:
 	symbol picture:						Choose &picture...
 	official symbol:					&Magic set...
 	draw symbol:						&Draw...
+	use official symbol:				Use this icon
 	remove symbol:						&Remove
 	recolor symbol:						Use the &shape, and color it by rarity
 	keep symbol colors:					&Keep the colors of the picture
@@ -1118,7 +1129,7 @@ title:
 	# slice
 	slice image:						Fit Picture
 	set symbol:							Set Icon
-	official symbol:					Icon of a Magic Set
+	official symbol:					Magic Set Icons
 
 	# pack
 	custom pack:						Custom Pack Type
