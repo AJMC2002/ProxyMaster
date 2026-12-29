@@ -25,6 +25,7 @@
 #include <gui/new_window.hpp>
 #include <gui/preferences_window.hpp>
 #include <gui/print_window.hpp>
+#include <gui/card_backs_window.hpp>
 #include <gui/images_export_window.hpp>
 #include <gui/html_export_window.hpp>
 #include <gui/auto_replace_window.hpp>
@@ -68,6 +69,7 @@ SetWindow::SetWindow(Window* parent, const SetP& set)
     #endif
     add_menu_item_tr(menuFile, ID_FILE_RELOAD, "reload_data", "reload_data");
     menuFile->AppendSeparator();
+    add_menu_item_tr(menuFile, ID_FILE_CARD_BACKS, "card_back", "card_backs");
     add_menu_item_tr(menuFile, ID_FILE_PRINT_PREVIEW, "print_preview", "print_preview");
     add_menu_item_tr(menuFile, ID_FILE_PRINT, "print", "print");
     menuFile->AppendSeparator();
@@ -696,6 +698,10 @@ void SetWindow::onFilePrint(wxCommandEvent&) {
   print_set(this, set, choices);
 }
 
+void SetWindow::onFileCardBacks(wxCommandEvent&) {
+  show_card_backs_window(this, settings.print_card_back);
+}
+
 void SetWindow::onFilePrintPreview(wxCommandEvent&) {
   ExportCardSelectionChoices choices;
   printChoices(choices);
@@ -871,6 +877,7 @@ BEGIN_EVENT_TABLE(SetWindow, wxFrame)
 #endif
   EVT_MENU      (ID_FILE_PRINT,      SetWindow::onFilePrint)
   EVT_MENU      (ID_FILE_PRINT_PREVIEW,  SetWindow::onFilePrintPreview)
+  EVT_MENU      (ID_FILE_CARD_BACKS,    SetWindow::onFileCardBacks)
   EVT_MENU      (ID_FILE_RELOAD,    SetWindow::onFileReload)
   EVT_MENU_RANGE    (ID_FILE_RECENT, ID_FILE_RECENT_MAX, SetWindow::onFileRecent)
   EVT_MENU      (ID_FILE_EXIT,      SetWindow::onFileExit)

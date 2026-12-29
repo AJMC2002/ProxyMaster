@@ -243,6 +243,10 @@ bool image_load_file(Image& image, const wxString &name) {
   return retry_io([&]{ return image.LoadFile(name); });
 }
 
+String image_file_types() {
+  return _("All images|*.bmp;*.jpg;*.jpeg;*.png;*.webp;*.gif;*.tif;*.tiff|Windows bitmaps (*.bmp)|*.bmp|JPEG images (*.jpg;*.jpeg)|*.jpg;*.jpeg|PNG images (*.png)|*.png|WebP images (*.webp)|*.webp|GIF images (*.gif)|*.gif|TIFF images (*.tif;*.tiff)|*.tif;*.tiff");
+}
+
 // ----------------------------------------------------------------------------- : Tool/menu bar
 
 Image generate_disabled_image(Image const& image) {

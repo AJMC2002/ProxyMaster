@@ -51,6 +51,9 @@ bool image_load_file(Image& image, wxInputStream &stream);
 /// Proxy around Image.LoadFile that suppresses errors. 
 bool image_load_file(Image& image, const wxString &name);
 
+/// The types of pictures that can be opened, for use in a file dialog
+String image_file_types();
+
 // ----------------------------------------------------------------------------- : Tool/menu bar
 
 /// Generate an image to use for the disabled state of menu and toolbar items

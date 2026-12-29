@@ -1,0 +1,211 @@
+//+----------------------------------------------------------------------------+
+//| Description:  Magic Set Editor - Program to make card games                |
+//| Copyright:    (C) Twan van Laarhoven and the other MSE developers          |
+//| License:      GNU General Public License 2 or later (see file COPYING)     |
+//+----------------------------------------------------------------------------+
+
+// Fitting pictures and drawing card backs. This uses only the files in src/core, with simple replacements for the rest of the program
+
+#include <core/card_back.hpp>
+#include <core/picture_fit.hpp>
+#include <core/raster.hpp>
+#include <cmath>
+#include <iostream>
+#include <map>
+
+static int failures = 0;
+
+static void check(bool ok, const char* what) {
+  if (ok) return;
+  ++failures;
+  std::cerr << "FAILED: " << what << '\n';
+}
+
+// ----------------------------------------------------------------------------- : Fitting
+
+static bool is_selection(const PictureFit& fit, int x, int y, int width, int height) {
+  const PixelRect& s = fit.selection;
+  if (s.x == x && s.y == y && s.width == width && s.height == height) return true;
+  std::cerr << "  found: " << s.x << ',' << s.y << ' ' << s.width << 'x' << s.height << '\n';
+  return false;
+}
+
+static void test_fit() {
+  PictureFit fit;
+  fit.source = {400, 100};
+  fit.target = {50, 100};
+  fit.apply(FIT_FILL);
+  check(is_selection(fit, 175, 0, 50, 100), "fill uses the middle of the picture");
+  fit.apply(FIT_WHOLE);
+  check(is_selection(fit, 0, -350, 400, 800) && fit.allow_outside, "whole picture has empty space around it");
+  fit.apply(FIT_STRETCH);
+  check(is_selection(fit, 0, 0, 400, 100) && !fit.aspect_fixed, "stretch uses everything and changes the proportions");
+  fit.apply(FIT_ORIGINAL);
+  check(is_selection(fit, 175, 0, 50, 100), "original size doesn't scale");
+  // the user drags the selection
+  fit.apply(FIT_FILL);
+  fit.selection.x = 1000;
+  fit.constrain();
+  check(is_selection(fit, 350, 0, 50, 100), "selection stays inside the picture");
+  fit.allow_outside = true;
+  fit.selection = {-1000, 0, 50, 100};
+  fit.constrain();
+  check(is_selection(fit, -49, 0, 50, 100), "a part of the picture stays visible");
+  fit.allow_outside = false;
+  fit.selection = {0, 0, 20, 100};
+  fit.constrain(PREFER_WIDTH);
+  check(is_selection(fit, 0, 0, 20, 40), "height follows the width");
+  fit.source = {100, 100};
+  fit.target = {200, 100};
+  fit.selection = {0, 0, 100, 100};
+  fit.constrain(PREFER_HEIGHT);
+  check(is_selection(fit, 0, 0, 100, 50), "both sides stay inside the picture");
+  fit.target = {50, 100};
+  fit.source = {1, 1000};
+  fit.apply(FIT_FILL);
+  check(fit.selection.width == 1 && fit.selection.height == 2, "very narrow pictures have a selection");
+}
+
+static void test_distance() {
+  Mask mask(9, 7);
+  mask.at(4, 3) = 255;
+  const std::vector<float> distance = distance_to_shape(mask);
+  bool ok = true;
+  for (int y = 0; y < 7; ++y) {
+    for (int x = 0; x < 9; ++x) ok = ok && std::abs(distance[y * 9 + x] - std::hypot(x - 4, y - 3)) < 1e-3;
+  }
+  check(ok, "distance to one pixel");
+  check(distance_to_shape(Mask(3, 3))[4] > 1000, "without a shape everything is far away");
+}
+
+// ----------------------------------------------------------------------------- : Card backs
+
+/// Draws a block for each letter
+class BlockLetters : public LetterPainter {
+public:
+  std::string painted;
+  LetterShape paint(const std::string& text, const std::string&, int capital_height) override {
+    painted += text + "|";
+    LetterShape shape;
+    shape.mask = Mask((int)text.size() * capital_height / 2, capital_height);
+    for (auto& a : shape.mask.alpha) a = 255;
+    shape.baseline = capital_height;
+    return shape;
+  }
+};
+
+/// The top half is dark, the bottom half and the box of the footer are light
+class SimplePictures : public CardBackPictures {
+public:
+  bool available = true;
+  Raster classic(const PixelSize& size) override {
+    if (!available) return {};
+    Raster image(size.width, size.height);
+    for (int y = 0; y < size.height; ++y) {
+      for (int x = 0; x < size.width; ++x) {
+        for (int i = 0; i < 3; ++i) image.at(x, y)[i] = y * 2 < size.height ? 10 : 200;
+      }
+    }
+    return image;
+  }
+  Raster picture(const CardBack&, const PixelSize& size) override { return available ? Raster(size.width, size.height) : Raster(); }
+};
+
+class MemoryStore : public CardBackStore {
+public:
+  std::map<std::string, CardBack> backs;
+  std::vector<CardBack> load() override {
+    std::vector<CardBack> out;
+    for (auto const& back : backs) out.push_back(back.second);
+    return out;
+  }
+  void save(CardBack& back) override {
+    if (back.id.empty()) back.id = "back" + std::to_string(backs.size());
+    backs[back.id] = back;
+  }
+  void setPicture(CardBack& back, const std::string& filename) override {
+    back.picture = filename;
+    save(back);
+  }
+  void remove(const CardBack& back) override { backs.erase(back.id); }
+};
+
+static int changed_pixels(const Raster& a, const Raster& b, int top, int bottom) {
+  int count = 0;
+  for (int y = top; y < bottom; ++y) {
+    for (int x = 0; x < a.width; ++x) count += a.at(x, y)[0] != b.at(x, y)[0] || a.at(x, y)[2] != b.at(x, y)[2];
+  }
+  return count;
+}
+
+static void test_render() {
+  const PixelSize size = {672, 936};
+  SimplePictures pictures;
+  BlockLetters letters;
+  CardBackRenderer renderer(pictures, letters);
+  const Raster original = pictures.classic(size);
+  CardBack back = classic_card_back();
+  check(renderer.render(back, size).rgb == original.rgb && letters.painted.empty(), "the classic back is not changed");
+  // only the title
+  back.lines[BACK_TITLE].text = "Proxy";
+  Raster image = renderer.render(back, size);
+  check(letters.painted == "P|roxy|", "the first letter of the title is larger");
+  CardBackPlaces places;
+  renderer.render(back, size, &places);
+  check(places[BACK_TITLE].width > 200 && places[BACK_SUBTITLE].width == 0 && places[BACK_FOOTER].width == 0, "only changed text can be moved");
+  check(changed_pixels(original, image, 170, 340) > 10000 && changed_pixels(original, image, 340, 936) == 0 && changed_pixels(original, image, 0, 170) == 0, "only the title changes");
+  // remove the title and subtitle
+  letters.painted.clear();
+  back.lines[BACK_TITLE].text = back.lines[BACK_SUBTITLE].text = "";
+  image = renderer.render(back, size);
+  check(letters.painted.empty() && image.at(400, 200)[0] == 200 && image.at(450, 300)[0] == 200, "removed text is covered by the bottom half");
+  // accents are not cut in two
+  back.lines[BACK_TITLE].text = "\xC3\x89lan";
+  renderer.render(back, size);
+  check(letters.painted == "\xC3\x89|lan|", "large first letter with an accent");
+  letters.painted.clear();
+  const std::string long_title = back.lines[BACK_TITLE].text;
+  back.lines[BACK_TITLE].text = "\xC3\x89";
+  const Raster large = renderer.render(back, size);
+  back.large_first_letter = false;
+  check(large.rgb != renderer.render(back, size).rgb, "a title of one letter can be large");
+  back.lines[BACK_TITLE].text = long_title;
+  letters.painted.clear();
+  renderer.render(back, size);
+  check(letters.painted == "\xC3\x89lan|", "no large first letter");
+  // long text and text far outside the card
+  back.lines[BACK_FOOTER].text = std::string(200, 'x');
+  back.lines[BACK_FOOTER].move_x = -5000;
+  back.lines[BACK_TITLE].size = 1000;
+  check(!renderer.render(back, size).empty() && !renderer.render(back, {40, 56}).empty(), "text that doesn't fit");
+  // pictures of the user
+  letters.painted.clear();
+  back = picture_card_back();
+  check(changed_pixels(renderer.render(back, size), Raster(672, 936), 0, 936) == 0 && letters.painted.empty(), "a picture starts without text");
+  back.lines[BACK_FOOTER].text = "Me";
+  check(changed_pixels(renderer.render(back, size), Raster(672, 936), 700, 900) > 0, "text on a picture");
+  pictures.available = false;
+  check(renderer.render(back, size).empty() && renderer.render(classic_card_back(), size).empty(), "missing pictures");
+}
+
+static void test_library() {
+  MemoryStore store;
+  for (const char* name : {"B", "A"}) {
+    CardBack back = picture_card_back();
+    back.name = name;
+    store.save(back);
+  }
+  const std::vector<CardBack> backs = all_card_backs(store);
+  check(backs.size() == 3 && backs[0].id == CLASSIC_BACK_ID && backs[1].name == "A" && backs[2].name == "B", "the classic back is first");
+  check(find_card_back(store, "back1").name == "A" && find_card_back(store, "gone").id == CLASSIC_BACK_ID, "finding backs");
+  check(unused_card_back_name(backs, "A") == "A 2" && unused_card_back_name(backs, "C") == "C", "unused names");
+}
+
+int main() {
+  test_fit();
+  test_distance();
+  test_render();
+  test_library();
+  if (!failures) std::cout << "Fitting pictures and drawing card backs works" << '\n';
+  return failures ? 1 : 0;
+}

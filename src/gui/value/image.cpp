@@ -138,7 +138,7 @@ void ImageValueEditor::chooseImage() {
     }
   }
   wxFileDialog dlg(wxGetTopLevelParent(&editor()), _TITLE_("open image file"), directory, filename,
-    _("All images|*.bmp;*.jpg;*.jpeg;*.png;*.webp;*.gif;*.tif;*.tiff|Windows bitmaps (*.bmp)|*.bmp|JPEG images (*.jpg;*.jpeg)|*.jpg;*.jpeg|PNG images (*.png)|*.png|WebP images (*.webp)|*.webp|GIF images (*.gif)|*.gif|TIFF images (*.tif;*.tiff)|*.tif;*.tiff"),
+    image_file_types(),
     wxFD_OPEN | wxFD_FILE_MUST_EXIST);
   if (dlg.ShowModal() == wxID_OK) {
     filename = dlg.GetPath();
