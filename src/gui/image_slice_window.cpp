@@ -19,137 +19,7 @@
 
 map<String, String> ImageSliceWindow::previously_used_settings_path;
 map<String, String> ImageSliceWindow::previous_results;
-map<pair<String, String>, PreviouslyUsedSliceSettings> ImageSliceWindow::previously_used_settings_value;
-
-// ----------------------------------------------------------------------------- : ImageSlice
-
-ImageSlice::ImageSlice(const Image& source, const String& source_path, const String& card_name, const wxSize& target_size)
-  : source(source), source_path(source_path), card_name(card_name), target_size(target_size)
-  , adaptive_target_size(target_size.GetWidth() < 1 || target_size.GetHeight() < 1)
-  , selection(0, 0, source.GetWidth(), source.GetHeight())
-  , allow_outside(false), aspect_fixed(true)
-  , sharpen(false), sharpen_amount(0)
-{
-  if (adaptive_target_size) {
-    this->target_size = wxSize(source.GetWidth(), source.GetHeight());
-  }
-  // keep the space around transparent pictures transparent
-  if (!source.HasAlpha()) background = Color(0,0,0);
-}
-
-void ImageSlice::fit(ImageFit fit) {
-  last_fit = fit;
-  if (fit != FIT_CUSTOM) {
-    const int sw = source.GetWidth(), sh = source.GetHeight();
-    const int tw = target_size.GetWidth(), th = target_size.GetHeight();
-    selection = wxRect(0, 0, sw, sh);
-    aspect_fixed = fit != FIT_STRETCH;
-    allow_outside = false;
-    if (fit == FIT_WHOLE) {
-      allow_outside = true;
-      if ((long long)sw * th > (long long)sh * tw) selection.height = max(1, int(((long long)sw * th + tw - 1) / tw)); // round up, nothing can be cut off
-      else                                         selection.width  = max(1, int(((long long)sh * tw + th - 1) / th));
-    } else if (fit == FIT_ORIGINAL) {
-      allow_outside = tw > sw || th > sh;
-      selection.SetSize(target_size);
-    }
-    constrain();
-    selection.x = (sw - selection.width)  / 2;
-    selection.y = (sh - selection.height) / 2;
-  }
-  last_fit_size = selection.GetSize();
-  last_fit_aspect_fixed = aspect_fixed;
-}
-
-ImageFit ImageSlice::currentFit() const {
-  return selection.GetSize() == last_fit_size && aspect_fixed == last_fit_aspect_fixed ? last_fit : FIT_CUSTOM;
-}
-
-void ImageSlice::constrain(PreferedProperty prefer) {
-  sharpen_amount = min(100, max(0, sharpen_amount));
-  // minimum size
-  selection.width  = max(1, selection.width);
-  selection.height = max(1, selection.height);
-  // inside source
-  if (!allow_outside) {
-    selection.width  = min(selection.width,  source.GetWidth());
-    selection.height = min(selection.height, source.GetHeight());
-    selection.x      = max(selection.x, 0);
-    selection.y      = max(selection.y, 0);
-    selection.x      = min(selection.x, source.GetWidth()  - selection.width);
-    selection.y      = min(selection.y, source.GetHeight() - selection.height);
-  }
-  // fix aspect ratio
-  if (aspect_fixed) {
-    int diff = selection.width * target_size.GetHeight() - selection.height * target_size.GetWidth();
-    if ((diff > 0 && prefer != PREFER_WIDTH) || prefer == PREFER_HEIGHT) {
-      // too wide
-      selection.width  -= int(diff / target_size.GetHeight());
-    } else {
-      // too high
-      selection.height -= int(-diff / target_size.GetWidth());
-    }
-  }
-  if (allow_outside) {
-    // some of the source must be visible
-    selection.x = min(max(selection.x, 1 - selection.width),  source.GetWidth()  - 1);
-    selection.y = min(max(selection.y, 1 - selection.height), source.GetHeight() - 1);
-  }
-  if (adaptive_target_size) {
-    target_size = wxSize(selection.width, selection.height);
-  }
-}
-
-void ImageSlice::centerSelection() {
-  centerSelectionHorizontally();
-  centerSelectionVertically();
-}
-
-void ImageSlice::centerSelectionHorizontally() {
-  if (selection.GetWidth() < source.GetWidth()) {
-    selection.x = ((source.GetWidth() - selection.GetWidth()) / 2);
-  }
-}
-
-void ImageSlice::centerSelectionVertically() {
-  if (selection.GetHeight() < source.GetHeight()) {
-    selection.y = ((source.GetHeight() - selection.GetHeight()) / 2);
-  }
-}
-
-Image ImageSlice::getSlice() const {
-  const wxRect inside = selection.Intersect(wxRect(0, 0, source.GetWidth(), source.GetHeight()));
-  if (inside == selection && selection.GetSize() == target_size) {
-    // exactly the right size
-    return source.GetSubImage(selection);
-  }
-  auto resample_part = [this](const wxRect& part, const wxSize& size) {
-    Image out(size.GetWidth(), size.GetHeight(), false);
-    if (sharpen && sharpen_amount > 0 && sharpen_amount <= 100) {
-      sharp_resample_and_clip(source, out, part, sharpen_amount);
-    } else {
-      resample_and_clip(source, out, part);
-    }
-    return out;
-  };
-  if (inside == selection) return resample_part(selection, target_size);
-  // The selection is larger than the source, first fill everything with the background
-  const int tw = target_size.GetWidth(), th = target_size.GetHeight();
-  Image target(tw, th, false);
-  target.SetRGB(wxRect(0, 0, tw, th), background.r, background.g, background.b);
-  if (source.HasAlpha() || background.a < 255) {
-    target.InitAlpha();
-    memset(target.GetAlpha(), background.a, (size_t)tw * th);
-  }
-  if (inside.IsEmpty()) return target;
-  // then put the part that does exist on top of it
-  const int left   = min(tw - 1, max(0, int(round((inside.x - selection.x) * zoomX()))));
-  const int top    = min(th - 1, max(0, int(round((inside.y - selection.y) * zoomY()))));
-  const int width  = min(tw - left, max(1, int(round(inside.width  * zoomX()))));
-  const int height = min(th - top,  max(1, int(round(inside.height * zoomY()))));
-  target.Paste(resample_part(inside, wxSize(width, height)), left, top, wxIMAGE_ALPHA_BLEND_COMPOSE);
-  return target;
-}
+map<pair<String, String>, PictureCrop> ImageSliceWindow::previously_used_settings_value;
 
 // ----------------------------------------------------------------------------- : Events
 
@@ -161,34 +31,19 @@ DEFINE_EVENT_TYPE(EVENT_SLICE_CHANGED);
 
 // ----------------------------------------------------------------------------- : ImageSliceWindow
 
-ImageSliceWindow::ImageSliceWindow(Window* parent, const Image& source, const String& filename, const String& cardname, const wxSize& target_size, const AlphaMask& mask)
+ImageSliceWindow::ImageSliceWindow(Window* parent, const Image& source, const String& filename, const String& cardname, const wxSize& target_size, const AlphaMask& mask, const PictureCrop* crop)
   : wxDialog(parent,wxID_ANY,_TITLE_("slice image"), wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER | wxFULL_REPAINT_ON_RESIZE)
-  , slice(source, filename, cardname, target_size)
+  , slice(source, target_size)
+  , source_path(filename), card_name(cardname)
   , initialized(false)
 {
   // init slice
-  pair<String, String> settings_entry = { filename, cardname };
-  if (previously_used_settings_value.find(settings_entry) != previously_used_settings_value.end()) {
-    const PreviouslyUsedSliceSettings& previous_settings = previously_used_settings_value[settings_entry];
-    slice.aspect_fixed = previous_settings.aspect_fixed;
-    slice.sharpen = previous_settings.sharpen_amount > 0;
-    slice.sharpen_amount = previous_settings.sharpen_amount;
-    slice.selection = previous_settings.selection;
-    slice.allow_outside = previous_settings.allow_outside;
-    slice.background = previous_settings.background;
-    slice.constrain();
-    // was it one of the predefined ways?
-    const ImageSlice previous = slice;
-    for (ImageFit fit : {FIT_FILL, FIT_WHOLE, FIT_STRETCH, FIT_ORIGINAL}) {
-      slice.fit(fit);
-      if (slice.selection.GetSize() == previous.selection.GetSize() && slice.aspect_fixed == previous.aspect_fixed && slice.allow_outside == previous.allow_outside) break;
-    }
-    slice.selection     = previous.selection;
-    slice.aspect_fixed  = previous.aspect_fixed;
-    slice.allow_outside = previous.allow_outside;
-    slice.target_size   = previous.target_size;
-  }
-  else {
+  auto previous = previously_used_settings_value.find({ filename, cardname });
+  if (crop && crop->selection.width > 0) {
+    slice.setCrop(*crop);
+  } else if (previous != previously_used_settings_value.end()) {
+    slice.setCrop(previous->second);
+  } else {
     slice.fit(slice.adaptive_target_size ? FIT_STRETCH : FIT_FILL);
   }
 
@@ -348,8 +203,8 @@ void ImageSliceWindow::onOk(wxCommandEvent&) {
 
 Image ImageSliceWindow::getImage() const {
   Image img = slice.getSlice();
-  previously_used_settings_path[slice.card_name] = slice.source_path;
-  previously_used_settings_value[{ slice.source_path, slice.card_name }] = { slice.selection, slice.sharpen ? slice.sharpen_amount : 0, slice.aspect_fixed, slice.allow_outside, slice.background };
+  previously_used_settings_path[card_name] = source_path;
+  previously_used_settings_value[{ source_path, card_name }] = slice.getCrop();
   return img;
 }
 

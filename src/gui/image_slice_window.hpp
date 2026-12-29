@@ -9,6 +9,7 @@
 // ----------------------------------------------------------------------------- : Includes
 
 #include <util/prec.hpp>
+#include <gfx/image_slice.hpp>
 
 class ImageSlicePreview;
 class ImageSliceSelector;
@@ -18,98 +19,31 @@ class wxColourPickerCtrl;
 class wxColourPickerEvent;
 DECLARE_POINTER_TYPE(AlphaMask);
 
-// ----------------------------------------------------------------------------- : ImageSlice
-
-/// Which option is just changed, and therefore more important?
-enum PreferedProperty
-{  PREFER_NONE
-,  PREFER_WIDTH
-,  PREFER_HEIGHT
-};
-
-/// Ways to fit an image in the available space
-enum ImageFit
-{  FIT_FILL     ///< Fill all of the space, the image is cut off
-,  FIT_WHOLE    ///< Show the whole image, with space around it
-,  FIT_STRETCH  ///< Show the whole image and fill all of the space, this changes the proportions
-,  FIT_ORIGINAL ///< Don't scale
-,  FIT_CUSTOM   ///< Something else
-};
-
-/// A slice of an image, i.e. a selected rectangle
-class ImageSlice {
-public:
-  ImageSlice(const Image& source, const String& source_path, const String& card_name, const wxSize& target_size);
-  
-  Image  source;               ///< The source image
-  String source_path;          ///< The filename of the source image (only used to find previously used settings)
-  String card_name;            ///< The identification of the card we're on (only used to find previously used settings)
-  wxSize target_size;          ///< Size of the resulting image (set by the card field the image is for)
-  bool   adaptive_target_size; ///< If this is not for a card field, target_size will just be selection size
-  wxRect selection;            ///< Area to slice from source
-  Color  background;           ///< Color for areas outside the source image
-  bool   allow_outside;        ///< Allow the slice to extend outside the source image?
-  bool   aspect_fixed;         ///< Aspect ratio lock?
-  
-  // Filters
-  bool   sharpen;
-  int    sharpen_amount;
-  
-  /// Enforce relations between values
-  void constrain(PreferedProperty prefer = PREFER_NONE);
-  /// Select a part of the source in one of the predefined ways
-  void fit(ImageFit fit);
-  /// In which way does the current selection fit?
-  ImageFit currentFit() const;
-  /// Attempt to center the current constraints
-  void centerSelection();
-  void centerSelectionHorizontally();
-  void centerSelectionVertically();
-  /// Get the sliced image
-  Image getSlice() const;
-  
-  // Zoom factor
-  inline double zoomX() const { return target_size.GetWidth()  / (double)selection.width;  }
-  inline double zoomY() const { return target_size.GetHeight() / (double)selection.height; }
-  inline void zoomX(double zoom) { selection.width  = int(target_size.GetWidth()  / zoom); }
-  inline void zoomY(double zoom) { selection.height = int(target_size.GetHeight() / zoom); }
-
-private:
-  ImageFit last_fit = FIT_CUSTOM; ///< Last argument to fit()
-  wxSize   last_fit_size;         ///< Size of the selection after that
-  bool     last_fit_aspect_fixed = true;
-};
-
-
 // ----------------------------------------------------------------------------- : ImageSliceWindow
-
-/// Settings for a slice that are remembered between uses, for a given image+card
-struct PreviouslyUsedSliceSettings {
-  wxRect selection;
-  int    sharpen_amount = 0;
-  bool   aspect_fixed = false;
-  bool   allow_outside = false;
-  Color  background;
-};
 
 /// Dialog for selecting a slice of an image
 class ImageSliceWindow : public wxDialog {
 public:
-  ImageSliceWindow(Window* parent, const Image& source, const String& filename, const String& cardname, const wxSize& target_size, const AlphaMask& target_mask);
+  /// If crop is given then start with that, otherwise with what was used the last time for this image and card
+  ImageSliceWindow(Window* parent, const Image& source, const String& filename, const String& cardname, const wxSize& target_size, const AlphaMask& target_mask, const PictureCrop* crop = nullptr);
   
   /// Return the sliced image
   Image getImage() const;
+  /// Return the part that was chosen
+  PictureCrop getCrop() const { return slice.getCrop(); }
 
   // --------------------------------------------------- : Previously Used Settings
 
   static map<String, String> previously_used_settings_path;  // map from cardname to filename
   static map<String, String> previous_results;               // map from cardname to the name of the resulting file in the set
-  static map<pair<String, String>, PreviouslyUsedSliceSettings> previously_used_settings_value; // map from filename+cardname pair to settings
+  static map<pair<String, String>, PictureCrop> previously_used_settings_value; // map from filename+cardname pair to settings
 
   // --------------------------------------------------- : Data
 private:
   // The slice we are extracting
   ImageSlice slice;
+  String source_path;          ///< The filename of the source image (only used to find previously used settings)
+  String card_name;            ///< The identification of the card we're on (only used to find previously used settings)
   // Gui items
   ImageSlicePreview*   preview;
   ImageSliceSelector*  selector;
